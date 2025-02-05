@@ -106,5 +106,12 @@ def update_custom_last_online():
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Custom Last Online updated"}), 200
 
+@app.route('/refresh_status', methods=['GET'])
+@login_required
+def refresh_status():
+    with open('status.json', 'r') as file:
+        computers = json.load(file)
+    return jsonify(computers)
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5002)

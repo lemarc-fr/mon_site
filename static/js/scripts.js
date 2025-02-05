@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const updateIsOnlineBtns = document.querySelectorAll('.update-is-online-btn');
     const updateLastOnlineBtns = document.querySelectorAll('.update-last-online-btn');
     const updateCustomLastOnlineBtns = document.querySelectorAll('.update-custom-last-online-btn');
+    const actualiseBtn = document.getElementById('actualise-btn');
 
     toggleTruthBtns.forEach(button => {
         button.addEventListener('click', function() {
@@ -83,6 +84,40 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert('Custom Last Online updated');
                     window.location.reload();
                 }
+            });
+        });
+    });
+
+    actualiseBtn.addEventListener('click', function() {
+        fetch('/refresh_status', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const tableBody = document.querySelector('tbody');
+            tableBody.innerHTML = '';
+            data.forEach(computer => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${computer.name}</td>
+                    <td>${computer.is_online}</td>
+                    <td>${computer.last_online}</td>
+                    <td>${computer.last_update}</td>
+                    <td>${computer.truth}</td>
+                    <td>
+                        <button class="toggle-truth-btn" data-computer-name="${computer.name}">Toggle Truth</button>
+                        ${!computer.truth ? `
+                        <button class="update-is-online-btn" data-computer-name="${computer.name}">Toggle Is Online</button>
+                        <button class="update-last-online-btn" data-computer-name="${computer.name}">Update Last Online</button>
+                        ` : ''}
+                        <input type="text" id="custom-last-online-${computer.name}" placeholder="Enter custom last online">
+                        <button class="update-custom-last-online-btn" data-computer-name="${computer.name}">Set Custom Last Online</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
             });
         });
     });

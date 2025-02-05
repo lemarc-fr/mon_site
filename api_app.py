@@ -1,5 +1,4 @@
 import asyncio
-import datetime
 import json
 import asyncssh
 import threading
@@ -62,7 +61,7 @@ async def update_computers_status_async():
         status = load_status(STATUS_PATH)
 
         for i, computer in enumerate(status):
-            computer["last_update"] = datetime.datetime.now().strftime("%H:%M")
+            computer["last_update"] = time.strftime("%H:%M")
             if computer["truth"]:
                 computer["is_online"] = results[i]
                 if results[i]:
