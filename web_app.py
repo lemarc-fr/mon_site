@@ -92,5 +92,19 @@ def update_last_online():
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Last Online updated"}), 200
 
+@app.route('/update_custom_last_online', methods=['POST'])
+@login_required
+def update_custom_last_online():
+    data = request.json
+    with open('data.json', 'r') as file:
+        computers = json.load(file)
+    computer = next((c for c in computers if c["name"] == data["computer_name"]), None)
+    if not computer:
+        return jsonify({"msg": "Computer not found"}), 404
+    computer["last_online"] = data["last_online"]
+    with open('data.json', 'w') as file:
+        json.dump(computers, file, indent=4)
+    return jsonify({"msg": "Custom Last Online updated"}), 200
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5002)
