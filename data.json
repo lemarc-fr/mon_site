@@ -1,0 +1,68 @@
+[
+    {
+        "name": "Nicolas PC",
+        "host": "192.168.0.148",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "1981",
+        "is_online": false,
+        "last_online": "Tue Jan 28 17:17:07 2025",
+        "last_update": "22:47",
+        "truth": true
+    },
+    {
+        "name": "Maman PC Windows",
+        "host": "192.168.0.106",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "9791",
+        "is_online": false,
+        "last_online": "N/A",
+        "last_update": "22:47",
+        "truth": true
+    },
+    {
+        "name": "Marc PC",
+        "host": "192.168.0.80",
+        "port": 22,
+        "username": "Administrateur",
+        "password": "150718",
+        "is_online": true,
+        "last_online": "Tue Jan 28 21:47:51 2025",
+        "last_update": "22:47",
+        "truth": true
+    },
+    {
+        "name": "Maman PC Ubuntu",
+        "host": "192.168.0.106",
+        "port": 22,
+        "username": "marc",
+        "password": "Mario0@MARC",
+        "is_online": false,
+        "last_online": "Mon Jan 27 19:47:26 2025",
+        "last_update": "22:47",
+        "truth": true
+    },
+    {
+        "name": "NAS",
+        "host": "192.168.0.61",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "AAAAA00000",
+        "is_online": true,
+        "last_online": "Tue Jan 28 21:47:51 2025",
+        "last_update": "22:47",
+        "truth": true
+    },
+    {
+        "name": "Marc nouveau PC",
+        "host": "192.168.0.142",
+        "port": 22,
+        "username": "Marc",
+        "password": "150718",
+        "is_online": false,
+        "last_online": "N/A",
+        "last_update": "22:47",
+        "truth": true
+    }
+]
