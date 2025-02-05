@@ -1,0 +1,44 @@
+[
+    {
+        "name": "Nicolas PC",
+        "host": "192.168.0.148",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "1981"
+    },
+    {
+        "name": "Maman PC Windows",
+        "host": "192.168.0.106",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "9791"
+    },
+    {
+        "name": "Marc PC",
+        "host": "192.168.0.80",
+        "port": 22,
+        "username": "Administrateur",
+        "password": "150718"
+    },
+    {
+        "name": "Maman PC Ubuntu",
+        "host": "192.168.0.106",
+        "port": 22,
+        "username": "marc",
+        "password": "Mario0@MARC"
+    },
+    {
+        "name": "NAS",
+        "host": "192.168.0.61",
+        "port": 22,
+        "username": "Nicolas",
+        "password": "AAAAA00000"
+    },
+    {
+        "name": "Marc nouveau PC",
+        "host": "192.168.0.142",
+        "port": 22,
+        "username": "Marc",
+        "password": "150718"
+    }
+]

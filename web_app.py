@@ -46,7 +46,7 @@ def create_user():
 @app.route('/')
 @login_required
 def dashboard():
-    with open('data.json', 'r') as file:
+    with open('status.json', 'r') as file:
         computers = json.load(file)
     return render_template('dashboard.html', computers=computers)
 
@@ -54,13 +54,13 @@ def dashboard():
 @login_required
 def update_truth():
     data = request.json
-    with open('data.json', 'r') as file:
+    with open('status.json', 'r') as file:
         computers = json.load(file)
     computer = next((c for c in computers if c["name"] == data["computer_name"]), None)
     if not computer:
         return jsonify({"msg": "Computer not found"}), 404
     computer["truth"] = data["truth"]
-    with open('data.json', 'w') as file:
+    with open('status.json', 'w') as file:
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Truth updated"}), 200
 
@@ -68,13 +68,13 @@ def update_truth():
 @login_required
 def update_is_online():
     data = request.json
-    with open('data.json', 'r') as file:
+    with open('status.json', 'r') as file:
         computers = json.load(file)
     computer = next((c for c in computers if c["name"] == data["computer_name"]), None)
     if not computer:
         return jsonify({"msg": "Computer not found"}), 404
     computer["is_online"] = data["is_online"]
-    with open('data.json', 'w') as file:
+    with open('status.json', 'w') as file:
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Is Online updated"}), 200
 
@@ -82,13 +82,13 @@ def update_is_online():
 @login_required
 def update_last_online():
     data = request.json
-    with open('data.json', 'r') as file:
+    with open('status.json', 'r') as file:
         computers = json.load(file)
     computer = next((c for c in computers if c["name"] == data["computer_name"]), None)
     if not computer:
         return jsonify({"msg": "Computer not found"}), 404
     computer["last_online"] = time.asctime(time.gmtime())
-    with open('data.json', 'w') as file:
+    with open('status.json', 'w') as file:
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Last Online updated"}), 200
 
@@ -96,13 +96,13 @@ def update_last_online():
 @login_required
 def update_custom_last_online():
     data = request.json
-    with open('data.json', 'r') as file:
+    with open('status.json', 'r') as file:
         computers = json.load(file)
     computer = next((c for c in computers if c["name"] == data["computer_name"]), None)
     if not computer:
         return jsonify({"msg": "Computer not found"}), 404
     computer["last_online"] = data["last_online"]
-    with open('data.json', 'w') as file:
+    with open('status.json', 'w') as file:
         json.dump(computers, file, indent=4)
     return jsonify({"msg": "Custom Last Online updated"}), 200
 

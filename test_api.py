@@ -68,6 +68,11 @@ if __name__ == "__main__":
         print("Échec de connexion, arrêt des tests.")
         exit()
 
-    
-    # Étape 4 : Exécution d'une commande sur un ordinateur
+    # Étape 2 : Récupération de la liste des ordinateurs
     test_get_computers(token)
+
+    # Étape 3 : Actualisation des états des ordinateurs
+    test_actualise_computers(token)
+
+    # Étape 4 : Exécution d'une commande sur un ordinateur
+    test_command(token)

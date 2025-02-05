@@ -1,0 +1,44 @@
+[
+    {
+        "name": "Nicolas PC",
+        "is_online": false,
+        "last_online": "N/A",
+        "last_update": "12:32",
+        "truth": true
+    },
+    {
+        "name": "Maman PC Windows",
+        "is_online": false,
+        "last_online": "N/A",
+        "last_update": "12:32",
+        "truth": true
+    },
+    {
+        "name": "Marc PC",
+        "is_online": true,
+        "last_online": "Wed Feb  5 11:32:07 2025",
+        "last_update": "12:32",
+        "truth": true
+    },
+    {
+        "name": "Maman PC Ubuntu",
+        "is_online": true,
+        "last_online": "Wed Feb  5 11:32:07 2025",
+        "last_update": "12:32",
+        "truth": true
+    },
+    {
+        "name": "NAS",
+        "is_online": true,
+        "last_online": "Wed Feb  5 11:32:07 2025",
+        "last_update": "12:32",
+        "truth": true
+    },
+    {
+        "name": "Marc nouveau PC",
+        "is_online": false,
+        "last_online": "N/A",
+        "last_update": "12:32",
+        "truth": true
+    }
+]
