@@ -65,7 +65,7 @@ async def update_computers_status_async():
             if computer["truth"]:
                 computer["is_online"] = results[i]
                 if results[i]:
-                    computer["last_online"] = time.asctime(time.gmtime())
+                    computer["last_online"] = time.asctime(time.localtime())
             print(computer["truth"], computer["last_update"], computer["is_online"], computer["name"], computer["last_online"])
 
         save_status(STATUS_PATH, status)
