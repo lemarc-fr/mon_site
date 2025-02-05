@@ -40,14 +40,15 @@ async def check_if_online_async(config):
             ),
             timeout=30  # Timeout en secondes
         )
-        print(f"[SUCCESS] Connexion réussie à {config['name']}")
+        #print(f"[SUCCESS] Connexion réussie à {config['name']}")
         return True
-    except asyncio.TimeoutError:
-        print(f"[TIMEOUT] Connection timeout for {config['name']} ({config['host']})")
-    except asyncssh.Error as e:
-        print(f"[ERROR] SSH Error for {config['name']} ({config['host']}): {str(e)}")
-    except Exception as e:
-        print(f"[ERROR] Connection failed for {config['name']} ({config['host']}): {str(e)}")
+#    except asyncio.TimeoutError:
+ #       print(f"[TIMEOUT] Connection timeout for {config['name']} ({config['host']})")
+  #  except asyncssh.Error as e:
+   #     print(f"[ERROR] SSH Error for {config['name']} ({config['host']}): {str(e)}")
+    except :
+        pass
+     #   print(f"[ERROR] Connection failed for {config['name']} ({config['host']}): {str(e)}")
     return False
 
 # Mise à jour asynchrone de l'état des ordinateurs

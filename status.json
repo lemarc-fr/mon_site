@@ -1,44 +1,44 @@
 [
     {
         "name": "Nicolas PC",
-        "is_online": false,
-        "last_online": "N/A",
-        "last_update": "12:43",
-        "truth": true
+        "is_online": true,
+        "last_online": "Wed Feb  5 12:08:36 2025",
+        "last_update": "13:11",
+        "truth": false
     },
     {
         "name": "Maman PC Windows",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "12:43",
+        "last_update": "13:11",
         "truth": true
     },
     {
         "name": "Marc PC",
         "is_online": true,
-        "last_online": "Wed Feb  5 11:43:40 2025",
-        "last_update": "12:43",
+        "last_online": "Wed Feb  5 12:11:18 2025",
+        "last_update": "13:11",
         "truth": true
     },
     {
         "name": "Maman PC Ubuntu",
         "is_online": true,
-        "last_online": "Wed Feb  5 11:43:40 2025",
-        "last_update": "12:43",
+        "last_online": "Wed Feb  5 12:11:18 2025",
+        "last_update": "13:11",
         "truth": true
     },
     {
         "name": "NAS",
         "is_online": true,
-        "last_online": "Wed Feb  5 11:43:40 2025",
-        "last_update": "12:43",
+        "last_online": "Wed Feb  5 12:11:18 2025",
+        "last_update": "13:11",
         "truth": true
     },
     {
         "name": "Marc nouveau PC",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "12:43",
+        "last_update": "13:11",
         "truth": true
     }
 ]
