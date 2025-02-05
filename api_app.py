@@ -27,7 +27,7 @@ def save_status(file_path, status):
     with open(file_path, 'w') as file:
         json.dump(status, file, indent=4)
 
-async def check_if_online_async(computer, config):
+async def check_if_online_async(config):
     try:
         # Utiliser asyncio.wait_for pour définir un délai d'attente
         await asyncio.wait_for(
@@ -40,27 +40,26 @@ async def check_if_online_async(computer, config):
             ),
             timeout=30  # Timeout en secondes
         )
-        print(f"[SUCCESS] Connexion réussie à {computer['name']}")
+        print(f"[SUCCESS] Connexion réussie à {config['name']}")
         return True
     except asyncio.TimeoutError:
-        print(f"[TIMEOUT] Connection timeout for {computer['name']} ({config['host']})")
+        print(f"[TIMEOUT] Connection timeout for {config['name']} ({config['host']})")
     except asyncssh.Error as e:
-        print(f"[ERROR] SSH Error for {computer['name']} ({config['host']}): {str(e)}")
+        print(f"[ERROR] SSH Error for {config['name']} ({config['host']}): {str(e)}")
     except Exception as e:
-        print(f"[ERROR] Connection failed for {computer['name']} ({config['host']}): {str(e)}")
+        print(f"[ERROR] Connection failed for {config['name']} ({config['host']}): {str(e)}")
     return False
 
 # Mise à jour asynchrone de l'état des ordinateurs
 async def update_computers_status_async():
     while True:
         configs = load_config(CONFIG_PATH)
-        status = load_status(STATUS_PATH)
-        tasks = []
-        for computer in status:
-            config = next((c for c in configs if c["name"] == computer["name"]), None)
-            if config:
-                tasks.append(check_if_online_async(computer, config))
+        tasks = [check_if_online_async(config) for config in configs]
         results = await asyncio.gather(*tasks)
+
+        # Charger le statut après l'exécution de toutes les tâches
+        status = load_status(STATUS_PATH)
+
         for i, computer in enumerate(status):
             computer["last_update"] = datetime.datetime.now().strftime("%H:%M")
             if computer["truth"]:
@@ -68,6 +67,7 @@ async def update_computers_status_async():
                 if results[i]:
                     computer["last_online"] = time.asctime(time.gmtime())
             print(computer["truth"], computer["last_update"], computer["is_online"], computer["name"], computer["last_online"])
+
         save_status(STATUS_PATH, status)
         await asyncio.sleep(60)  # Rafraîchir toutes les 60 secondes
 
@@ -105,21 +105,8 @@ def get_computers():
 
 @app.route('/actualise', methods=['POST'])
 @jwt_required()
-async def actualise_computers():
-    configs = load_config(CONFIG_PATH)
-    status = load_status(STATUS_PATH)
-    # Forcer l'actualisation de l'état des ordinateurs (asynchrone)
-    tasks = []
-    for computer in status:
-        config = next((c for c in configs if c["name"] == computer["name"]), None)
-        if config:
-            tasks.append(check_if_online_async(computer, config))
-
-    results = await asyncio.gather(*tasks)
-    for i, computer in enumerate(status):
-        computer["is_online"] = results[i]
-    save_status(STATUS_PATH, status)
-    return jsonify({"msg": "Computers status updated"}), 200
+def actualise_computers():
+    return jsonify({"msg": "That does nothing"}), 200
 
 @app.route('/command', methods=['POST'])
 @jwt_required()
