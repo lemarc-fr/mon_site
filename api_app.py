@@ -22,10 +22,14 @@ def load_status(file_path):
     with open(file_path, 'r') as file:
         return json.load(file)
 
+# noinspection PyTypeChecker
 def save_status(file_path, status):
     with open(file_path, 'w') as file:
         json.dump(status, file, indent=4)
+    with open("log.log", 'a') as log_file:
+        log_file.write(json.dumps(status, indent=4) + '\n')
 
+# noinspection PyBroadException
 async def check_if_online_async(config):
     try:
         # Utiliser asyncio.wait_for pour définir un délai d'attente
@@ -39,16 +43,9 @@ async def check_if_online_async(config):
             ),
             timeout=30  # Timeout en secondes
         )
-        #print(f"[SUCCESS] Connexion réussie à {config['name']}")
         return True
-#    except asyncio.TimeoutError:
- #       print(f"[TIMEOUT] Connection timeout for {config['name']} ({config['host']})")
-  #  except asyncssh.Error as e:
-   #     print(f"[ERROR] SSH Error for {config['name']} ({config['host']}): {str(e)}")
     except :
-        pass
-     #   print(f"[ERROR] Connection failed for {config['name']} ({config['host']}): {str(e)}")
-    return False
+        return False
 
 # Mise à jour asynchrone de l'état des ordinateurs
 async def update_computers_status_async():
