@@ -3,42 +3,42 @@
         "name": "Nicolas PC",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     },
     {
         "name": "Maman PC Windows",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     },
     {
         "name": "Marc PC",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     },
     {
         "name": "Maman PC Ubuntu",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     },
     {
         "name": "NAS",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     },
     {
         "name": "Marc nouveau PC",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "13:35",
+        "last_update": "N/A",
         "truth": true
     }
 ]
