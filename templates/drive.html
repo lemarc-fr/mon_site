@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Drive{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h1>Explorateur de fichiers</h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            {% set parts = request.args.get('path', 'drive').split('/') %}
+            {% set full_path = '' %}
+            {% for part in parts %}
+                {% if loop.first %}
+                    {% set full_path = part %}
+                    <li class="breadcrumb-item"><a href="?path={{ full_path }}">{{ part }}</a></li>
+                {% elif loop.last %}
+                    {% set full_path = full_path ~ '/' ~ part %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ part }}</li>
+                {% else %}
+                    {% set full_path = full_path ~ '/' ~ part %}
+                    <li class="breadcrumb-item"><a href="?path={{ full_path }}">{{ part }}</a></li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </nav>    
+    <ul class="list-group">
+        {% if request.args.get('path', 'drive') != 'drive' %}
+        {% set parent_path = request.args.get('path').rsplit('/', 1)[0] %}
+        <li class="list-group-item">
+            <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
+        </li>
+        {% endif %}
+
+        {% for item in items %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                {% if item.is_dir %}
+                    <i class="fa fa-folder fa-fw text-warning"></i>
+                    <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
+                {% else %}
+                    <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
+                    <a href="/drive_download?path={{ item.path }}" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
+                {% endif %}
+            </div>
+            <a class="btn btn-primary btn-sm" href="/drive_download?path={{ item.path }}">Télécharger</a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}
