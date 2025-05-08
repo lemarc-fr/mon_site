@@ -10,13 +10,13 @@
             {% for part in parts %}
                 {% if loop.first %}
                     {% set full_path = part %}
-                    <li class="breadcrumb-item"><a href="?path={{ full_path }}">{{ part }}</a></li>
+                    <li class="breadcrumb-item">{{ part }}</li>
                 {% elif loop.last %}
                     {% set full_path = full_path ~ '/' ~ part %}
                     <li class="breadcrumb-item active" aria-current="page">{{ part }}</li>
                 {% else %}
                     {% set full_path = full_path ~ '/' ~ part %}
-                    <li class="breadcrumb-item"><a href="?path={{ full_path }}">{{ part }}</a></li>
+                    <li class="breadcrumb-item">{{ part }}</li>
                 {% endif %}
             {% endfor %}
         </ol>
