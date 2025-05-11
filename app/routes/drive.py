@@ -66,3 +66,32 @@ def drive_download():
     zip_buffer.seek(0)
     return send_file(zip_buffer, as_attachment=True, download_name=f"{os.path.basename(abs_path)}.zip")
 
+@drive_bp.route('/drive_download_bulk', methods=['POST'])
+def drive_download_bulk():
+    selected_paths = request.form.getlist('selected_paths')
+    base_path = request.form.get('base_path', BASE_DRIVE)
+
+    if not selected_paths:
+        return "Aucun fichier sélectionné", 400
+
+    zip_buffer = BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+        for rel_path in selected_paths:
+            safe_path = os.path.realpath(os.path.join(BASE_DRIVE, os.path.relpath(rel_path, BASE_DRIVE)))
+
+            # Vérification sécurité
+            if not safe_path.startswith(os.path.realpath(BASE_DRIVE)):
+                continue  # Skip les chemins douteux
+
+            if os.path.isdir(safe_path):
+                for root, dirs, files in os.walk(safe_path):
+                    for file in files:
+                        abs_file_path = os.path.join(root, file)
+                        arcname = os.path.relpath(abs_file_path, start=BASE_DRIVE)
+                        zip_file.write(abs_file_path, arcname)
+            elif os.path.isfile(safe_path):
+                arcname = os.path.relpath(safe_path, start=BASE_DRIVE)
+                zip_file.write(safe_path, arcname)
+
+    zip_buffer.seek(0)
+    return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
