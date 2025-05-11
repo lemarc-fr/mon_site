@@ -1,9 +1,47 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>📜 Logs du serveur</h2>
-<pre style="background:#111; color:#0f0; padding:1em; border-radius:0.5em; overflow:auto; max-height:80vh;">
-{% for line in logs %}
-{{ line.strip() }}
-{% endfor %}
-</pre>
+<h2>📊 Statistiques de journalisation</h2>
+
+<div style="display: flex; flex-wrap: wrap; gap: 2em;">
+  <div>
+    <h3>📁 Fichiers les plus téléchargés</h3>
+    <ul>
+      {% for file, count in top_files %}
+        <li><strong>{{ file }}</strong> ({{ count }} fois)</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h3>🌍 IP les plus actives</h3>
+    <ul>
+      {% for ip, count in top_ips %}
+        <li><strong>{{ ip }}</strong> ({{ count }} téléchargements)</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<hr>
+
+<h2>📋 Détail des accès</h2>
+<table style="width:100%; border-collapse:collapse;">
+  <thead style="background:#eee;">
+    <tr>
+      <th style="padding: 8px; border:1px solid #ccc;">Heure</th>
+      <th style="padding: 8px; border:1px solid #ccc;">IP</th>
+      <th style="padding: 8px; border:1px solid #ccc;">Action</th>
+      <th style="padding: 8px; border:1px solid #ccc;">Fichier ou dossier</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in table_data %}
+    <tr>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.datetime }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.ip }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.action }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.path }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
 {% endblock %}

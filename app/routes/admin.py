@@ -1,16 +1,48 @@
 from flask import Blueprint, current_app, render_template
 import os
+import re
+from collections import Counter
+from datetime import datetime
 
 admin_bp = Blueprint('admin', __name__)
+
+log_line_re = re.compile(
+    r'(?P<datetime>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ - (?P<level>[A-Z]+) - \[(?P<ip>[\d.]+)\] (?P<action>.+?): (?P<path>.+)'
+)
 
 @admin_bp.route('/admin/log')
 def view_log():
     log_path = current_app.config['DRIVE_LOG_FILE']
+    table_data = []
+    downloads = []
+    ip_counter = Counter()
+    file_counter = Counter()
 
-    if not os.path.exists(log_path):
-        logs = ["Aucun log disponible."]
-    else:
+    if os.path.exists(log_path):
         with open(log_path, 'r', encoding='utf-8') as f:
-            logs = f.readlines()[-300:]  # on limite à 300 dernières lignes
+            lines = f.readlines()
 
-    return render_template("admin_log.html", logs=logs)
+        for line in lines:
+            match = log_line_re.search(line)
+            if match:
+                dt = match.group('datetime')
+                ip = match.group('ip')
+                action = match.group('action').strip()
+                path = match.group('path').strip()
+                
+
+                if "Téléchargement" in action:
+                    table_data.append(dict(datetime=dt, ip=ip, action=action, path=path))
+                    downloads.append(path)
+                    ip_counter[ip] += 1
+                    file_counter[path] += 1
+
+    top_files = file_counter.most_common(5)
+    top_ips = ip_counter.most_common(5)
+
+    return render_template(
+        "admin_log.html",
+        table_data=table_data[::-1],  # afficher les plus récents en haut
+        top_files=top_files,
+        top_ips=top_ips,
+    )
