@@ -1,4 +1,4 @@
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, current_app, render_template, request
 import os
 import re
 from collections import Counter
@@ -46,3 +46,7 @@ def view_log():
         top_files=top_files,
         top_ips=top_ips,
     )
+
+@admin_bp.route('/admin/ip')
+def show_ip():
+    return f"Ton IP vue par Flask : {request.remote_addr}"

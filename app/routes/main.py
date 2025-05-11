@@ -7,7 +7,7 @@ main_bp = Blueprint('main', __name__)
 @main_bp.app_context_processor
 def dynamic_endpoints():
     from flask import current_app
-    excluded_routes = {'/drive_download', '/Damien/<path:filename>', '/admin/log'}
+    excluded_routes = {'/drive_download', '/Damien/<path:filename>', '/admin/log', '/admin/ip'}
     route_names = {
         "/": "Accueil",
         "/about": "À propos",
