@@ -23,10 +23,11 @@ def create_app():
 
     logging.basicConfig(handlers=[handler], level=logging.INFO)
 
-    from app.routes import main_bp, drive_bp, external_bp
+    from app.routes import main_bp, drive_bp, external_bp, admin_bp
     app.register_blueprint(main_bp)
     app.register_blueprint(drive_bp)
     app.register_blueprint(external_bp)
+    app.register_blueprint(admin_bp)
 
     app.logger.info(f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")
     

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>📜 Logs du serveur</h2>
+<pre style="background:#111; color:#0f0; padding:1em; border-radius:0.5em; overflow:auto; max-height:80vh;">
+{% for line in logs %}
+{{ line.strip() }}
+{% endfor %}
+</pre>
+{% endblock %}
