@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Drive{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
 <div class="container mt-4">
     <h1>Explorateur de fichiers</h1>
     <nav aria-label="breadcrumb">
@@ -18,35 +19,47 @@
             {% endfor %}
         </ol>
     </nav>    
-    <form method="post" action="/drive_download_bulk">
-        <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
-        <ul class="list-group">
-    
-            {% if request.args.get('path', 'drive') != 'drive' %}
-            {% set parent_path = request.args.get('path').rsplit('/', 1)[0] %}
-            <li class="list-group-item">
-                <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
-            </li>
-            {% endif %}
-    
-            {% for item in items %}
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
-                    {% if item.is_dir %}
-                        <i class="fa fa-folder fa-fw text-warning"></i>
-                        <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
-                    {% else %}
-                        <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
-                        <a href="/drive_download?path={{ item.path }}" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" action="/drive_download_bulk">
+                <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
+                <ul class="list-group">
+            
+                    {% if request.args.get('path', 'drive') != 'drive' %}
+                    {% set parent_path = request.args.get('path').rsplit('/', 1)[0] %}
+                    <li class="list-group-item">
+                        <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
+                    </li>
                     {% endif %}
+            
+                    {% for item in items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
+                            {% if item.is_dir %}
+                                <i class="fa fa-folder fa-fw text-warning"></i>
+                                <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
+                            {% else %}
+                                <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
+                                <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
+                            {% endif %}
+                        </div>
+                        <a class="btn btn-primary btn-sm" href="/drive_download?path={{ item.path }}">Télécharger</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">📦 Télécharger la sélection</button>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <div id="preview-container" class="border p-2">
+                <div class="text-muted" id="preview-empty">
+                    <p><em>Sélectionnez un fichier pour voir un aperçu.</em></p>
                 </div>
-                <a class="btn btn-primary btn-sm" href="/drive_download?path={{ item.path }}">Télécharger</a>
-            </li>
-            {% endfor %}
-        </ul>
-        <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">📦 Télécharger la sélection</button>
-    </form>    
+            </div>
+        </div>
+    </div>    
 </div>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -65,5 +78,53 @@
         checkboxes.forEach(cb => cb.addEventListener("change", toggleButton));
     });
 </script>
-    
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+<script>
+    function preview(filePath) {
+    const container = document.getElementById('preview-container');
+    const placeholder = document.getElementById('preview-empty');
+    if (placeholder) placeholder.remove();
+
+    const ext = filePath.split('.').pop().toLowerCase();
+
+    const supportedImages = ['jpg', 'jpeg', 'png', 'gif'];
+    const supportedText = ['txt', 'py', 'md', 'csv', 'html', 'js', 'json', 'xml', 'yml', 'yaml', 'sh', 'c', 'cpp'];
+    const supportedPDF = ['pdf'];
+
+    const languageMap = {
+        py: 'python',
+        md: 'markdown',
+        js: 'javascript',
+        html: 'xml',
+        csv: 'plaintext',
+        txt: 'plaintext',
+        json: 'json',
+        xml: 'xml',
+        yml: 'yaml',
+        yaml: 'yaml',
+        sh: 'bash',
+        c: 'c',
+        cpp: 'cpp'
+    };
+
+    const url = `/drive_preview?path=${encodeURIComponent(filePath)}`;
+
+    if (supportedImages.includes(ext)) {
+        container.innerHTML = `<img src="${url}" alt="Image" style="max-width:100%;">`;
+    } else if (supportedPDF.includes(ext)) {
+        container.innerHTML = `<iframe src="${url}" width="100%" height="500px"></iframe>`;
+    } else if (supportedText.includes(ext)) {
+        const lang = languageMap[ext] || 'plaintext';
+        fetch(url)
+            .then(resp => resp.text())
+            .then(data => {
+                container.innerHTML = `<pre><code class="language-${lang}">${data}</code></pre>`;
+                hljs.highlightAll();
+            });
+    } else {
+        container.innerHTML = "<p>Aperçu non disponible pour ce type de fichier.</p>";
+        }
+    }
+</script>
+
 {% endblock %}

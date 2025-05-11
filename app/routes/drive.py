@@ -106,3 +106,23 @@ def drive_download_bulk():
     current_app.logger.info(f"[{request.remote_addr}] Téléchargement : {len(selected_paths)} fichiers sélectionnés depuis {base_path}")
 
     return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
+
+@drive_bp.route('/drive_preview')
+def drive_preview():
+    path = request.args.get('path')
+
+    # sécurité : reconstruire chemin absolu
+    abs_path = os.path.realpath(os.path.join(BASE_DRIVE, os.path.relpath(path, BASE_DRIVE)))
+
+    if not abs_path.startswith(os.path.realpath(BASE_DRIVE)) or not os.path.exists(abs_path):
+        return "Chemin interdit", 403
+
+    ext = os.path.splitext(abs_path)[1].lower()
+
+    if ext in ['.jpg', '.jpeg', '.png', '.gif', '.pdf']:
+        return send_file(abs_path)
+    elif ext in ['.txt', '.md', '.csv', '.html', '.js', '.py']:
+        with open(abs_path, 'r', encoding='utf-8', errors='ignore') as f:
+            return f.read()
+    else:
+        return "Type non supporté", 415
