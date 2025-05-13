@@ -10,6 +10,4 @@ def damien():
 def scrabble():
     return redirect('https://scrabble.tokamac.com')
 
-@external_bp.route('/Blog')
-def blog():
-    return redirect('https://blog.tokamac.com')
+

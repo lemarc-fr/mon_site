@@ -11,13 +11,13 @@ def dynamic_endpoints():
     route_names = {
         "/": "Accueil",
         "/about": "À propos",
-        "/cours_python/": "Cours Python",
+        "/cours_python": "Cours Python",
         "/drive": "Drive"
     }
     routes = [
         {"url": rule.rule, "name": route_names.get(rule.rule, rule.rule.strip("/").replace("_", " ").capitalize())}
         for rule in current_app.url_map.iter_rules()
-        if "GET" in rule.methods and not rule.rule.startswith("/static") and rule.rule not in excluded_routes
+        if "GET" in rule.methods and not rule.rule.startswith("/static") and rule.rule not in excluded_routes and rule.endpoint != 'static' and (not rule.rule.startswith("/blog") or rule.rule == "/blog")
     ]
     return dict(routes=routes)
 
