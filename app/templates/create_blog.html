@@ -1,23 +1,27 @@
 {% extends 'base_blog.html' %}
 
 {% block content %}
-<h1>{% block title %} Create a New Post {% endblock %}</h1>
+<h1>Nouveau Post</h1>
 
 <form method="post">
     <div class="form-group">
-        <label for="title">Title</label>
-        <input type="text" name="title"
-               placeholder="Post title" class="form-control"
-               value="{{ request.form['title'] }}"></input>
+        <label for="title">Titre</label>
+        <input type="text" name="title" placeholder="Titre de l'article" class="form-control"
+               value="{{ request.form['title'] }}">
     </div>
 
     <div class="form-group">
-        <label for="content">Content</label>
-        <textarea name="content" placeholder="Post content"
-                  class="form-control">{{ request.form['content'] }}</textarea>
+        <label for="content">Contenu (Markdown)</label>
+        <textarea id="markdown-editor" name="content">{{ request.form['content'] }}</textarea>
     </div>
-    <div class="form-group">
-        <button type="submit" class="btn btn-primary">Submit</button>
-    </div>
+
+    <button type="submit" class="btn btn-primary mt-3">Créer</button>
 </form>
+
+<!-- EasyMDE -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script>
+    const easyMDE = new EasyMDE({ element: document.getElementById("markdown-editor") });
+</script>
 {% endblock %}

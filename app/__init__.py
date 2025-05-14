@@ -4,6 +4,8 @@ from logging.handlers import RotatingFileHandler
 import os
 import datetime
 import atexit
+import markdown
+from markupsafe import Markup
 
 def create_app():
     app = Flask(__name__)
@@ -11,6 +13,10 @@ def create_app():
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_host=1)
     
     app.config.from_object("app.config.Config")
+
+    @app.template_filter('markdown')
+    def markdown_filter(text):
+        return Markup(markdown.markdown(text, extensions=['fenced_code', 'codehilite']))
 
     # Nettoie les handlers hérités
     for handler in logging.root.handlers[:]:
