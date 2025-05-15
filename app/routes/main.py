@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, redirect, url_for
 import markdown
 import os
 
@@ -45,6 +45,7 @@ def file_icon_class(filename):
         '.csv': 'fa-file-csv',
         '.py': 'fa-file-code',
         '.js': 'fa-file-code',
+        '.cpp': 'fa-file-code',
         '.html': 'fa-file-code',
         '.sqlite': 'fa-database',
         '.db': 'fa-database',
@@ -60,7 +61,7 @@ def page_not_found(e):
 
 @main_bp.route("/")
 def index():
-    return render_template("index.html")
+    return redirect(url_for('blog.index'))
 
 @main_bp.route('/about')
 def about():
