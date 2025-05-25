@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
+<h1>Résultats du Sondage</h1>
+
 <style>
   .image-grid {
     display: grid;
@@ -12,16 +14,60 @@
   .image-grid img {
     width: 100%;
     height: auto;
+    cursor: pointer;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+  }
+
+  .image-grid img:hover {
+    transform: scale(1.02);
+  }
+
+  /* Lightbox styles */
+  #lightbox {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+  }
+
+  #lightbox img {
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 8px;
   }
 </style>
 
-<h1>Résultats du Sondage</h1>
 <div class="image-grid">
     {% for img_url in image_urls %}
-        <img src="{{ img_url }}" alt="Question">
+        <img src="{{ img_url }}" alt="Question" onclick="openLightbox(this.src)">
     {% endfor %}
 </div>
 
+<div id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="">
+</div>
+
+<script>
+  function openLightbox(src) {
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox").style.display = "flex";
+  }
+
+  function closeLightbox() {
+    document.getElementById("lightbox").style.display = "none";
+    document.getElementById("lightbox-img").src = "";
+  }
+
+  // Optional: ESC key closes lightbox
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") closeLightbox();
+  });
+</script>
 {% endblock %}
