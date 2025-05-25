@@ -1,7 +1,7 @@
 import os
 
 class Config:
-    DEBUG = False
+    DEBUG = True
     SECRET_KEY = 'changeme'
     Blog_database = '/home/Marc/Developpement/Web/mon_site/app/instance/database_blog.db'
     LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
