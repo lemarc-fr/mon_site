@@ -121,7 +121,7 @@ def drive_preview():
 
     if ext in ['.jpg', '.jpeg', '.png', '.gif', '.pdf']:
         return send_file(abs_path)
-    elif ext in ['.txt', '.md', '.csv', '.html', '.js', '.py']:
+    elif ext in ['.txt', '.md', '.csv', '.html', '.js', '.py', '.cpp', '.h', '.c']:
         with open(abs_path, 'r', encoding='utf-8', errors='ignore') as f:
             return f.read()
     else:
