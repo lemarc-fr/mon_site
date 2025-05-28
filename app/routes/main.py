@@ -7,7 +7,12 @@ main_bp = Blueprint('main', __name__)
 @main_bp.app_context_processor
 def dynamic_endpoints():
     from flask import current_app
-    excluded_routes = {'/drive_download', '/Damien/<path:filename>', '/admin/log', '/admin/ip'}
+    excluded_routes = {'/drive_download',
+                       '/Damien/<path:filename>',
+                       '/admin/log',
+                       '/admin/ip',
+                       '/whatsapp_export/<path:filename>',
+                       '/whatsapp/stats/<nom>'}
     route_names = {
         "/": "Accueil",
         "/about": "À propos",
@@ -17,7 +22,7 @@ def dynamic_endpoints():
     routes = [
         {"url": rule.rule, "name": route_names.get(rule.rule, rule.rule.strip("/").replace("_", " ").capitalize())}
         for rule in current_app.url_map.iter_rules()
-        if "GET" in rule.methods and not rule.rule.startswith("/static") and rule.rule not in excluded_routes and rule.endpoint != 'static' and (not rule.rule.startswith("/blog") or rule.rule == "/blog") and (not rule.rule.startswith("/drive") or rule.rule == "/drive")
+        if "GET" in rule.methods and not rule.rule.startswith("/static") and rule.rule not in excluded_routes and rule.endpoint != 'static' and (not rule.rule.startswith("/blog") or rule.rule == "/blog") and (not rule.rule.startswith("/drive") or rule.rule == "/drive") and (not rule.rule.startswith("/whatsapp") or rule.rule == "/whatsapp")
     ]
     return dict(routes=routes)
 

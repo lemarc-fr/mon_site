@@ -4,3 +4,4 @@ from .external import external_bp
 from .admin import admin_bp
 from .blog import blog_bp
 from .resultats_sondage import resultats_sondage_bp
+from .whatsapp import whatsapp_bp

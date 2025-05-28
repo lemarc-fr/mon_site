@@ -55,7 +55,17 @@
 </div>
 
 <script>
+  // On garde la liste des images côté client
+  const images = [
+    {% for img_url in image_urls %}
+      "{{ img_url }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  let currentIndex = -1;
+
   function openLightbox(src) {
+    currentIndex = images.indexOf(src);
     document.getElementById("lightbox-img").src = src;
     document.getElementById("lightbox").style.display = "flex";
   }
@@ -63,11 +73,27 @@
   function closeLightbox() {
     document.getElementById("lightbox").style.display = "none";
     document.getElementById("lightbox-img").src = "";
+    currentIndex = -1;
   }
 
-  // Optional: ESC key closes lightbox
+  function showImageByIndex(index) {
+    if (index < 0) index = images.length - 1;
+    if (index >= images.length) index = 0;
+    currentIndex = index;
+    document.getElementById("lightbox-img").src = images[currentIndex];
+  }
+
+  // Écouteur clavier
   document.addEventListener("keydown", function(e) {
-    if (e.key === "Escape") closeLightbox();
+    if (document.getElementById("lightbox").style.display === "flex") {
+      if (e.key === "Escape") {
+        closeLightbox();
+      } else if (e.key === "ArrowRight") {
+        showImageByIndex(currentIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        showImageByIndex(currentIndex - 1);
+      }
+    }
   });
 </script>
 {% endblock %}

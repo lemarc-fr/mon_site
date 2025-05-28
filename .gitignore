@@ -5,4 +5,5 @@ drive/
 Utils_all_project/
 .git/
 logs/
+whatsapp_export/
 *.db
