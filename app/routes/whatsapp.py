@@ -24,6 +24,8 @@ def upload():
     nom = request.form.get("nom")
     date_str = request.form.get("start_date")
     zipfile_obj = request.files.get("zipfile")
+    password = request.form.get("password")
+
 
     if not nom or not zipfile_obj or not date_str:
         return render_template("whatsapp.html", error="Tous les champs sont requis.")
@@ -37,10 +39,14 @@ def upload():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     cur.execute("""CREATE TABLE IF NOT EXISTS whatsapp_uploads (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    nom TEXT, date_upload TEXT)""")
-    cur.execute("INSERT INTO whatsapp_uploads (nom, date_upload) VALUES (?, ?)",
-                (nom, datetime.now().isoformat()))
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nom TEXT,
+                date_upload TEXT,
+                password TEXT
+            )""")
+
+    cur.execute("INSERT INTO whatsapp_uploads (nom, date_upload, password) VALUES (?, ?, ?)",
+            (nom, datetime.now().isoformat(), password))
     conn.commit()
     upload_id = cur.lastrowid
     conn.close()
@@ -73,8 +79,28 @@ def upload():
 
 
 
-@whatsapp_bp.route("/whatsapp/stats/<int:upload_id>")
+@whatsapp_bp.route("/whatsapp/stats/<int:upload_id>", methods=["GET", "POST"])
 def stats(upload_id):
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    cur.execute("SELECT password FROM whatsapp_uploads WHERE id = ?", (upload_id,))
+    row = cur.fetchone()
+    conn.close()
+
+    if not row:
+        return "Projet introuvable", 404
+
+    correct_password = row[0]
+
+    if request.method == "POST":
+        user_password = request.form.get("password")
+        if user_password != correct_password:
+            return render_template("whatsapp_password.html", upload_id=upload_id, error="Mot de passe incorrect.")
+    else:
+        # Affiche formulaire si méthode GET
+        return render_template("whatsapp_password.html", upload_id=upload_id)
+
+    # Si le mot de passe est correct → charger les stats
     export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
     if not os.path.exists(export_path):
         return f"Aucune sortie trouvée pour l’upload ID {upload_id}", 404
@@ -82,7 +108,6 @@ def stats(upload_id):
     images = [f for f in os.listdir(export_path) if f.lower().endswith((".png", ".jpg"))]
     textes = [f for f in os.listdir(export_path) if f.lower().endswith(".txt")]
 
-    image_urls = [f"/whatsapp_export/{upload_id}/sortie/{img}" for img in images]
     textes_contenu = []
     for txt in textes:
         with open(os.path.join(export_path, txt), "r", encoding="utf-8") as f:
