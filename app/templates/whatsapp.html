@@ -1,25 +1,59 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Importer une discussion WhatsApp</h1>
-
+<h5>Export depuis Android uniquement pour l'instant</h5>
 <form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data">
-    <label>Nom du projet :</label><br>
-    <input type="text" name="nom" required><br><br>
+    <label>Votre nom</label><br>
+    <input type="text" name="author" required><br><br>
+	
+	<label>Nom de la discussion</label><br>
+    <input type="text" name="chat_name" required><br><br>
 
     <label>Date de début :</label><br>
     <input type="date" name="start_date" required><br><br>
 
-    <label>Mot de passe :</label><br>
+    <label>Creer un Mot de passe (pour acceder au stats):</label><br>
     <input type="password" name="password" required><br><br>
+	
+	<label class="form-label">Type de téléphone :</label><br>
+	<div class="form-check form-check-inline">
+	  <input class="form-check-input" type="radio" name="os" id="android" value="android" checked required>
+	  <label class="form-check-label" for="android">Android</label>
+	</div>
+	<div class="form-check form-check-inline">
+	  <input class="form-check-input" type="radio" name="os" id="apple" value="apple">
+	  <label class="form-check-label" for="apple">Apple</label>
+	</div><br><br>
+
 
     <label>Fichier ZIP :</label><br>
-    <input type="file" name="zipfile" required><br><br>
+    <input type="file" name="zipfile" accept=".zip" required><br><br>
 
-    <button type="submit">Analyser</button>
+	<!-- Message d'erreur -->
+	<div id="error-message" class="text-danger mt-2" style="display:none;">
+		Le traitement des exports Apple n’est pas encore disponible.
+	</div>
+
+    <button type="submit" id="submit-button">Analyser</button>
 </form>
 
 
 {% if error %}
   <p style="color:red;">{{ error }}</p>
 {% endif %}
+
+<script>
+document.getElementById('submit-button').addEventListener('click', function (e) {
+    const isApple = document.getElementById('apple').checked;
+    const errorMsg = document.getElementById('error-message');
+
+    if (isApple) {
+        e.preventDefault();  // Empêche l’envoi du formulaire
+        errorMsg.style.display = 'block';  // Affiche le message d’erreur
+    } else {
+        errorMsg.style.display = 'none';  // Cache l’erreur si Android est sélectionné
+    }
+});
+</script>
+
 {% endblock %}

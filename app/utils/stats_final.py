@@ -8,14 +8,14 @@ import emoji
 import seaborn as sns
 from wordcloud import WordCloud
 
-def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
+def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     lignes_stats = []
     compteur = 0
     # === CONFIGURATION ===
-    FICHIER_CHAT = FICHIER_TXT
     FORMAT_DATE = "%d/%m/%Y, %H:%M"
     plt.rcParams['font.family'] = 'Segoe UI Emoji'
-
+    ligne_pattern = r"^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} - "
+    message_pattern = r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}) - ([^:]+): (.+)"
 
     # === INITIALISATION DES DONNÉES ===
     messages_par_jour = defaultdict(lambda: defaultdict(int))
@@ -35,13 +35,13 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
         return sum(1 for char in text if char in emoji.EMOJI_DATA)
 
     # === CHARGEMENT ET RECONSTRUCTION DES MESSAGES ===
-    with open(FICHIER_CHAT, encoding="utf-8") as f:
+    with open(fichiertxt, encoding="utf-8") as f:
         lignes = f.readlines()
 
     messages = []
     message_en_cours = ""
     for ligne in lignes:
-        if re.match(r"^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} - ", ligne):
+        if re.match(ligne_pattern, ligne):
             if message_en_cours:
                 messages.append(message_en_cours.strip())
             message_en_cours = ligne.strip()
@@ -52,14 +52,14 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
 
     # === ANALYSE DES MESSAGES ===
     for message in messages:
-        match = re.match(r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}) - ([^:]+): (.+)", message)
+        match = re.match(message_pattern, message)
         if match:
             date_str, auteur, contenu = match.groups()
             try:
                 date = datetime.strptime(date_str, FORMAT_DATE)
             except ValueError:
                 continue
-            if date >= DATE_DEBUT:
+            if date >= datedebut:
                 jour = date.date()
                 messages_par_jour[auteur][jour] += 1
                 caracteres_par_jour[auteur][jour] += len(contenu)
@@ -187,7 +187,7 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
     axes[3].set_xlabel("Date")
     plt.xticks(rotation=45)
     plt.tight_layout(rect=[0, 0, 0.85, 1])
-    plt.savefig(f"{DOSSIER_SORTIE}/image_{compteur}.png")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
 
@@ -198,7 +198,7 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
     plt.imshow(wordcloud, interpolation="bilinear")
     plt.axis("off")
     plt.title("🧠 Nuage de mots")
-    plt.savefig(f"{DOSSIER_SORTIE}/image_{compteur}.png")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
 
@@ -211,7 +211,7 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
     plt.title("🌡️ Activité par heure et jour de la semaine")
     plt.ylabel("Heure")
     plt.xlabel("Jour de la semaine")
-    plt.savefig(f"{DOSSIER_SORTIE}/image_{compteur}.png")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
 
@@ -221,7 +221,7 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
     plt.pie([total_textes, total_medias], labels=["Textes", "Médias"], autopct="%1.1f%%", startangle=90, colors=["#66b3ff", "#ff9999"])
     plt.title("📊 Répartition Textes / Médias")
     plt.axis("equal")
-    plt.savefig(f"{DOSSIER_SORTIE}/image_{compteur}.png")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
 
@@ -240,9 +240,9 @@ def analyser_chat_whatsapp(FICHIER_TXT, DATE_DEBUT, DOSSIER_SORTIE):
     plt.grid(axis="x", linestyle="--", alpha=0.4)
 
     plt.tight_layout()
-    plt.savefig(f"{DOSSIER_SORTIE}/image_{compteur}.png")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
 
-    with open(f"{DOSSIER_SORTIE}/statistiques.txt", "w", encoding="utf-8") as f:
+    with open(f"{dossiersortie}/statistiques.txt", "w", encoding="utf-8") as f:
         f.write("\n".join(lignes_stats))

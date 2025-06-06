@@ -5,7 +5,16 @@ import sqlite3
 from datetime import datetime
 from app.utils.stats_final import analyser_chat_whatsapp
 
+"""
+TODO :
+Securiser reception zip
+enlever limite taille de fichier
+prendre en compte export apple
+"""
+
 whatsapp_bp = Blueprint("whatsapp", __name__)
+
+
 EXPORT_DIR = "whatsapp_export"
 DB_PATH = os.path.join("app", "instance", "database_blog.db")
 
@@ -21,13 +30,15 @@ def whatsapp_image(upload_id, filename):
 
 @whatsapp_bp.route("/whatsapp/upload", methods=["POST"])
 def upload():
-    nom = request.form.get("nom")
+    author = request.form.get("author")
     date_str = request.form.get("start_date")
     zipfile_obj = request.files.get("zipfile")
     password = request.form.get("password")
+    chat_name = request.form.get("chat_name")
+    chat_os = request.form.get("os")
+    cur_date = datetime.now()
 
-
-    if not nom or not zipfile_obj or not date_str:
+    if not author or not zipfile_obj or not date_str:
         return render_template("whatsapp.html", error="Tous les champs sont requis.")
 
     try:
@@ -40,13 +51,16 @@ def upload():
     cur = conn.cursor()
     cur.execute("""CREATE TABLE IF NOT EXISTS whatsapp_uploads (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom TEXT,
-                date_upload TEXT,
-                password TEXT
-            )""")
+                author TEXT,
+                start_date TEXT,
+                password TEXT,
+                chat_name TEXT,
+                chat_os TEXT,
+                cur_date TEXT                
+                )""")
 
-    cur.execute("INSERT INTO whatsapp_uploads (nom, date_upload, password) VALUES (?, ?, ?)",
-            (nom, datetime.now().isoformat(), password))
+    cur.execute("INSERT INTO whatsapp_uploads (author, start_date, password, chat_name, chat_os, cur_date) VALUES (?, ?, ?, ?, ?, ?)",
+            (author, start_date, password, chat_name, chat_os, cur_date))
     conn.commit()
     upload_id = cur.lastrowid
     conn.close()
@@ -83,22 +97,23 @@ def upload():
 def stats(upload_id):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
-    cur.execute("SELECT password FROM whatsapp_uploads WHERE id = ?", (upload_id,))
+    cur.execute("SELECT password, author, chat_name FROM whatsapp_uploads WHERE id = ?", (upload_id,))
     row = cur.fetchone()
     conn.close()
 
     if not row:
         return "Projet introuvable", 404
 
-    correct_password = row[0]
+    correct_password, author, chat_name = row
+    project_name_template = f"{author} ({chat_name})"
 
     if request.method == "POST":
         user_password = request.form.get("password")
         if user_password != correct_password:
-            return render_template("whatsapp_password.html", upload_id=upload_id, error="Mot de passe incorrect.")
+            return render_template("whatsapp_password.html", project_name=project_name_template, error="Mot de passe incorrect.")
     else:
         # Affiche formulaire si méthode GET
-        return render_template("whatsapp_password.html", upload_id=upload_id)
+        return render_template("whatsapp_password.html", project_name=project_name_template)
 
     # Si le mot de passe est correct → charger les stats
     export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
@@ -113,4 +128,4 @@ def stats(upload_id):
         with open(os.path.join(export_path, txt), "r", encoding="utf-8") as f:
             textes_contenu.append((txt, f.read()))
 
-    return render_template("whatsapp_stats.html", nom=upload_id, image_urls=images, textes=textes_contenu)
+    return render_template("whatsapp_stats.html", upload_id=upload_id, project_name=project_name_template, image_urls=images, textes=textes_contenu)

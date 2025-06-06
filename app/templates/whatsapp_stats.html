@@ -2,14 +2,14 @@
 
 {% block content %}
   <div class="container">
-    <h2>Statistiques WhatsApp – Projet ID {{ nom }}</h2>
+    <h2>Statistiques WhatsApp – Projet ID {{ project_name }}</h2>
 
     {% if image_urls %}
       <h3>Images générées</h3>
       <div style="display: flex; flex-wrap: wrap; gap: 20px;">
         {% for img in image_urls %}
             <div style="flex: 1 1 300px;">
-                <img src="{{ url_for('whatsapp.whatsapp_image', upload_id=nom, filename=img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
+                <img src="{{ url_for('whatsapp.whatsapp_image', upload_id=upload_id, filename=img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
             </div>
         {% endfor %}
       </div>
