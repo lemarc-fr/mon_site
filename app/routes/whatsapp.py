@@ -30,15 +30,15 @@ def whatsapp_image(upload_id, filename):
 
 @whatsapp_bp.route("/whatsapp/upload", methods=["POST"])
 def upload():
-    author = request.form.get("author")
-    date_str = request.form.get("start_date")
-    zipfile_obj = request.files.get("zipfile")
-    password = request.form.get("password")
-    chat_name = request.form.get("chat_name")
-    chat_os = request.form.get("os")
-    cur_date = datetime.now()
-
-    if not author or not zipfile_obj or not date_str:
+    try :
+        author = request.form.get("author")
+        date_str = request.form.get("start_date")
+        zipfile_obj = request.files.get("zipfile")
+        password = request.form.get("password")
+        chat_name = request.form.get("chat_name")
+        chat_os = request.form.get("os")
+        cur_date = datetime.now()
+    except :
         return render_template("whatsapp.html", error="Tous les champs sont requis.")
 
     try:
@@ -72,12 +72,21 @@ def upload():
     zip_path = os.path.join(export_path, "discussion.zip")
     zipfile_obj.save(zip_path)
 
-    # Étape 3 : extraire le zip
+    if not zipfile_obj.filename.lower().endswith(".zip"):
+        return render_template("whatsapp.html", error="Le fichier doit être une archive .zip.")
+
+    def is_safe_path(base_path, target):
+        return os.path.realpath(target).startswith(os.path.realpath(base_path))
+
     with zipfile.ZipFile(zip_path, "r") as zip_ref:
+        for member in zip_ref.namelist():
+            member_path = os.path.join(export_path, member)
+            if not is_safe_path(export_path, member_path):
+                return render_template("whatsapp.html", error="Archive ZIP invalide ou potentiellement dangereuse.")
         zip_ref.extractall(export_path)
 
     # Étape 4 : détecter le fichier .txt
-    txt_file = next((f for f in os.listdir(export_path) if f.endswith(".txt")), None)
+    txt_file = next((f for f in os.listdir(export_path) if f.lower().endswith(".txt")), None)
     if not txt_file:
         return render_template("whatsapp.html", error="Aucun fichier .txt trouvé dans le zip.")
 
@@ -109,7 +118,7 @@ def stats(upload_id):
 
     if request.method == "POST":
         user_password = request.form.get("password")
-        if user_password != correct_password:
+        if (user_password != correct_password) or not user_password :
             return render_template("whatsapp_password.html", project_name=project_name_template, error="Mot de passe incorrect.")
     else:
         # Affiche formulaire si méthode GET
