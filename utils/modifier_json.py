@@ -18,4 +18,4 @@ for computer in data:
 with open(file_path, 'w') as file:
     json.dump(data, file, indent=4)
 
-print("Le paramètre 'truth' a été modifié pour tous les ordinateurs.")
+print("Le JSON a ata remis a zero")

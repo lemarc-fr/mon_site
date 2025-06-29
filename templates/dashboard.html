@@ -9,29 +9,12 @@
             <th>Last Online</th>
             <th>Last Update</th>
             <th>Truth</th>
-            <th>Action</th>
+            <th>Actions</th>
         </tr>
     </thead>
-    <tbody>
-        {% for computer in computers %}
-        <tr>
-            <td>{{ computer.name }}</td>
-            <td>{{ computer.is_online }}</td>
-            <td>{{ computer.last_online }}</td>
-            <td>{{ computer.last_update }}</td>
-            <td>{{ computer.truth }}</td>
-            <td>
-                <button class="toggle-truth-btn" data-computer-name="{{ computer.name }}">Toggle Truth</button>
-                {% if not computer.truth %}
-                <button class="update-is-online-btn" data-computer-name="{{ computer.name }}">Toggle Is Online</button>
-                <button class="update-last-online-btn" data-computer-name="{{ computer.name }}">Update Last Online</button>
-                {% endif %}
-                <input type="text" id="custom-last-online-{{ computer.name }}" placeholder="Enter custom last online">
-                <button class="update-custom-last-online-btn" data-computer-name="{{ computer.name }}">Set Custom Last Online</button>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
+    <tbody></tbody>
 </table>
-<button id="actualise-btn">Actualise</button>
+<div style="margin-top: 1em;">
+    <button id="actualise-btn">🔄 Actualiser</button>
+</div>
 {% endblock %}
