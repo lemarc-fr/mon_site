@@ -11,8 +11,8 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = "super-secret-key"
 jwt = JWTManager(app)
-CONFIG_PATH = os.path.abspath("config.json")
-STATUS_PATH = os.path.abspath("status.json")
+CONFIG_PATH = os.path.abspath("json/config.json")
+STATUS_PATH = os.path.abspath("json/status.json")
 
 # Fonction pour ajouter un ordinateur à la liste
 def load_config(file_path):
@@ -27,7 +27,7 @@ def load_status(file_path):
 def save_status(file_path, status):
     with open(file_path, 'w') as file:
         json.dump(status, file, indent=4)
-    with open("log.log", 'a') as log_file:
+    with open("log/log.log", 'a') as log_file:
         log_file.write(json.dumps(status, indent=4) + '\n')
 
 # noinspection PyBroadException

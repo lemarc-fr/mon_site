@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Security-Too
+Flask-JWT-Extended
+markdown
+MarkupSafe
+Werkzeug
+requests
+asyncssh
+gunicorn
+argon2_cffi

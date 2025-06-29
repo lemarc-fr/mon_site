@@ -1,7 +1,7 @@
 import json
 import os
 # Chemin vers le fichier JSON
-file_path = os.path.abspath("status.json")
+file_path = os.path.abspath("../json/status.json")
 
 # Charger le fichier JSON
 with open(file_path, 'r') as file:
