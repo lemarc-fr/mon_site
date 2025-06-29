@@ -1,5 +1,7 @@
-status.json
 .idea
 .venv
 __pycache__
 instance
+log
+scratch
+utils
