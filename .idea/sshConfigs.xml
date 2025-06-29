@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="SshConfigs">
-    <configs>
-      <sshConfig authType="OPEN_SSH" host="tokamac.com" id="302e0ac8-8810-4a0d-abfd-362e4df08d83" port="18005" nameFormat="DESCRIPTIVE" username="Marc" useOpenSSHConfig="true" />
-    </configs>
-  </component>
-</project>
