@@ -1,61 +1,64 @@
 import asyncio
 import asyncssh
-import json
-import asyncssh
 import threading
 import time
 import os
-from flask import Flask, request, jsonify
-from flask_jwt_extended import JWTManager, create_access_token, jwt_required
+import logging
+from utils.json_ops import *
+from utils.get_ip import *
 
-app = Flask(__name__)
-app.config["JWT_SECRET_KEY"] = "super-secret-key"
-jwt = JWTManager(app)
 CONFIG_PATH = os.path.abspath("json/config.json")
 STATUS_PATH = os.path.abspath("json/status.json")
 
-# Fonction pour ajouter un ordinateur à la liste
-def load_config(file_path):
-    with open(file_path, 'r') as file:
-        return json.load(file)
+logging.basicConfig(filename='log/app.log', level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
+logging.info("🟢 Programme démarré.")
 
-def load_status(file_path):
-    with open(file_path, 'r') as file:
-        return json.load(file)
-
-# noinspection PyTypeChecker
-def save_status(file_path, status):
-    with open(file_path, 'w') as file:
-        json.dump(status, file, indent=4)
-    with open("log/log.log", 'a') as log_file:
-        log_file.write(json.dumps(status, indent=4) + '\n')
-
-# noinspection PyBroadException
-async def check_if_online_async(config):
+async def try_connect(ip, port, username, password):
     try:
-        # Utiliser asyncio.wait_for pour définir un délai d'attente
         await asyncio.wait_for(
             asyncssh.connect(
-                host=config["host"],
-                port=config["port"],
-                username=config["username"],
-                password=config["password"],
-                known_hosts=None  # Désactiver la vérification des clés pour les tests
+                host=ip,
+                port=port,
+                username=username,
+                password=password,
+                known_hosts=None,
+                client_keys=None,  # ⬅️ Ne pas utiliser de clés
             ),
-            timeout=30  # Timeout en secondes
+            timeout=10
         )
+        logging.info(f"✅ Connexion réussie à {username}@{ip}:{port}")
         return True
-    except :
+    except Exception as e:
+        logging.info(f"❌ Échec connexion SSH à {ip}:{port} — {e}")
         return False
+
+
+async def check_if_online_async(config):
+    macs = [config.get("ethernet_mac"), config.get("wifi_mac")]
+    port = config["port"]
+    username = config["username"]
+    password = config["password"]
+
+    for mac in macs:
+        if not mac or mac == "N/A":
+            continue
+        ip = get_ip_from_mac_linux(mac)
+        if ip:
+            logging.info(f"🔎 IP trouvée {ip} pour MAC {mac}")
+            if await try_connect(ip, port, username, password):
+                return True
+        else:
+            logging.info(f"⚠️ Aucune IP trouvée pour MAC {mac}")
+    return False
 
 # Mise à jour asynchrone de l'état des ordinateurs
 async def update_computers_status_async():
     while True:
+        logging.info("🔁 Début du cycle de mise à jour des statuts")
         configs = load_config(CONFIG_PATH)
         tasks = [check_if_online_async(config) for config in configs]
         results = await asyncio.gather(*tasks)
 
-        # Charger le statut après l'exécution de toutes les tâches
         status = load_status(STATUS_PATH)
 
         for i, computer in enumerate(status):
@@ -64,10 +67,11 @@ async def update_computers_status_async():
                 computer["is_online"] = results[i]
                 if results[i]:
                     computer["last_online"] = time.asctime(time.localtime())
-            print(computer["truth"], computer["last_update"], computer["is_online"], computer["name"], computer["last_online"])
+                logging.info(f"💾 Mise à jour de {computer.get('name', 'inconnu')} : {'en ligne' if results[i] else 'hors ligne'}")
 
         save_status(STATUS_PATH, status)
-        await asyncio.sleep(60)  # Rafraîchir toutes les 60 secondes
+        logging.info("✅ Fin du cycle de mise à jour")
+        await asyncio.sleep(60)
 
 # Lancer la boucle asynchrone dans un thread séparé
 def start_async_loop(loop):
@@ -75,63 +79,11 @@ def start_async_loop(loop):
     loop.run_until_complete(update_computers_status_async())
 
 threading.Thread(target=start_async_loop, args=(asyncio.new_event_loop(),), daemon=True).start()
+logging.info("🚀 Thread de vérification lancé")
 
-# Routes Flask
-@app.route('/login', methods=['POST'])
-def login():
-    username = request.json.get("username")
-    password = request.json.get("password")
-    if username == "admin" and password == "password123":
-        return jsonify(access_token=create_access_token(identity=username))
-    return jsonify({"msg": "Invalid credentials"}), 401
-
-@app.route('/computers', methods=['GET'])
-@jwt_required()
-def get_computers():
-    status = load_status(STATUS_PATH)
-    # Créer une liste de dictionnaires avec seulement les informations pertinentes
-    sanitized_computers = [
-        {
-            "name": computer["name"],
-            "is_online": computer["is_online"],
-            "last_online": computer["last_online"],
-            "last_update" : computer["last_update"]
-        }
-        for computer in status
-    ]
-    return jsonify(sanitized_computers)
-
-@app.route('/actualise', methods=['POST'])
-@jwt_required()
-def actualise_computers():
-    return jsonify({"msg": "That does nothing"}), 200
-
-@app.route('/command', methods=['POST'])
-@jwt_required()
-async def execute_command():
-    configs = load_config(CONFIG_PATH)
-    status = load_status(STATUS_PATH)
-    data = request.json
-    computer = next((c for c in status if c["name"] == data["computer_name"]), None)
-    if not computer:
-        return jsonify({"msg": "Computer not found"}), 404
-
-    config = next((c for c in configs if c["name"] == computer["name"]), None)
-    if not config:
-        return jsonify({"msg": "Computer configuration not found"}), 404
-
-    try:
-        async with asyncssh.connect(
-            host=config["host"],
-            port=config["port"],
-            username=config["username"],
-            password=config["password"],
-            known_hosts=None
-        ) as conn:
-            result = await conn.run(data["command"], check=True)
-            return jsonify({"output": result.stdout})
-    except Exception as e:
-        return jsonify({"msg": f"Error: {str(e)}"}), 500
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5001, debug=True)
+try:
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    logging.info("🛑 Programme arrêté manuellement par l'utilisateur.")
+    print("Programme arrêté manuellement.")
