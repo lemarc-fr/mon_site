@@ -50,6 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
     }
 
+    function getTime(){return new Date().toISOString().slice(0, 19).replace("T", " ")}
+
     tableBody.addEventListener('click', e => {
         const btn = e.target;
         const computerName = btn.getAttribute('data-computer-name');
@@ -63,12 +65,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (btn.classList.contains('update-is-online-btn')) {
             sendUpdate(computerName, 'is_online', !getFieldValue(1));
         } else if (btn.classList.contains('update-last-online-btn')) {
-            sendUpdate(computerName, 'last_online', new Date().toUTCString());
+            sendUpdate(computerName, 'last_online', getTime());
         } else if (btn.classList.contains('update-custom-last-online-btn')) {
             const val = document.getElementById(`custom-last-online-${computerName}`).value;
             if (val) sendUpdate(computerName, 'last_online', val);
         } else if (btn.classList.contains('update-last-update-btn')) {
-            sendUpdate(computerName, 'last_update', new Date().toUTCString());
+            sendUpdate(computerName, 'last_update', getTime());
         } else if (btn.classList.contains('update-custom-last-update-btn')) {
             const val = document.getElementById(`custom-last-update-${computerName}`).value;
             if (val) sendUpdate(computerName, 'last_update', val);

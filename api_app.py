@@ -6,6 +6,7 @@ import os
 import logging
 from utils.json_ops import *
 from utils.get_ip import *
+from utils.time import *
 
 CONFIG_PATH = os.path.abspath("json/config.json")
 STATUS_PATH = os.path.abspath("json/status.json")
@@ -15,19 +16,17 @@ logging.info("🟢 Programme démarré.")
 
 async def try_connect(ip, port, username, password):
     try:
-        await asyncio.wait_for(
-            asyncssh.connect(
-                host=ip,
-                port=port,
-                username=username,
-                password=password,
-                known_hosts=None,
-                client_keys=None,  # ⬅️ Ne pas utiliser de clés
-            ),
-            timeout=10
-        )
-        logging.info(f"✅ Connexion réussie à {username}@{ip}:{port}")
-        return True
+        async with asyncssh.connect(
+            host=ip,
+            port=port,
+            username=username,
+            password=password,
+            known_hosts=None,
+            client_keys=None,
+            keepalive_interval=5,  # optionnel
+        ) as _:
+            logging.info(f"✅ Connexion réussie à {username}@{ip}:{port}")
+            return True
     except Exception as e:
         logging.info(f"❌ Échec connexion SSH à {ip}:{port} — {e}")
         return False
@@ -62,14 +61,14 @@ async def update_computers_status_async():
         status = load_status(STATUS_PATH)
 
         for i, computer in enumerate(status):
-            computer["last_update"] = time.strftime("%H:%M")
+            computer["last_update"] = get_time()
             if computer["truth"]:
                 computer["is_online"] = results[i]
                 if results[i]:
-                    computer["last_online"] = time.asctime(time.localtime())
+                    computer["last_online"] = get_time()
                 logging.info(f"💾 Mise à jour de {computer.get('name', 'inconnu')} : {'en ligne' if results[i] else 'hors ligne'}")
 
-        save_status(STATUS_PATH, status)
+        save_status(status, STATUS_PATH)
         logging.info("✅ Fin du cycle de mise à jour")
         await asyncio.sleep(60)
 
