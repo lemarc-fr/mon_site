@@ -1,0 +1,24 @@
+2025-09-17 19:17:32,114 INFO: 🟢 Programme démarré.
+2025-09-17 19:17:32,114 INFO: 🚀 Thread de vérification lancé
+2025-09-17 19:17:32,114 INFO: 🔁 Début du cycle de mise à jour des statuts
+2025-09-17 19:17:32,119 INFO: ⚠️ Aucune IP trouvée pour MAC 20:47:47:E3:A3:7C
+2025-09-17 19:17:32,119 INFO: 🔎 IP trouvée 192.168.0.148 pour MAC 4C:34:88:BB:66:10
+2025-09-17 19:17:32,122 INFO: ⚠️ Aucune IP trouvée pour MAC 18:DB:F2:45:50:F9
+2025-09-17 19:17:32,122 INFO: 🔎 IP trouvée 192.168.0.33 pour MAC 34:F3:9A:9E:81:B7
+2025-09-17 19:17:32,123 INFO: Host canonicalization disabled
+2025-09-17 19:17:32,123 INFO: Opening SSH connection to 192.168.0.148, port 22
+2025-09-17 19:17:32,123 INFO: Host canonicalization disabled
+2025-09-17 19:17:32,123 INFO: Opening SSH connection to 192.168.0.33, port 22
+2025-09-17 19:17:32,166 INFO: [conn=0] Connected to SSH server at 192.168.0.148, port 22
+2025-09-17 19:17:32,166 INFO: [conn=0]   Local address: 192.168.0.35, port 59218
+2025-09-17 19:17:32,166 INFO: [conn=0]   Peer address: 192.168.0.148, port 22
+2025-09-17 19:17:32,973 INFO: [conn=0] Beginning auth for user marc brunet
+2025-09-17 19:17:33,092 INFO: [conn=0] Auth for user marc brunet succeeded
+2025-09-17 19:17:33,092 INFO: ✅ Connexion réussie à marc brunet@192.168.0.148:22
+2025-09-17 19:17:33,092 INFO: [conn=0] Closing connection
+2025-09-17 19:17:33,092 INFO: [conn=0] Sending disconnect: Disconnected by application (11)
+2025-09-17 19:17:33,092 INFO: [conn=0] Connection closed
+2025-09-17 19:17:35,203 INFO: ❌ Échec connexion SSH à 192.168.0.33:22 — [Errno 113] Connect call failed ('192.168.0.33', 22)
+2025-09-17 19:17:35,206 INFO: 💾 Mise à jour de Latitude E5550 : en ligne
+2025-09-17 19:17:35,206 INFO: ✅ Fin du cycle de mise à jour
+2025-09-17 19:17:39,297 INFO: 🛑 Programme arrêté manuellement par l'utilisateur.
