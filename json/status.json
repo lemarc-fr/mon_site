@@ -1,16 +1,16 @@
 [
     {
         "name": "Latitude E5550",
-        "is_online": false,
-        "last_online": "Sun Jun 01 20:47:02 2000",
-        "last_update": "N/A",
+        "is_online": true,
+        "last_online": "2025-09-17 19:17:35",
+        "last_update": "2025-09-17 19:17:35",
         "truth": true
     },
     {
         "name": "Latitude E5570",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "N/A",
+        "last_update": "2025-09-17 19:17:35",
         "truth": false
     }
 ]
