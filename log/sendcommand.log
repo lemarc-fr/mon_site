@@ -1,0 +1,445 @@
+2025-07-01 17:49:37,864 INFO: Host canonicalization disabled
+2025-07-01 17:49:37,864 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 17:49:37,866 INFO: [conn=0] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 17:49:37,867 INFO: [conn=0]   Local address: 192.168.0.35, port 48592
+2025-07-01 17:49:37,867 INFO: [conn=0]   Peer address: 192.168.0.140, port 22
+2025-07-01 17:49:38,217 INFO: [conn=0] Beginning auth for user marc brunet
+2025-07-01 17:49:38,306 INFO: [conn=0] Auth for user marc brunet succeeded
+2025-07-01 17:49:38,307 INFO: [conn=0, chan=0] Requesting new SSH session
+2025-07-01 17:49:38,439 INFO: [conn=0, chan=0]   Command: msg * bonjour
+2025-07-01 17:49:38,851 INFO: [conn=0, chan=0] Received exit status 0
+2025-07-01 17:49:38,852 INFO: [conn=0, chan=0] Received channel close
+2025-07-01 17:49:38,852 INFO: [conn=0, chan=0] Channel closed
+2025-07-01 17:49:38,852 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * bonjour → 
+2025-07-01 17:49:38,852 INFO: [conn=0] Closing connection
+2025-07-01 17:49:38,852 INFO: [conn=0] Sending disconnect: Disconnected by application (11)
+2025-07-01 17:49:38,852 INFO: [conn=0] Connection closed
+2025-07-01 17:49:38,858 INFO: Host canonicalization disabled
+2025-07-01 17:49:38,858 INFO: Opening SSH connection to 192.168.0.14, port 22
+2025-07-01 17:49:38,859 INFO: [conn=1] Connected to SSH server at 192.168.0.14, port 22
+2025-07-01 17:49:38,859 INFO: [conn=1]   Local address: 192.168.0.35, port 37350
+2025-07-01 17:49:38,859 INFO: [conn=1]   Peer address: 192.168.0.14, port 22
+2025-07-01 17:49:38,957 INFO: [conn=1] Beginning auth for user Administrateur
+2025-07-01 17:49:38,982 INFO: [conn=1] Auth for user Administrateur succeeded
+2025-07-01 17:49:38,982 INFO: [conn=1, chan=0] Requesting new SSH session
+2025-07-01 17:49:39,065 INFO: [conn=1, chan=0]   Command: msg * bonjour
+2025-07-01 17:49:39,209 INFO: [conn=1, chan=0] Received exit status 0
+2025-07-01 17:49:39,209 INFO: [conn=1, chan=0] Received channel close
+2025-07-01 17:49:39,209 INFO: [conn=1, chan=0] Channel closed
+2025-07-01 17:49:39,210 INFO: ✅ Commande exécutée sur 192.168.0.14: msg * bonjour → 
+2025-07-01 17:49:39,210 INFO: [conn=1] Closing connection
+2025-07-01 17:49:39,210 INFO: [conn=1] Sending disconnect: Disconnected by application (11)
+2025-07-01 17:49:39,210 INFO: [conn=1] Connection closed
+2025-07-01 18:07:41,230 INFO: Host canonicalization disabled
+2025-07-01 18:07:41,230 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:07:41,232 INFO: [conn=2] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:07:41,232 INFO: [conn=2]   Local address: 192.168.0.35, port 43714
+2025-07-01 18:07:41,232 INFO: [conn=2]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:07:41,556 INFO: [conn=2] Beginning auth for user marc brunet
+2025-07-01 18:07:41,631 INFO: [conn=2] Auth for user marc brunet succeeded
+2025-07-01 18:07:41,631 INFO: [conn=2, chan=0] Requesting new SSH session
+2025-07-01 18:07:41,770 INFO: [conn=2, chan=0]   Command: msg * Hello depuis Android
+2025-07-01 18:07:41,967 INFO: [conn=2, chan=0] Received exit status 0
+2025-07-01 18:07:41,967 INFO: [conn=2, chan=0] Received channel close
+2025-07-01 18:07:41,967 INFO: [conn=2, chan=0] Channel closed
+2025-07-01 18:07:41,967 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * Hello depuis Android → 
+2025-07-01 18:07:41,967 INFO: [conn=2] Closing connection
+2025-07-01 18:07:41,967 INFO: [conn=2] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:07:41,968 INFO: [conn=2] Connection closed
+2025-07-01 18:07:54,130 INFO: Host canonicalization disabled
+2025-07-01 18:07:54,130 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:07:54,132 INFO: [conn=3] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:07:54,132 INFO: [conn=3]   Local address: 192.168.0.35, port 58912
+2025-07-01 18:07:54,132 INFO: [conn=3]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:07:54,572 INFO: [conn=3] Beginning auth for user marc brunet
+2025-07-01 18:07:54,620 INFO: [conn=3] Auth for user marc brunet succeeded
+2025-07-01 18:07:54,620 INFO: [conn=3, chan=0] Requesting new SSH session
+2025-07-01 18:07:54,701 INFO: [conn=3, chan=0]   Command: taskkill /F /IM explorer.exe
+2025-07-01 18:07:55,106 INFO: [conn=3] Sending disconnect: 'utf-8' codec can't decode byte 0x82 in position 2: invalid start byte (2)
+2025-07-01 18:07:55,107 INFO: [conn=3] Connection failure: 'utf-8' codec can't decode byte 0x82 in position 2: invalid start byte
+2025-07-01 18:07:55,107 INFO: [conn=3, chan=0] Closing channel due to connection close
+2025-07-01 18:07:55,107 INFO: [conn=3, chan=0] Channel closed: 'utf-8' codec can't decode byte 0x82 in position 2: invalid start byte
+2025-07-01 18:07:55,107 INFO: ✅ Commande exécutée sur 192.168.0.140: taskkill /F /IM explorer.exe → 
+2025-07-01 18:07:55,107 INFO: [conn=3] Closing connection
+2025-07-01 18:07:55,107 INFO: [conn=3] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:09:32,153 INFO: Host canonicalization disabled
+2025-07-01 18:09:32,153 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:09:32,155 INFO: [conn=4] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:09:32,155 INFO: [conn=4]   Local address: 192.168.0.35, port 53962
+2025-07-01 18:09:32,155 INFO: [conn=4]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:09:32,439 INFO: [conn=4] Beginning auth for user marc brunet
+2025-07-01 18:09:32,500 INFO: [conn=4] Auth for user marc brunet succeeded
+2025-07-01 18:09:32,501 INFO: [conn=4, chan=0] Requesting new SSH session
+2025-07-01 18:09:32,577 INFO: [conn=4, chan=0]   Command: msg * Hello depuis Android
+2025-07-01 18:09:32,648 INFO: [conn=4, chan=0] Received exit status 0
+2025-07-01 18:09:32,649 INFO: [conn=4, chan=0] Received channel close
+2025-07-01 18:09:32,649 INFO: [conn=4, chan=0] Channel closed
+2025-07-01 18:09:32,649 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * Hello depuis Android → 
+2025-07-01 18:09:32,649 INFO: [conn=4] Closing connection
+2025-07-01 18:09:32,649 INFO: [conn=4] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:09:32,649 INFO: [conn=4] Connection closed
+2025-07-01 18:09:32,653 INFO: Host canonicalization disabled
+2025-07-01 18:09:32,653 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:09:32,655 INFO: [conn=5] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:09:32,655 INFO: [conn=5]   Local address: 192.168.0.35, port 53972
+2025-07-01 18:09:32,655 INFO: [conn=5]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:09:32,866 INFO: [conn=5] Beginning auth for user marc brunet
+2025-07-01 18:09:32,919 INFO: [conn=5] Auth for user marc brunet succeeded
+2025-07-01 18:09:32,919 INFO: [conn=5, chan=0] Requesting new SSH session
+2025-07-01 18:09:32,997 INFO: [conn=5, chan=0]   Command: msg * Hello depuis Android
+2025-07-01 18:09:33,065 INFO: [conn=5, chan=0] Received exit status 0
+2025-07-01 18:09:33,065 INFO: [conn=5, chan=0] Received channel close
+2025-07-01 18:09:33,066 INFO: [conn=5, chan=0] Channel closed
+2025-07-01 18:09:33,066 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * Hello depuis Android → 
+2025-07-01 18:09:33,066 INFO: [conn=5] Closing connection
+2025-07-01 18:09:33,066 INFO: [conn=5] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:09:33,066 INFO: [conn=5] Connection closed
+2025-07-01 18:09:33,071 INFO: Host canonicalization disabled
+2025-07-01 18:09:33,071 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:09:33,072 INFO: [conn=6] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:09:33,072 INFO: [conn=6]   Local address: 192.168.0.35, port 53974
+2025-07-01 18:09:33,072 INFO: [conn=6]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:09:33,287 INFO: [conn=6] Beginning auth for user marc brunet
+2025-07-01 18:09:33,333 INFO: [conn=6] Auth for user marc brunet succeeded
+2025-07-01 18:09:33,334 INFO: [conn=6, chan=0] Requesting new SSH session
+2025-07-01 18:09:33,413 INFO: [conn=6, chan=0]   Command: msg * Hello depuis Android
+2025-07-01 18:09:33,486 INFO: [conn=6, chan=0] Received exit status 0
+2025-07-01 18:09:33,486 INFO: [conn=6, chan=0] Received channel close
+2025-07-01 18:09:33,487 INFO: [conn=6, chan=0] Channel closed
+2025-07-01 18:09:33,487 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * Hello depuis Android → 
+2025-07-01 18:09:33,487 INFO: [conn=6] Closing connection
+2025-07-01 18:09:33,487 INFO: [conn=6] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:09:33,487 INFO: [conn=6] Connection closed
+2025-07-01 18:14:15,819 INFO: Host canonicalization disabled
+2025-07-01 18:14:15,819 INFO: Opening SSH connection to 192.168.0.140, port 22
+2025-07-01 18:14:15,820 INFO: [conn=7] Connected to SSH server at 192.168.0.140, port 22
+2025-07-01 18:14:15,820 INFO: [conn=7]   Local address: 192.168.0.35, port 43062
+2025-07-01 18:14:15,820 INFO: [conn=7]   Peer address: 192.168.0.140, port 22
+2025-07-01 18:14:16,081 INFO: [conn=7] Beginning auth for user marc brunet
+2025-07-01 18:14:16,138 INFO: [conn=7] Auth for user marc brunet succeeded
+2025-07-01 18:14:16,139 INFO: [conn=7, chan=0] Requesting new SSH session
+2025-07-01 18:14:16,222 INFO: [conn=7, chan=0]   Command: msg * Bonjour depuis Android
+2025-07-01 18:14:16,290 INFO: [conn=7, chan=0] Received exit status 0
+2025-07-01 18:14:16,291 INFO: [conn=7, chan=0] Received channel close
+2025-07-01 18:14:16,291 INFO: [conn=7, chan=0] Channel closed
+2025-07-01 18:14:16,291 INFO: ✅ Commande exécutée sur 192.168.0.140: msg * Bonjour depuis Android → 
+2025-07-01 18:14:16,291 INFO: [conn=7] Closing connection
+2025-07-01 18:14:16,291 INFO: [conn=7] Sending disconnect: Disconnected by application (11)
+2025-07-01 18:14:16,291 INFO: [conn=7] Connection closed
+2025-07-01 18:16:39,073 WARNING: ❌ Tentative d'envoi de commande à un PC hors ligne : Latitude E5550
+2025-07-01 21:02:51,521 INFO: someone has read computers
+2025-08-06 20:31:41,789 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-06 20:31:41,803 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-06 20:31:52,639 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-06 20:31:52,642 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-14 18:26:56,651 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-14 18:26:56,706 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-14 18:27:08,751 ERROR: Exception on / [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_login/utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 55, in dashboard
+    computers = load_status(STATUS_FILE)
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-25 13:06:39,805 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2025-08-25 13:06:39,853 ERROR: Exception on /api/computers [GET]
+Traceback (most recent call last):
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/.venv/lib/python3.11/site-packages/flask_jwt_extended/view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/web_app.py", line 98, in get_computers
+    status = load_status(STATUS_FILE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/Marc/Developpement/Web/mon_api/utils/json_ops.py", line 9, in load_status
+    return json.load(file)
+           ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

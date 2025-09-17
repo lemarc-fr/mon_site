@@ -70,7 +70,7 @@ async def update_computers_status_async():
 
         save_status(status, STATUS_PATH)
         logging.info("✅ Fin du cycle de mise à jour")
-        await asyncio.sleep(60)
+        await asyncio.sleep(600)
 
 # Lancer la boucle asynchrone dans un thread séparé
 def start_async_loop(loop):

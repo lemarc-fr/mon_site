@@ -1,8 +1,5 @@
 .idea
 .venv
 __pycache__
-instance
-log
 scratch
-json
 temp
