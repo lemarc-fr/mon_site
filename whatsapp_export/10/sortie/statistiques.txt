@@ -1,0 +1,39 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 12
+🗓️ Période analysée       : 2025-06-10 → 2025-08-31
+💬 Total messages         : 1122
+🧠 Total caractères       : 32487
+📈 Moyenne messages/jour : 13.52
+✍️ Longueur moyenne msg   : 28.95 caractères
+🏆 Utilisateur le + bavard (messages) : Claire Maury
+🏆 Utilisateur le + bavard (caractères) : Claire Maury
+
+🚀 Le plus gros message :
+👤 Auteur : Maëlle Launay
+📏 Taille : 965 caractères
+💬 Message : Pour l'oral du bac de français, voici quelques conseils supplémentaires :  1. *Connais ton texte* : si tu as un texte à présenter, relis-le plusieurs fois pour bien le comprendre et identifier les éléments clés. 2. *Prépare tes notes* : organise tes idées et tes arguments sur des notes pour t'aider ...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+00h - 02h : 0.63 messages/jour
+06h - 08h : 0.74 messages/jour
+08h - 10h : 2.11 messages/jour
+10h - 12h : 2.70 messages/jour
+12h - 14h : 4.33 messages/jour
+14h - 16h : 8.70 messages/jour
+16h - 18h : 5.48 messages/jour
+18h - 20h : 4.22 messages/jour
+20h - 22h : 6.52 messages/jour
+22h - 24h : 6.11 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 93.50 messages
+Tuesday : 14.75 messages
+Wednesday : 44.25 messages
+Thursday : 66.25 messages
+Friday : 25.25 messages
+Saturday : 36.60 messages
+Sunday : 37.50 messages
+
+⏳ Délai moyen entre deux messages : 105.55 minutes

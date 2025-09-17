@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, render_template, redirect, url_for, send_from_directory, request, Response
 import markdown
 import os
 
@@ -12,7 +12,7 @@ def dynamic_endpoints():
                        '/admin/log',
                        '/admin/ip',
                        '/whatsapp_export/<path:filename>',
-                       '/whatsapp/stats/<nom>'}
+                       '/whatsapp/stats/<nom>','/sitemap.xml','/ads.txt','/robots.txt'}
     route_names = {
         "/": "Accueil",
         "/about": "À propos",
@@ -77,3 +77,18 @@ def about():
 @main_bp.route('/cours_python/')
 def cours():
     return render_template("cours_python.html")
+
+@main_bp.route('/ads.txt')
+def ads():
+    return send_from_directory('static', 'ads.txt')
+    
+@main_bp.route('/robots.txt')
+def robots():
+    domain = request.host
+    content = render_template('robots.txt.j2', domain=domain)
+    return Response(content, mimetype='text/plain')
+    
+@main_bp.route('/sitemap.xml')
+def sitemap():
+    domain = request.host
+    return Response(render_template('sitemap.xml.j2', domain=domain), mimetype='application/xml')

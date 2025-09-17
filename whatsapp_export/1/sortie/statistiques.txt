@@ -1,0 +1,40 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 12
+🗓️ Période analysée       : 2025-05-16 → 2025-05-28
+💬 Total messages         : 4532
+🧠 Total caractères       : 143075
+📈 Moyenne messages/jour : 348.62
+✍️ Longueur moyenne msg   : 31.57 caractères
+🏆 Utilisateur le + bavard (messages) : Claire Maury
+🏆 Utilisateur le + bavard (caractères) : Claire Maury
+
+🚀 Le plus gros message :
+👤 Auteur : Marc Brunet
+📏 Taille : 6526 caractères
+💬 Message : import re from datetime import datetime from collections import defaultdict import matplotlib.pyplot as plt import pandas as pd import emoji import numpy as np  # === CONFIGURATION === FICHIER_CHAT = "whatsapp_chat_perdu_ruben.txt" DATE_DEBUT = datetime(2025, 5, 14) FORMAT_DATE = "%d/%m/%Y, %H:%M"  ...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+00h - 02h : 22.91 messages/jour
+04h - 06h : 0.09 messages/jour
+06h - 08h : 16.82 messages/jour
+08h - 10h : 13.00 messages/jour
+10h - 12h : 24.82 messages/jour
+12h - 14h : 30.55 messages/jour
+14h - 16h : 32.09 messages/jour
+16h - 18h : 50.73 messages/jour
+18h - 20h : 40.00 messages/jour
+20h - 22h : 33.36 messages/jour
+22h - 24h : 147.64 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 236.50 messages
+Tuesday : 232.50 messages
+Wednesday : 175.50 messages
+Thursday : 78.00 messages
+Friday : 422.50 messages
+Saturday : 1387.00 messages
+Sunday : 933.00 messages
+
+⏳ Délai moyen entre deux messages : 3.88 minutes

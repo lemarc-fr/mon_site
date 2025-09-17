@@ -6,6 +6,7 @@ import datetime
 import atexit
 import markdown
 from markupsafe import Markup
+from app.utils.models import db
 
 def create_app():
     app = Flask(__name__)
@@ -13,6 +14,10 @@ def create_app():
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_host=1)
     
     app.config.from_object("app.config.Config")
+    db.init_app(app)
+
+    with app.app_context():
+        db.create_all()
 
     @app.template_filter('markdown')
     def markdown_filter(text):

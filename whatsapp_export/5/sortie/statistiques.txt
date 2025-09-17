@@ -1,0 +1,39 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 2
+🗓️ Période analysée       : 2025-01-28 → 2025-06-13
+💬 Total messages         : 1197
+🧠 Total caractères       : 16202
+📈 Moyenne messages/jour : 8.74
+✍️ Longueur moyenne msg   : 13.54 caractères
+🏆 Utilisateur le + bavard (messages) : Claire Binet
+🏆 Utilisateur le + bavard (caractères) : Marc Brunet
+
+🚀 Le plus gros message :
+👤 Auteur : Marc Brunet
+📏 Taille : 572 caractères
+💬 Message : <Cest un homme perdu dans le désert, complètement déshydraté et sur le point de mourir de soif. Soudain il croise un type et lui crie : --De leau ! De l'eau ! De l'eau ? Non, désolé, je n'ai que des cravates. - En plein désert, des cravates? Mais ça ne sert à rien! Écœuré, l'homme poursuit pénibleme...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+00h - 02h : 0.03 messages/jour
+06h - 08h : 1.33 messages/jour
+08h - 10h : 1.23 messages/jour
+10h - 12h : 0.69 messages/jour
+12h - 14h : 1.16 messages/jour
+14h - 16h : 1.05 messages/jour
+16h - 18h : 3.56 messages/jour
+18h - 20h : 7.13 messages/jour
+20h - 22h : 2.08 messages/jour
+22h - 24h : 1.36 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 18.57 messages
+Tuesday : 64.88 messages
+Wednesday : 4.89 messages
+Thursday : 6.38 messages
+Friday : 21.11 messages
+Saturday : 13.50 messages
+Sunday : 12.80 messages
+
+⏳ Délai moyen entre deux messages : 163.69 minutes

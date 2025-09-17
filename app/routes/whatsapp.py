@@ -1,23 +1,14 @@
 from flask import Blueprint, render_template, request, redirect, url_for, send_from_directory
 import os
 import zipfile
-import sqlite3
 from datetime import datetime
 from app.utils.stats_final import analyser_chat_whatsapp
 
-"""
-TODO :
-Securiser reception zip
-enlever limite taille de fichier
-prendre en compte export apple
-"""
+from app.utils.models import db, WhatsappUpload
 
 whatsapp_bp = Blueprint("whatsapp", __name__)
 
-
 EXPORT_DIR = "whatsapp_export"
-DB_PATH = os.path.join("app", "instance", "database_blog.db")
-
 
 @whatsapp_bp.route("/whatsapp", methods=["GET"])
 def whatsapp_form():
@@ -25,7 +16,7 @@ def whatsapp_form():
 
 @whatsapp_bp.route('/whatsapp/image/<int:upload_id>/<path:filename>')
 def whatsapp_image(upload_id, filename):
-    base_path = os.path.join(os.getcwd(), 'whatsapp_export', str(upload_id), 'sortie')
+    base_path = os.path.join(os.getcwd(), EXPORT_DIR, str(upload_id), 'sortie')
     return send_from_directory(base_path, filename)
 
 @whatsapp_bp.route("/whatsapp/upload", methods=["POST"])
@@ -46,34 +37,28 @@ def upload():
     except ValueError:
         return render_template("whatsapp.html", error="Format de date invalide.")
 
-    # Étape 1 : enregistrer en base pour récupérer l'ID
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("""CREATE TABLE IF NOT EXISTS whatsapp_uploads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                author TEXT,
-                start_date TEXT,
-                password TEXT,
-                chat_name TEXT,
-                chat_os TEXT,
-                cur_date TEXT                
-                )""")
+    if not zipfile_obj or not zipfile_obj.filename.lower().endswith(".zip"):
+        return render_template("whatsapp.html", error="Le fichier doit être une archive .zip.")
 
-    cur.execute("INSERT INTO whatsapp_uploads (author, start_date, password, chat_name, chat_os, cur_date) VALUES (?, ?, ?, ?, ?, ?)",
-            (author, start_date, password, chat_name, chat_os, cur_date))
-    conn.commit()
-    upload_id = cur.lastrowid
-    conn.close()
+    # Enregistrement en base avec SQLAlchemy
+    upload_entry = WhatsappUpload(
+        author=author,
+        start_date=start_date,
+        password=password,
+        chat_name=chat_name,
+        chat_os=chat_os,
+        cur_date=cur_date
+    )
+    db.session.add(upload_entry)
+    db.session.commit()
+    upload_id = upload_entry.id
 
-    # Étape 2 : enregistrer le fichier zip dans /whatsapp_export/<id>
+    # Sauvegarde du fichier
     export_path = os.path.join(EXPORT_DIR, str(upload_id))
     os.makedirs(export_path, exist_ok=True)
 
     zip_path = os.path.join(export_path, "discussion.zip")
     zipfile_obj.save(zip_path)
-
-    if not zipfile_obj.filename.lower().endswith(".zip"):
-        return render_template("whatsapp.html", error="Le fichier doit être une archive .zip.")
 
     def is_safe_path(base_path, target):
         return os.path.realpath(target).startswith(os.path.realpath(base_path))
@@ -85,14 +70,14 @@ def upload():
                 return render_template("whatsapp.html", error="Archive ZIP invalide ou potentiellement dangereuse.")
         zip_ref.extractall(export_path)
 
-    # Étape 4 : détecter le fichier .txt
+    # Recherche du fichier texte
     txt_file = next((f for f in os.listdir(export_path) if f.lower().endswith(".txt")), None)
     if not txt_file:
         return render_template("whatsapp.html", error="Aucun fichier .txt trouvé dans le zip.")
 
     txt_path = os.path.join(export_path, txt_file)
 
-    # Étape 5 : lancer l’analyse
+    # Analyse du fichier
     output_dir = os.path.join(export_path, "sortie")
     os.makedirs(output_dir, exist_ok=True)
 
@@ -101,33 +86,25 @@ def upload():
     return redirect(url_for("whatsapp.stats", upload_id=upload_id))
 
 
-
 @whatsapp_bp.route("/whatsapp/stats/<int:upload_id>", methods=["GET", "POST"])
 def stats(upload_id):
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("SELECT password, author, chat_name FROM whatsapp_uploads WHERE id = ?", (upload_id,))
-    row = cur.fetchone()
-    conn.close()
+    upload_entry = WhatsappUpload.query.get(upload_id)
 
-    if not row:
+    if not upload_entry:
         return "Projet introuvable", 404
 
-    correct_password, author, chat_name = row
-    project_name_template = f"{author} ({chat_name})"
+    project_name_template = f"{upload_entry.author} ({upload_entry.chat_name})"
 
     if request.method == "POST":
         user_password = request.form.get("password")
-        if (user_password != correct_password) or not user_password :
+        if not user_password or user_password != upload_entry.password:
             return render_template("whatsapp_password.html", project_name=project_name_template, error="Mot de passe incorrect.")
     else:
-        # Affiche formulaire si méthode GET
         return render_template("whatsapp_password.html", project_name=project_name_template)
 
-    # Si le mot de passe est correct → charger les stats
     export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
     if not os.path.exists(export_path):
-        return f"Aucune sortie trouvée pour l’upload ID {upload_id}", 404
+        return f"Aucune sortie trouvée pour l’export de {upload_entry.author} ({upload_entry.chat_name})", 404
 
     images = [f for f in os.listdir(export_path) if f.lower().endswith((".png", ".jpg"))]
     textes = [f for f in os.listdir(export_path) if f.lower().endswith(".txt")]
@@ -137,4 +114,10 @@ def stats(upload_id):
         with open(os.path.join(export_path, txt), "r", encoding="utf-8") as f:
             textes_contenu.append((txt, f.read()))
 
-    return render_template("whatsapp_stats.html", upload_id=upload_id, project_name=project_name_template, image_urls=images, textes=textes_contenu)
+    return render_template(
+        "whatsapp_stats.html",
+        upload_id=upload_id,
+        project_name=project_name_template,
+        image_urls=images,
+        textes=textes_contenu
+    )

@@ -1,0 +1,33 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 13
+🗓️ Période analysée       : 2025-09-16 → 2025-09-17
+💬 Total messages         : 278
+🧠 Total caractères       : 8615
+📈 Moyenne messages/jour : 139.00
+✍️ Longueur moyenne msg   : 30.99 caractères
+🏆 Utilisateur le + bavard (messages) : Claire Maury
+🏆 Utilisateur le + bavard (caractères) : Claire Maury
+
+🚀 Le plus gros message :
+👤 Auteur : Claire Maury
+📏 Taille : 180 caractères
+💬 Message : EVENT: Dîner /fete Event Start time: 1758996000000 Event Cancelled: false Event Description: 18 ans claire et Laure Event Location Point: LocationPoint(latitude=0.0, longitude=0.0)...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+06h - 08h : 40.50 messages/jour
+08h - 10h : 1.00 messages/jour
+20h - 22h : 5.00 messages/jour
+22h - 24h : 92.50 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 0.00 messages
+Tuesday : 195.00 messages
+Wednesday : 83.00 messages
+Thursday : 0.00 messages
+Friday : 0.00 messages
+Saturday : 0.00 messages
+Sunday : 0.00 messages
+
+⏳ Délai moyen entre deux messages : 2.86 minutes

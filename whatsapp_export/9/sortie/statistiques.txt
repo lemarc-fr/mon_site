@@ -1,0 +1,39 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 3
+🗓️ Période analysée       : 2024-02-29 → 2025-08-04
+💬 Total messages         : 3299
+🧠 Total caractères       : 125924
+📈 Moyenne messages/jour : 6.31
+✍️ Longueur moyenne msg   : 38.17 caractères
+🏆 Utilisateur le + bavard (messages) : Paul Galichon
+🏆 Utilisateur le + bavard (caractères) : Paul Galichon
+
+🚀 Le plus gros message :
+👤 Auteur : Paul Galichon
+📏 Taille : 14262 caractères
+💬 Message : AYMERILLOT  Charlemagne, empereur à la barbe fleurie, Revient d’Espagne ; il a le cœur triste, il s’écrie : « Roncevaux ! Roncevaux ! ô traître Ganelon ! » Car son neveu Roland est mort dans ce vallon Avec les douze pairs et toute son armée. Le laboureur des monts qui vit sous la ramée Est rentré ch...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+00h - 02h : 0.01 messages/jour
+06h - 08h : 0.41 messages/jour
+08h - 10h : 1.04 messages/jour
+10h - 12h : 1.24 messages/jour
+12h - 14h : 2.35 messages/jour
+14h - 16h : 2.59 messages/jour
+16h - 18h : 2.06 messages/jour
+18h - 20h : 2.36 messages/jour
+20h - 22h : 1.85 messages/jour
+22h - 24h : 0.43 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 11.18 messages
+Tuesday : 16.92 messages
+Wednesday : 19.83 messages
+Thursday : 12.52 messages
+Friday : 9.54 messages
+Saturday : 17.62 messages
+Sunday : 10.78 messages
+
+⏳ Délai moyen entre deux messages : 227.73 minutes

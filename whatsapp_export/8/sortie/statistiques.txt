@@ -1,0 +1,40 @@
+
+📊 STATISTIQUES GÉNÉRALES
+----------------------------------------
+🧑‍🤝‍🧑 Nombre d'utilisateurs : 122
+🗓️ Période analysée       : 2025-05-26 → 2025-06-19
+💬 Total messages         : 1884
+🧠 Total caractères       : 90759
+📈 Moyenne messages/jour : 75.36
+✍️ Longueur moyenne msg   : 48.17 caractères
+🏆 Utilisateur le + bavard (messages) : +33 6 43 49 74 00
+🏆 Utilisateur le + bavard (caractères) : +33 7 78 56 27 56
+
+🚀 Le plus gros message :
+👤 Auteur : +33 6 27 70 21 04
+📏 Taille : 613 caractères
+💬 Message : Hello tout le monde!  Merci de m’accueillir dans cette super initiative 🤗  Je m’appelle Lucie Guerbet, j’ai 20 ans, et j’ai appris à danser le rock il y a 4 ans en camp 🏕️ 💃🏻 Je connais une petite dizaine de passes (la plupart des passes de base je pense), donc pas grand chose mais suffisant pour da...
+
+⏰ Moyenne des messages par tranche horaire (2h) :
+00h - 02h : 4.72 messages/jour
+02h - 04h : 0.08 messages/jour
+06h - 08h : 0.52 messages/jour
+08h - 10h : 2.32 messages/jour
+10h - 12h : 15.88 messages/jour
+12h - 14h : 7.08 messages/jour
+14h - 16h : 5.20 messages/jour
+16h - 18h : 7.80 messages/jour
+18h - 20h : 11.92 messages/jour
+20h - 22h : 8.20 messages/jour
+22h - 24h : 11.64 messages/jour
+
+📅 Moyenne des messages par jour de la semaine :
+Monday : 70.25 messages
+Tuesday : 41.00 messages
+Wednesday : 108.00 messages
+Thursday : 87.75 messages
+Friday : 106.67 messages
+Saturday : 61.00 messages
+Sunday : 51.00 messages
+
+⏳ Délai moyen entre deux messages : 18.30 minutes

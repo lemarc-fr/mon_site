@@ -10,4 +10,10 @@ def damien():
 def scrabble():
     return redirect('https://scrabble.tokamac.com')
 
+@external_bp.route('/Nasa')
+def nasa():
+    return redirect('https://nasa.tokamac.com')
 
+@external_bp.route('/Maree_ile_tascon')
+def maree_ile_tascon():
+    return redirect('https://maree.tokamac.com')
