@@ -43,7 +43,7 @@ def create_app():
     app.register_blueprint(external_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(blog_bp)
-    app.register_blueprint(resultats_sondage_bp)
+    #app.register_blueprint(resultats_sondage_bp)
     app.register_blueprint(whatsapp_bp)
 
     app.logger.info(f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, send_from_directory, request, Response
+from flask import Blueprint, render_template, send_from_directory, request, Response
 import markdown
 import os
 
@@ -66,7 +66,7 @@ def page_not_found(e):
 
 @main_bp.route("/")
 def index():
-    return redirect(url_for('blog.index'))
+    return render_template('index.html')
 
 @main_bp.route('/about')
 def about():
