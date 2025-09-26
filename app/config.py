@@ -8,3 +8,4 @@ class Config:
     DRIVE_LOG_FILE = os.path.join(LOG_DIR, 'drive.log')
     SQLALCHEMY_DATABASE_URI = "sqlite:////home/Marc/Developpement/Web/mon_site/app/instance/database_blog.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    NASA_API_KEY = "hLOnJacEmtT5XDcFpPsffWa8hoAir2BJqjHrUToC"

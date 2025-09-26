@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Galerie NASA{% endblock %}
+{% block head %}
+<style>
+#lightbox {
+    transition: opacity 0.3s ease;
+}
+
+</style>
+{% endblock %}
+{% block content %}
+<h1 class="text-center mb-4">Galerie d'images NASA</h1>
+<div class="text-center mb-4">
+    <div class="position-relative d-inline-block w-50 mb-3">
+        <input type="text" id="searchInput" class="form-control" placeholder="Rechercher une image...">
+        <button type="button" id="clearSearch" class="btn btn-sm btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2 d-none" aria-label="Effacer la recherche">×</button>
+    </div>
+</div>
+
+<div class="text-center mb-4">
+    <label for="filterSelect" class="form-label">Filtrer par type :</label>
+    <select id="filterSelect" class="form-select w-auto d-inline-block">
+        <option value="all">Toutes</option>
+        <option value="apod">APOD</option>
+        <option value="earth">Earth</option>
+    </select>
+    <button id="reloadBtn" class="btn btn-primary">🔄 Recharger les images</button>
+</div>
+
+<div class="row g-3" id="imageGrid">
+    {% for image in images %}
+    <div class="col-sm-6 col-md-4 col-lg-3 image-item" data-type="{% if image.startswith('earth_') %}earth{% else %}apod{% endif %}">
+        <div class="card h-100 shadow-sm">
+            <img src="{{ url_for('static', filename='images/' ~ image) }}"
+                 class="card-img-top zoomable"
+                 alt="{{ image }}"
+                 data-index="{{ loop.index0 }}">
+            <div class="card-body text-center p-2">
+                <small class="text-muted">{{ image }}</small>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 d-flex flex-column align-items-center justify-content-center" style="z-index: 1050;">
+    <img id="lightbox-img" class="img-fluid shadow border border-light mb-3" style="max-height: 75vh; max-width: 95vw;" alt="Image NASA">
+    <div class="text-light text-center mb-2">
+        <h5 id="lightbox-title"></h5>
+        <p><a id="download-btn" class="btn btn-outline-light btn-sm" download target="_blank">📥 Télécharger</a></p>
+    </div>
+    <button id="close-btn" class="btn btn-light position-absolute top-0 end-0 m-3 fs-4">×</button>
+    <button id="prev-btn" class="btn btn-light position-absolute start-0 top-50 translate-middle-y ms-3 fs-4">⏪</button>
+    <button id="next-btn" class="btn btn-light position-absolute end-0 top-50 translate-middle-y me-3 fs-4">⏩</button>
+</div>
+
+<script>
+    const images = {{ images | tojson }};
+    function renderImageCard(filename, index) {
+        const type = filename.startsWith("earth_") ? "earth" : "apod";
+
+        const col = document.createElement("div");
+        col.className = "col-sm-6 col-md-4 col-lg-3 image-item";
+        col.setAttribute("data-type", type);
+
+        col.innerHTML = `
+            <div class="card h-100 shadow-sm">
+                <img src="${base_url + filename}" class="card-img-top zoomable" alt="${filename}" data-index="${index}">
+                <div class="card-body text-center p-2">
+                    <small class="text-muted">${filename}</small>
+                </div>
+            </div>
+        `;
+
+        col.querySelector(".zoomable").addEventListener("click", () => openLightbox(index));
+        return col;
+    }
+
+    const base_url = "{{ url_for('static', filename='images/') }}";
+    let currentIndex = 0;
+
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxTitle = document.getElementById("lightbox-title");
+    const downloadBtn = document.getElementById("download-btn");
+
+    function openLightbox(index) {
+        currentIndex = index;
+        const filename = images[currentIndex];
+        lightboxImg.src = base_url + filename;
+        lightboxTitle.textContent = filename;
+        downloadBtn.href = base_url + filename;
+        downloadBtn.download = filename;
+        lightbox.classList.remove("d-none");
+    }
+
+    function closeLightbox() {
+        lightbox.classList.add("d-none");
+    }
+
+    function showNext() {
+        currentIndex = (currentIndex + 1) % images.length;
+        openLightbox(currentIndex);
+    }
+
+    function showPrev() {
+        currentIndex = (currentIndex - 1 + images.length) % images.length;
+        openLightbox(currentIndex);
+    }
+
+    document.querySelectorAll(".zoomable").forEach((img, idx) => {
+        img.addEventListener("click", () => openLightbox(idx));
+    });
+
+    document.getElementById("close-btn").addEventListener("click", closeLightbox);
+    document.getElementById("next-btn").addEventListener("click", showNext);
+    document.getElementById("prev-btn").addEventListener("click", showPrev);
+
+    document.addEventListener("keydown", (e) => {
+        if (lightbox.classList.contains("d-none")) return;
+        if (e.key === "ArrowRight") showNext();
+        else if (e.key === "ArrowLeft") showPrev();
+        else if (e.key === "Escape") closeLightbox();
+    });
+
+    // Filtrage
+    document.getElementById("filterSelect").addEventListener("change", function () {
+        const selected = this.value;
+        document.querySelectorAll(".image-item").forEach(el => {
+            const type = el.getAttribute("data-type");
+            if (selected === "all" || type === selected) {
+                el.style.display = "block";
+            } else {
+                el.style.display = "none";
+            }
+        });
+    });
+
+   document.getElementById("reloadBtn").addEventListener("click", async () => {
+        try {
+            const res = await fetch("/api/images");
+            const newImages = await res.json();
+
+            // Supprime toutes les images existantes du DOM
+            const grid = document.getElementById("imageGrid");
+            grid.innerHTML = "";
+
+            // Met à jour la liste locale et réaffiche
+            images.length = 0; // vide le tableau d'origine
+            newImages.forEach((img, index) => {
+                images.push(img);
+                const card = renderImageCard(img, index);
+                grid.appendChild(card);
+            });
+
+            console.log("[Galerie] Images rechargées depuis l'API.");
+        } catch (err) {
+            console.error("Erreur lors du rechargement des images :", err);
+        }
+    });
+
+    function resetFilters() {
+        const searchInput = document.getElementById("searchInput");
+        const filterSelect = document.getElementById("filterSelect");
+        const clearBtn = document.getElementById("clearSearch");
+
+        searchInput.value = "";
+        filterSelect.value = "all";
+        clearBtn.classList.add("d-none");
+    }
+
+    // Fonction combinée pour filtrer (search + filter)
+    function filterImages() {
+        const query = document.getElementById("searchInput").value.toLowerCase();
+        const selectedFilter = document.getElementById("filterSelect").value;
+
+        document.querySelectorAll(".image-item").forEach(el => {
+            const filename = el.querySelector("img").alt.toLowerCase();
+            const type = el.getAttribute("data-type");
+
+            const filterMatch = (selectedFilter === "all" || selectedFilter === type);
+            const searchMatch = filename.includes(query);
+
+            if (filterMatch && searchMatch) {
+                el.style.display = "block";
+            } else {
+                el.style.display = "none";
+            }
+        });
+
+        const clearBtn = document.getElementById("clearSearch");
+        if (query.length > 0) {
+            clearBtn.classList.remove("d-none");
+        } else {
+            clearBtn.classList.add("d-none");
+        }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", filterImages);
+    document.getElementById("filterSelect").addEventListener("change", filterImages);
+
+    // Sur clic croix : reset et filtre
+    document.getElementById("clearSearch").addEventListener("click", () => {
+        resetFilters();
+        filterImages();
+        document.getElementById("searchInput").focus();
+    });
+
+    // Sur clic bouton recharger : reset, recharge, filtre
+    document.getElementById("reloadBtn").addEventListener("click", async () => {
+        resetFilters();
+
+        try {
+            const res = await fetch("/api/images");
+            const newImages = await res.json();
+
+            const grid = document.getElementById("imageGrid");
+            grid.innerHTML = "";
+
+            images.length = 0;
+            newImages.forEach((img, index) => {
+                images.push(img);
+                const card = renderImageCard(img, index);
+                grid.appendChild(card);
+            });
+
+            filterImages();
+
+            console.log("[Galerie] Images rechargées depuis l'API.");
+        } catch (err) {
+            console.error("Erreur lors du rechargement des images :", err);
+        }
+    });
+
+</script>
+{% endblock %}

@@ -5,6 +5,7 @@ import os
 import datetime
 import atexit
 import markdown
+import threading
 from markupsafe import Markup
 from app.utils.models import db
 
@@ -37,7 +38,7 @@ def create_app():
 
     logging.basicConfig(handlers=[handler], level=logging.INFO)
 
-    from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp
+    from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp, nasa_bp, periodic_fetch
     app.register_blueprint(main_bp)
     app.register_blueprint(drive_bp)
     app.register_blueprint(external_bp)
@@ -45,6 +46,10 @@ def create_app():
     app.register_blueprint(blog_bp)
     #app.register_blueprint(resultats_sondage_bp)
     app.register_blueprint(whatsapp_bp)
+    app.register_blueprint(nasa_bp, url_prefix="/nasa")
+
+    thread = threading.Thread(target=periodic_fetch, daemon=True)
+    thread.start()
 
     app.logger.info(f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")
     
