@@ -48,7 +48,7 @@ def create_app():
     app.register_blueprint(whatsapp_bp)
     app.register_blueprint(nasa_bp, url_prefix="/nasa")
 
-    thread = threading.Thread(target=periodic_fetch, daemon=True)
+    thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
     thread.start()
 
     app.logger.info(f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")

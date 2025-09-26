@@ -73,13 +73,14 @@ def fetch_earth_images(count=5):
     current_app.logger.info(f"[Earth] Total sauvegardées : {saved}")
 
 
-def periodic_fetch():
-    while True:
-        current_app.logger.info("[Fetch] Lancement récupération NASA...")
-        fetch_apod_images(count=3)
-        fetch_earth_images(count=5)
-        current_app.logger.info(f"[Fetch] Pause {FETCH_INTERVAL//60} min...")
-        time.sleep(FETCH_INTERVAL)
+def periodic_fetch(app):
+    with app.app_context():
+        while True:
+            current_app.logger.info("[Fetch] Lancement récupération NASA...")
+            fetch_apod_images(count=3)
+            fetch_earth_images(count=5)
+            current_app.logger.info(f"[Fetch] Pause {FETCH_INTERVAL//60} min...")
+            time.sleep(FETCH_INTERVAL)
 
 
 # --- Routes du blueprint ---
