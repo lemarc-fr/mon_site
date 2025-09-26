@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 Utils_all_project/
 logs/
+app/static/images/*
