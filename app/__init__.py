@@ -29,8 +29,9 @@ def create_app():
         logging.root.removeHandler(handler)
 
     # Configure un seul handler global
-    log_file = app.config['DRIVE_LOG_FILE']
-    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+    log_file = app.config['APP_LOG_FILE']
+    log_dir = app.config['APP_LOG_DIR']
+    os.makedirs(log_dir, exist_ok=True)
 
     handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3)
     handler.setLevel(logging.INFO)
