@@ -8,13 +8,15 @@ from flask import Blueprint, render_template, jsonify, current_app
 nasa_bp = Blueprint("nasa", __name__, template_folder="../templates")
 IMG_DIR = "../static/images"
 os.makedirs(IMG_DIR, exist_ok=True)
-NASA_API_KEY = current_app.config.get("NASA_API_KEY", "DEMO_KEY")
 FETCH_INTERVAL = 60 * 30  # 30 minutes
 
 # --- Fonctions utilitaires ---
+def _get_api_key():
+    return current_app.config.get("NASA_API_KEY", "DEMO_KEY")
 
 def fetch_apod_images(count=3):
-    url = f"https://api.nasa.gov/planetary/apod?api_key={NASA_API_KEY}&count={count}"
+    api_key = _get_api_key()
+    url = f"https://api.nasa.gov/planetary/apod?api_key={api_key}&count={count}"
     try:
         res = requests.get(url, timeout=10)
         res.raise_for_status()
@@ -54,7 +56,7 @@ def fetch_earth_images(count=5):
             "lon": lon,
             "date": date,
             "dim": 0.1,
-            "api_key": NASA_API_KEY,
+            "api_key": _get_api_key(),
         }
 
         try:
