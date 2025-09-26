@@ -90,7 +90,7 @@ def index():
     images = sorted(
         [img for img in os.listdir(IMG_DIR) if img.lower().endswith((".jpg", ".jpeg", ".png"))]
     )
-    return render_template("index.html", images=images)
+    return render_template("index_nasa.html", images=images)
 
 
 @nasa_bp.route("/api/images")
