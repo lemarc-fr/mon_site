@@ -7,10 +7,28 @@ main_bp = Blueprint('main', __name__)
 @main_bp.app_context_processor
 def dynamic_endpoints():
     from flask import current_app
-    routes = [
-        {"url": rule.rule, "name": rule.rule.strip("/").replace("_", " ").capitalize()}
-        for rule in current_app.url_map.iter_rules()
-    ]
+    exclude = {
+        "/static/<path:filename>",
+        "/favicon.ico",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/ads.txt",
+    }
+    routes = []
+    for rule in current_app.url_map.iter_rules():
+        url = rule.rule
+        if (
+            url in exclude
+            or "<" in url                # pas de paramètres dynamiques
+            or rule.endpoint.startswith("static")
+        ):
+            continue
+        parts = [p for p in url.strip("/").split("/") if p]
+        if len(parts) > 1:
+            continue
+        name = url.strip("/") or "Accueil"
+        name = name.replace("_", " ").capitalize()
+        routes.append({"url": url, "name": name})
     return dict(routes=routes)
 
 

@@ -1,9 +1,6 @@
-import sqlite3
+import sqlite3, os
 
-connection = sqlite3.connect('/home/Marc/Developpement/Web/mon_site/app/instance/database_blog.db')
-
-
-import os
+connection = sqlite3.connect(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'instance/database_blog.db'))
 
 schema_path = os.path.join(os.path.dirname(__file__), 'schema.sql')
 with open(schema_path) as f:

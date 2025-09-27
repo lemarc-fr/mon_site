@@ -1,9 +1,9 @@
-import sqlite3
+import sqlite3, os
 from flask import render_template, request, url_for, flash, redirect, Blueprint, current_app
 from werkzeug.exceptions import abort
 
 blog_bp = Blueprint('blog', __name__)
-Blog_database = '/home/Marc/Developpement/Web/mon_site/app/instance/database_blog.db'
+Blog_database = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'instance/database_blog.db')
 
 def get_db_connection():
     conn = sqlite3.connect(Blog_database)
