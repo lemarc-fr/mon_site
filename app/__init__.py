@@ -46,6 +46,7 @@ def create_app():
     app.app_logger = setup_logger('app', os.path.join(app.config['LOG_DIR'], 'app.log'))
     app.drive_logger = setup_logger('drive', os.path.join(app.config['LOG_DIR'], 'drive.log'))
     app.whatsapp_logger = setup_logger('whatsapp', os.path.join(app.config['LOG_DIR'], 'whatsapp.log'))
+    app.nasa_logger = setup_logger('nasa', os.path.join(app.config['LOG_DIR'], 'nasa.log'))
 
     from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp, nasa_bp, periodic_fetch
     app.register_blueprint(main_bp)

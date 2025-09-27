@@ -31,9 +31,9 @@ def fetch_apod_images(count=3):
                     with open(filepath, "wb") as f:
                         f.write(img_data)
                     saved += 1
-        current_app.logger.info(f"[APOD] Images sauvegardées : {saved}")
+        current_app.nasa_logger.info(f"[APOD] Images sauvegardées : {saved}")
     except Exception as e:
-        current_app.logger.error(f"[APOD] Erreur lors du téléchargement : {e}")
+        current_app.nasa_logger.error(f"[APOD] Erreur lors du téléchargement : {e}")
 
 
 def fetch_earth_images(count=5):
@@ -46,7 +46,7 @@ def fetch_earth_images(count=5):
         filename = f"earth_{date}.png"
         filepath = os.path.join(IMG_DIR, filename)
         if os.path.exists(filepath):
-            current_app.logger.info(f"[Earth] {filename} déjà présent.")
+            current_app.nasa_logger.info(f"[Earth] {filename} déjà présent.")
             continue
 
         url = "https://api.nasa.gov/planetary/earth/imagery"
@@ -64,21 +64,21 @@ def fetch_earth_images(count=5):
             with open(filepath, "wb") as f:
                 for chunk in res.iter_content(1024):
                     f.write(chunk)
-            current_app.logger.info(f"[Earth] {filename} téléchargée avec succès.")
+            current_app.nasa_logger.info(f"[Earth] {filename} téléchargée avec succès.")
             saved += 1
         except Exception as e:
-            current_app.logger.error(f"[Earth] Erreur {filename} : {e}")
+            current_app.nasa_logger.error(f"[Earth] Erreur {filename} : {e}")
 
-    current_app.logger.info(f"[Earth] Total sauvegardées : {saved}")
+    current_app.nasa_logger.info(f"[Earth] Total sauvegardées : {saved}")
 
 
 def periodic_fetch(app):
     with app.app_context():
         while True:
-            current_app.logger.info("[Fetch] Lancement récupération NASA...")
+            current_app.nasa_logger.info("[Fetch] Lancement récupération NASA...")
             fetch_apod_images(count=3)
             fetch_earth_images(count=5)
-            current_app.logger.info(f"[Fetch] Pause {FETCH_INTERVAL//60} min...")
+            current_app.nasa_logger.info(f"[Fetch] Pause {FETCH_INTERVAL//60} min...")
             time.sleep(FETCH_INTERVAL)
 
 
