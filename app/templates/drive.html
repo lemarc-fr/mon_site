@@ -21,7 +21,7 @@
     </nav>    
     <div class="row">
         <div class="col-md-6">
-            <form method="post" action="/drive_download_bulk">
+            <form method="post" action="/drive/drive_download_bulk">
                 <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
                 <ul class="list-group">
             
@@ -44,7 +44,7 @@
                                 <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
                             {% endif %}
                         </div>
-                        <a class="btn btn-primary btn-sm" href="/drive_download?path={{ item.path }}">Télécharger</a>
+                        <a class="btn btn-primary btn-sm" href="/drive/drive_download?path={{ item.path }}">Télécharger</a>
                     </li>
                     {% endfor %}
                 </ul>
@@ -107,7 +107,7 @@
         cpp: 'cpp'
     };
 
-    const url = `/drive_preview?path=${encodeURIComponent(filePath)}`;
+    const url = `/drive/drive_preview?path=${encodeURIComponent(filePath)}`;
 
     if (supportedImages.includes(ext)) {
         container.innerHTML = `<img src="${url}" alt="Image" style="max-width:100%;">`;

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, send_from_directory
+from flask import Blueprint, render_template, request, redirect, url_for, send_from_directory, current_app
 import os
 import zipfile
 from datetime import datetime
@@ -10,16 +10,17 @@ whatsapp_bp = Blueprint("whatsapp", __name__)
 
 EXPORT_DIR = "whatsapp_export"
 
-@whatsapp_bp.route("/whatsapp", methods=["GET"])
+@whatsapp_bp.route("/", methods=["GET"])
 def whatsapp_form():
+    current_app.whatsapp_logger.info(f"[{request.remote_addr}] à ouvert la page whatsapp")
     return render_template("whatsapp.html")
 
-@whatsapp_bp.route('/whatsapp/image/<int:upload_id>/<path:filename>')
+@whatsapp_bp.route('/image/<int:upload_id>/<path:filename>')
 def whatsapp_image(upload_id, filename):
     base_path = os.path.join(os.getcwd(), EXPORT_DIR, str(upload_id), 'sortie')
     return send_from_directory(base_path, filename)
 
-@whatsapp_bp.route("/whatsapp/upload", methods=["POST"])
+@whatsapp_bp.route("/upload", methods=["POST"])
 def upload():
     try :
         author = request.form.get("author")
@@ -82,11 +83,11 @@ def upload():
     os.makedirs(output_dir, exist_ok=True)
 
     analyser_chat_whatsapp(txt_path, start_date, output_dir)
-
+    current_app.whatsapp_logger.info(f"[{request.remote_addr}] à uploade qqch")
     return redirect(url_for("whatsapp.stats", upload_id=upload_id))
 
 
-@whatsapp_bp.route("/whatsapp/stats/<int:upload_id>", methods=["GET", "POST"])
+@whatsapp_bp.route("/stats/<int:upload_id>", methods=["GET", "POST"])
 def stats(upload_id):
     upload_entry = WhatsappUpload.query.get(upload_id)
 

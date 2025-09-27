@@ -4,13 +4,13 @@ import re
 from collections import Counter
 from datetime import datetime
 
-admin_bp = Blueprint('admin', __name__)
+admin_bp = Blueprint('admin', __name__, )
 
 log_line_re = re.compile(
     r'(?P<datetime>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ - (?P<level>[A-Z]+) - \[(?P<ip>[\d.]+)\] (?P<action>.+?): (?P<path>.+)'
 )
 
-@admin_bp.route('/admin/log')
+@admin_bp.route('/log')
 def view_log():
     log_path = current_app.config['DRIVE_LOG_FILE']
     table_data = []
@@ -47,6 +47,6 @@ def view_log():
         top_ips=top_ips,
     )
 
-@admin_bp.route('/admin/ip')
+@admin_bp.route('/ip')
 def show_ip():
     return f"Ton IP vue par Flask : {request.remote_addr}"

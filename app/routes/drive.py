@@ -6,13 +6,13 @@ drive_bp = Blueprint('drive', __name__, root_path="/home/Marc/Developppement/Web
 
 BASE_DRIVE = 'drive'
 
-@drive_bp.route('/drive')
+@drive_bp.route('/')
 def drive():
     current_path = request.args.get('path', BASE_DRIVE)
 
     # Interdit les chemins absolus ou avec ".."
     if ".." in current_path or os.path.isabs(current_path):
-        current_app.logger.warning(f"Tentative d'accès interdit à {current_path} depuis {request.remote_addr}")
+        current_app.drive_logger.warning(f"Tentative d'accès interdit à {current_path} depuis {request.remote_addr}")
         return "Chemin interdit", 403
 
     # Sécurise contre les accès hors du dossier BASE_DRIVE
@@ -31,10 +31,10 @@ def drive():
             } for entry in entries
         ]
         items.sort(key=lambda x: (not x['is_dir'], x['name'].lower()))
-        current_app.logger.info(f"[{request.remote_addr}] Accès dossier: {current_path}")
+        current_app.drive_logger.info(f"[{request.remote_addr}] Accès dossier: {current_path}")
     except (FileNotFoundError, NotADirectoryError) as e:
         items = []
-        current_app.logger.error(f"[{request.remote_addr}] Erreur accès {current_path} : {e}")
+        current_app.drive_logger.error(f"[{request.remote_addr}] Erreur accès {current_path} : {e}")
 
     return render_template('drive.html', items=items)
 
@@ -44,7 +44,7 @@ def drive_download():
 
     # Interdit les chemins suspects
     if not path or ".." in path or os.path.isabs(path):
-        current_app.logger.warning(f"Téléchargement interdit: {path} depuis {request.remote_addr}")
+        current_app.drive_logger.warning(f"Téléchargement interdit: {path} depuis {request.remote_addr}")
         return "Chemin interdit", 403
 
     # 🔧 On reconstruit un chemin absolu sécurisé
@@ -52,14 +52,14 @@ def drive_download():
 
     # Vérifie que c'est bien dans le drive
     if not abs_path.startswith(os.path.realpath(BASE_DRIVE)):
-        current_app.logger.warning(f"Téléchargement bloqué: {abs_path} depuis {request.remote_addr}")
+        current_app.drive_logger.warning(f"Téléchargement bloqué: {abs_path} depuis {request.remote_addr}")
         return "Chemin interdit", 403
 
     if not os.path.exists(abs_path):
-        current_app.logger.warning(f"Téléchargement introuvable: {abs_path} depuis {request.remote_addr}")
+        current_app.drive_logger.warning(f"Téléchargement introuvable: {abs_path} depuis {request.remote_addr}")
         return "Fichier ou dossier introuvable", 404
     
-    current_app.logger.info(f"[{request.remote_addr}] Téléchargement : {abs_path}")
+    current_app.drive_logger.info(f"[{request.remote_addr}] Téléchargement : {abs_path}")
 
     if os.path.isfile(abs_path):
         return send_file(abs_path, as_attachment=True)
@@ -103,7 +103,7 @@ def drive_download_bulk():
                 zip_file.write(safe_path, arcname)
 
     zip_buffer.seek(0)
-    current_app.logger.info(f"[{request.remote_addr}] Téléchargement : {len(selected_paths)} fichiers sélectionnés depuis {base_path}")
+    current_app.drive_logger.info(f"[{request.remote_addr}] Téléchargement : {len(selected_paths)} fichiers sélectionnés depuis {base_path}")
 
     return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
 

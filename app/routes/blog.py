@@ -19,7 +19,7 @@ def get_post(post_id):
         abort(404)
     return post
 
-@blog_bp.route('/blog')
+@blog_bp.route('/')
 def index():
     conn = get_db_connection()
     posts = conn.execute('SELECT * FROM posts').fetchall()
@@ -27,13 +27,13 @@ def index():
     return render_template('index_blog.html', posts=posts)
 
 
-@blog_bp.route('/blog/<int:post_id>')
+@blog_bp.route('/<int:post_id>')
 def post(post_id):
     post = get_post(post_id)
     return render_template('post_blog.html', post=post)
 
 
-@blog_bp.route('/blog/create', methods=('GET', 'POST'))
+@blog_bp.route('/create', methods=('GET', 'POST'))
 def create():
     if request.method == 'POST':
         title = request.form['title']
@@ -52,7 +52,7 @@ def create():
     return render_template('create_blog.html')
 
 
-@blog_bp.route('/blog/<int:id>/edit', methods=('GET', 'POST'))
+@blog_bp.route('/<int:id>/edit', methods=('GET', 'POST'))
 def edit(id):
     post = get_post(id)
 
@@ -74,7 +74,7 @@ def edit(id):
     return render_template('edit_blog.html', post=post)
 
 
-@blog_bp.route('/blog/<int:id>/delete', methods=('POST',))
+@blog_bp.route('/<int:id>/delete', methods=('POST',))
 def delete(id):
     post = get_post(id)
     conn = get_db_connection()
