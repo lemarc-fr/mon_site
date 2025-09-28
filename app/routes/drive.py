@@ -27,7 +27,7 @@ def drive():
             {
                 'name': entry,
                 'is_dir': os.path.isdir(os.path.join(current_path, entry)),
-                'path': os.path.join(current_path, entry)
+                'path': os.path.join(current_path, entry).replace("\\", "/")
             } for entry in entries
         ]
         items.sort(key=lambda x: (not x['is_dir'], x['name'].lower()))

@@ -25,13 +25,16 @@
                 <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
                 <ul class="list-group">
             
-                    {% if request.args.get('path', 'drive') != 'drive' %}
-                    {% set parent_path = request.args.get('path').rsplit('/', 1)[0] %}
-                    <li class="list-group-item">
-                        <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
-                    </li>
+                    {% set current_path = request.args.get('path', 'drive') %}
+                    {% if current_path != 'drive' %}
+                        {% set parent_path = '/'.join(current_path.split('/')[:-1]) %}
+                        {% if not parent_path %}
+                            {% set parent_path = 'drive' %}
+                        {% endif %}
+                        <li class="list-group-item">
+                            <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
+                        </li>
                     {% endif %}
-            
                     {% for item in items %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
