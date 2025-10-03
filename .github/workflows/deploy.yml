@@ -21,7 +21,7 @@ jobs:
 
       - name: Deploy to Raspberry Pi
         run: |
-          ssh -o StrictHostKeyChecking=no Marc@lemarc.fr << 'EOF'
+          ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
           set -e
           cd /home/Marc/Developpement/Web/mon_site
 
