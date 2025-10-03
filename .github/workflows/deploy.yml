@@ -31,6 +31,20 @@ jobs:
 
           echo "[2/2] Restarting systemd service..."
           sudo systemctl restart mon_site
-
-          echo "Deployment finished!"
           EOF
+
+      - name: Verify deployment (from GitHub Actions)
+        run: |
+          echo "[3/3] Checking site availability..."
+          for i in {1..5}; do
+            STATUS=$(curl -o /dev/null -s -w "%{http_code}" https://lemarc.fr || echo "000")
+            if [ "$STATUS" -eq 200 ]; then
+              echo "✅ Deployment successful! Site returned HTTP $STATUS"
+              exit 0
+            else
+              echo "Attempt $i: Site returned HTTP $STATUS, retrying in 5s..."
+              sleep 5
+            fi
+          done
+          echo "❌ Deployment failed! Site did not return HTTP 200 after 5 attempts."
+          exit 1
