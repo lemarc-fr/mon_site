@@ -6,10 +6,7 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 from flask_security import Security, SQLAlchemyUserDatastore, login_required
 from flask_security.utils import verify_password
 from utils.models import db, User, Role
-from utils.json_ops import load_status, save_status, load_config
-from utils.sendcommand import send_command
-import asyncio
-from utils.get_ip import get_ip_from_mac_linux
+from utils.json_ops import load_status, save_status
 
 # Configuration de l'application
 app = Flask(__name__)
@@ -107,45 +104,6 @@ def get_computers():
         for computer in status
     ]
     return jsonify(sanitized_computers)
-
-@app.route('/api/send_command', methods=['POST'])
-@jwt_required()
-def api_send_command():
-    data = request.json
-    name = data.get("name")
-    command = data.get("command")
-
-    if not name or not command:
-        return jsonify({"msg": "Missing parameters"}), 400
-
-    status = load_status(STATUS_FILE)
-    config = load_config('json/config.json')
-
-    computer_status = next((c for c in status if c["name"] == name), None)
-    computer_config = next((c for c in config if c["name"] == name), None)
-
-    if not computer_status or not computer_config:
-        return jsonify({"msg": "Computer not found"}), 404
-
-    if not computer_status["is_online"]:
-        logging.warning(f"❌ Tentative d'envoi de commande à un PC hors ligne : {name}")
-        return jsonify({"msg": "Computer is offline"}), 403
-
-    ip = get_ip_from_mac_linux(computer_config.get("ethernet_mac")) or \
-         get_ip_from_mac_linux(computer_config.get("wifi_mac"))
-
-    if not ip:
-        return jsonify({"msg": "IP address not found"}), 404
-
-    result = asyncio.run(send_command(
-        ip,
-        computer_config["port"],
-        computer_config["username"],
-        computer_config["password"],
-        command
-    ))
-
-    return jsonify(result)
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5010)
