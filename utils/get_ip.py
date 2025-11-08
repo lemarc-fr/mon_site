@@ -5,7 +5,7 @@ def get_ip_from_mac_linux(mac_address="aa:bb:cc:dd:ee:ff", interface="eth0"):
     try:
         # Appel à arp-scan avec options pour sortie épurée
         result = subprocess.run(
-            ["sudo", "/usr/local/bin/arp-scan", "--localnet", "--interface", interface, "--plain", "--quiet"],
+            ["/usr/local/bin/arp-scan", "--localnet", "--interface", interface, "--plain", "--quiet"],
             capture_output=True,
             text=True,
             check=True
