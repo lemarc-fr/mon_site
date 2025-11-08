@@ -1,7 +1,10 @@
+import asyncio
 import logging
 import os
 import uuid
 from datetime import datetime
+
+import asyncssh
 from flask import Flask, render_template, request, jsonify, url_for
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 from flask_security import Security, SQLAlchemyUserDatastore, login_required
@@ -129,22 +132,36 @@ def actions():
 
     try:
         if action == "screenshot":
-            # 1. Exécuter la tâche planifiée "CaptureEcran"
-            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
-
-            # 2. Chemin source sur le PC distant
             remote_path = r"C:\Users\Public\screenshot.png"
             local_dir = "static/screenshots"
             os.makedirs(local_dir, exist_ok=True)
-            timestamp = get_time()
-            local_filename = f"{computer_name}_{timestamp}.png"
+            timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+            filename_safe = computer_name.replace(" ", "_")
+            local_filename = f"{filename_safe}_{timestamp}.png"
             local_path = os.path.join(local_dir, local_filename)
 
-            # 3. Transférer le fichier via SCP
-            sendcommand(computer_name, f"scp {remote_path} {os.path.abspath(local_path)}")
+            async def run_screenshot():
+                # 1. Lancer la tâche planifiée
+                await sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
 
-            # 4. Mettre à jour le status.json
-            computer['last_screenshot'] = get_time()
+                # 2. Attendre que le fichier soit créé
+                for _ in range(10):  # 10 tentatives, 1s d'intervalle
+                    exists = await sendcommand(computer_name, f'if exist "{remote_path}" (echo 1) else (echo 0)')
+                    if exists.strip() == "1":
+                        break
+                    await asyncio.sleep(1)
+                else:
+                    raise Exception("Screenshot not created in time")
+
+                # 3. Récupérer le fichier via SFTP
+                async with asyncssh.connect(computer_name, username='Administrateur') as conn:
+                    async with conn.start_sftp_client() as sftp:
+                        await sftp.get(remote_path, local_path)
+
+            asyncio.run(run_screenshot())
+
+            # 4. Mettre à jour status.json
+            computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
             computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
             save_status(computers, STATUS_FILE)
 
