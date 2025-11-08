@@ -11,6 +11,8 @@ from utils.time import *
 CONFIG_PATH = os.path.abspath("json/config.json")
 STATUS_PATH = os.path.abspath("json/status.json")
 
+os.makedirs("log", exist_ok=True)
+
 logging.basicConfig(filename='log/app.log', level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
 logging.info("🟢 Programme démarré.")
 

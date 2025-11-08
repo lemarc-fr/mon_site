@@ -1,0 +1,11 @@
+[
+  {
+    "lock" : "for /f \"tokens=*\" %i in ('query user ^| findstr /i /v \"système\"') do tscon %i /dest:1\n",
+    "power" : "shutdown /s /f /t 60 /d 02:03 /c \"Pc arreté par Marc\" ",
+    "restart" : "shutdown /r /t 0",
+    "msg" : "msg * {msg}",
+    "ram_usage" : "",
+    "cpu_usage" : "",
+    "screenshot" : ""
+  }
+]

@@ -1,12 +1,15 @@
 import logging
+import os
 import uuid
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, url_for
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 from flask_security import Security, SQLAlchemyUserDatastore, login_required
 from flask_security.utils import verify_password
 from utils.models import db, User, Role
+from utils.sendcommand import sendcommand  # syntaxe sendcommand(computer.name, commande) -> result
 from utils.json_ops import load_status, save_status
+from utils.time import get_time
 
 # Configuration de l'application
 app = Flask(__name__)
@@ -104,6 +107,77 @@ def get_computers():
         for computer in status
     ]
     return jsonify(sanitized_computers)
+
+
+@app.route('/api/actions', methods=['POST'])
+@jwt_required()
+def actions():
+    data = request.json
+    computer_name = data.get("computer_name")
+    action = data.get("action")
+    msg = data.get("msg", None)
+
+    if not computer_name or not action:
+        return jsonify({"isSuccessful": False, "content": "Missing parameters"}), 400
+
+    computers = load_status(STATUS_FILE)
+    computer = next((c for c in computers if c["name"] == computer_name), None)
+    if not computer:
+        return jsonify({"isSuccessful": False, "content": "Computer not found"}), 404
+    if not computer.get("is_online", False):
+        return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
+
+    try:
+        if action == "screenshot":
+            # 1. Exécuter la tâche planifiée "CaptureEcran"
+            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
+
+            # 2. Chemin source sur le PC distant
+            remote_path = r"C:\Users\Public\screenshot.png"
+            local_dir = "static/screenshots"
+            os.makedirs(local_dir, exist_ok=True)
+            timestamp = get_time()
+            local_filename = f"{computer_name}_{timestamp}.png"
+            local_path = os.path.join(local_dir, local_filename)
+
+            # 3. Transférer le fichier via SCP
+            sendcommand(computer_name, f"scp {remote_path} {os.path.abspath(local_path)}")
+
+            # 4. Mettre à jour le status.json
+            computer['last_screenshot'] = get_time()
+            computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
+            save_status(computers, STATUS_FILE)
+
+            return jsonify({
+                "isSuccessful": True,
+                "result_type": "image",
+                "content": computer['screenshot']
+            })
+
+        else:
+            # Map des autres actions Windows
+            action_commands = {
+                "cpu_usage": "wmic cpu get loadpercentage",
+                "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
+                "restart": "shutdown /r /t 0",
+                "lock": "rundll32.exe user32.dll,LockWorkStation",
+                "power": "shutdown /s /t 0",
+                "message": f'msg * "{msg}"' if msg else None
+            }
+
+            command = action_commands.get(action)
+            if not command:
+                return jsonify({"isSuccessful": False, "content": "Unknown action"}), 400
+            if command is None:
+                return jsonify({"isSuccessful": False, "content": "Missing message content"}), 400
+
+            result = sendcommand(computer_name, command)
+            return jsonify({"isSuccessful": True, "result_type": "text", "content": str(result)})
+
+    except Exception as e:
+        logging.exception(f"Failed to perform action {action} on {computer_name}")
+        return jsonify({"isSuccessful": False, "content": str(e)}), 500
+
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5010)

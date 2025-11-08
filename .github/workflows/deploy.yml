@@ -1,0 +1,35 @@
+name: Deploy to Raspberry Pi
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Deploy to Raspberry Pi
+        run: |
+          ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
+          set -e
+          cd /home/Marc/Developpement/Web/mon_api
+
+          echo "[1/2] Pulling latest code..."
+          git fetch --all
+          git reset --hard origin/main
+
+          echo "[2/2] Restarting systemd service..."
+          sudo systemctl restart api_app
+          sudo systemctl restart api_web
+          EOF
