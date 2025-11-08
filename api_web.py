@@ -10,6 +10,8 @@ from flask import Flask, render_template, request, jsonify, url_for
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 from flask_security import Security, SQLAlchemyUserDatastore, login_required
 from flask_security.utils import verify_password
+
+from utils.get_ip import get_ip_from_mac_linux
 from utils.models import db, User, Role
 from utils.sendcommand import sendcommand  # syntaxe sendcommand(computer.name, commande) -> result
 from utils.json_ops import load_status, save_status
@@ -125,6 +127,9 @@ async def fetch_screenshot_sftp(host, username, remote_path, local_path):
 @app.route('/api/actions', methods=['POST'])
 @jwt_required()
 def actions():
+    from utils.get_ip import get_ip_from_mac_linux
+    import time
+
     data = request.json
     computer_name = data.get("computer_name")
     action = data.get("action")
@@ -143,19 +148,30 @@ def actions():
         return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
 
     try:
+        # Pour Windows screenshot
         if action == "screenshot":
             logging.info(f"Starting screenshot process for {computer_name}")
+
+            # Obtenir l'IP à partir de la MAC
+            macs = [config.get("ethernet_mac"), config.get("wifi_mac")]
+            for mac in macs:
+                ip = get_ip_from_mac_linux(mac)
+                if ip:
+                    host_ip = ip
+            if not host_ip:
+                logging.error(f"Cannot resolve IP for {computer_name} ({mac})")
+                return jsonify({"isSuccessful": False, "content": "Cannot resolve IP"}), 500
+            logging.info(f"Resolved IP for {computer_name}: {host_ip}")
 
             # 1️⃣ Lancer la tâche planifiée
             logging.info("Running scheduled task CaptureEcran")
             sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
 
-            # 2️⃣ Attendre un peu pour que le fichier soit créé
-            import time
+            # 2️⃣ Attendre que le screenshot soit généré
             logging.info("Waiting 3 seconds for screenshot to be generated")
             time.sleep(3)
 
-            # 3️⃣ Transférer le fichier via SFTP
+            # 3️⃣ Transfert SFTP
             remote_path = r"C:\Users\Public\screenshot.png"
             local_dir = "static/screenshots"
             os.makedirs(local_dir, exist_ok=True)
@@ -163,11 +179,19 @@ def actions():
             safe_name = computer_name.replace(" ", "_")
             local_filename = f"{safe_name}_{timestamp}.png"
             local_path = os.path.join(local_dir, local_filename)
+            logging.info(f"Fetching screenshot from {computer_name} ({host_ip}) to {local_path}")
 
-            logging.info(f"Fetching screenshot from {computer_name} to {local_path}")
-            asyncio.run(fetch_screenshot_sftp(computer_name, "Administrateur", remote_path, local_path))
+            # Utiliser IP pour la connexion SSH/SFTP
+            import asyncio
+            async def fetch():
+                import asyncssh
+                async with asyncssh.connect(host_ip, username=computer["username"], password=computer["password"], port=computer.get("port",22)) as conn:
+                    async with conn.start_sftp_client() as sftp:
+                        await sftp.get(remote_path, local_path)
+                        logging.info("SFTP transfer completed")
+            asyncio.run(fetch())
 
-            # 4️⃣ Mettre à jour le status.json
+            # 4️⃣ Mise à jour status.json
             computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
             computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
             save_status(computers, STATUS_FILE)
@@ -180,7 +204,8 @@ def actions():
             })
 
         else:
-            # Actions classiques Windows
+            # autres actions Windows...
+            logging.info(f"Executing other action {action} on {computer_name}")
             action_commands = {
                 "cpu_usage": "wmic cpu get loadpercentage",
                 "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
@@ -189,18 +214,10 @@ def actions():
                 "power": "shutdown /s /t 0",
                 "message": f'msg * "{msg}"' if msg else None
             }
-
             command = action_commands.get(action)
             if not command:
-                logging.warning(f"Unknown action requested: {action}")
                 return jsonify({"isSuccessful": False, "content": "Unknown action"}), 400
-            if command is None:
-                logging.warning(f"Missing message content for action {action}")
-                return jsonify({"isSuccessful": False, "content": "Missing message content"}), 400
-
-            logging.info(f"Executing command on {computer_name}: {command}")
             result = sendcommand(computer_name, command)
-            logging.info(f"Command result: {result}")
             return jsonify({"isSuccessful": True, "result_type": "text", "content": str(result)})
 
     except Exception as e:
