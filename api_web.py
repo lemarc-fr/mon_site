@@ -127,9 +127,6 @@ async def fetch_screenshot_sftp(host, username, remote_path, local_path):
 @app.route('/api/actions', methods=['POST'])
 @jwt_required()
 def actions():
-    from utils.get_ip import get_ip_from_mac_linux
-    import time
-
     data = request.json
     computer_name = data.get("computer_name")
     action = data.get("action")
@@ -141,61 +138,33 @@ def actions():
     computers = load_status(STATUS_FILE)
     computer = next((c for c in computers if c["name"] == computer_name), None)
     if not computer:
-        logging.warning(f"Computer {computer_name} not found")
         return jsonify({"isSuccessful": False, "content": "Computer not found"}), 404
     if not computer.get("is_online", False):
-        logging.warning(f"Computer {computer_name} is offline")
         return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
 
     try:
-        # Pour Windows screenshot
         if action == "screenshot":
-            logging.info(f"Starting screenshot process for {computer_name}")
-
-            # Obtenir l'IP à partir de la MAC
-            macs = [config.get("ethernet_mac"), config.get("wifi_mac")]
-            for mac in macs:
-                ip = get_ip_from_mac_linux(mac)
-                if ip:
-                    host_ip = ip
-            if not host_ip:
-                logging.error(f"Cannot resolve IP for {computer_name} ({mac})")
-                return jsonify({"isSuccessful": False, "content": "Cannot resolve IP"}), 500
-            logging.info(f"Resolved IP for {computer_name}: {host_ip}")
-
-            # 1️⃣ Lancer la tâche planifiée
-            logging.info("Running scheduled task CaptureEcran")
+            # 1. Exécuter la tâche planifiée sur le PC distant
             sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
 
-            # 2️⃣ Attendre que le screenshot soit généré
-            logging.info("Waiting 3 seconds for screenshot to be generated")
-            time.sleep(3)
+            # 2. Chemin du screenshot sur le PC distant
+            remote_screenshot_path = r"C:\Users\Public\screenshot.png"
 
-            # 3️⃣ Transfert SFTP
-            remote_path = r"C:\Users\Public\screenshot.png"
-            local_dir = "static/screenshots"
-            os.makedirs(local_dir, exist_ok=True)
+            # 3. Construire le chemin de destination sur le Raspberry Pi
             timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-            safe_name = computer_name.replace(" ", "_")
-            local_filename = f"{safe_name}_{timestamp}.png"
-            local_path = os.path.join(local_dir, local_filename)
-            logging.info(f"Fetching screenshot from {computer_name} ({host_ip}) to {local_path}")
+            pi_filename = f"{computer_name}_{timestamp}.png"
+            pi_path = f"/home/Marc/Developpement/Web/mon_api/static/screenshots/{pi_filename}"
 
-            # Utiliser IP pour la connexion SSH/SFTP
-            import asyncio
-            async def fetch():
-                import asyncssh
-                async with asyncssh.connect(host_ip, username=computer["username"], password=computer["password"], port=computer.get("port",22)) as conn:
-                    async with conn.start_sftp_client() as sftp:
-                        await sftp.get(remote_path, local_path)
-                        logging.info("SFTP transfer completed")
-            asyncio.run(fetch())
+            # 4. Transfert via SSH depuis le PC distant vers le Pi
+            ssh_command = (
+                f'sshpass -p "150718" scp "{remote_screenshot_path}" Marc@192.168.0.35:"{pi_path}"'
+            )
+            sendcommand(computer_name, ssh_command)
 
-            # 4️⃣ Mise à jour status.json
+            # 5. Mettre à jour le status.json
             computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-            computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
+            computer['screenshot'] = url_for('static', filename=f"screenshots/{pi_filename}", _external=True)
             save_status(computers, STATUS_FILE)
-            logging.info(f"Screenshot saved and status.json updated: {computer['screenshot']}")
 
             return jsonify({
                 "isSuccessful": True,
@@ -204,8 +173,7 @@ def actions():
             })
 
         else:
-            # autres actions Windows...
-            logging.info(f"Executing other action {action} on {computer_name}")
+            # Les autres actions Windows
             action_commands = {
                 "cpu_usage": "wmic cpu get loadpercentage",
                 "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
@@ -214,9 +182,13 @@ def actions():
                 "power": "shutdown /s /t 0",
                 "message": f'msg * "{msg}"' if msg else None
             }
+
             command = action_commands.get(action)
             if not command:
                 return jsonify({"isSuccessful": False, "content": "Unknown action"}), 400
+            if command is None:
+                return jsonify({"isSuccessful": False, "content": "Missing message content"}), 400
+
             result = sendcommand(computer_name, command)
             return jsonify({"isSuccessful": True, "result_type": "text", "content": str(result)})
 
