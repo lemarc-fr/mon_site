@@ -28,7 +28,9 @@ jobs:
           echo "[1/2] Pulling latest code..."
           git fetch --all
           git reset --hard origin/main
-
+          source .venv/bin/activate
+          pip install -r requirements.txt
+          
           echo "[2/2] Restarting systemd service..."
           sudo systemctl restart api_app
           sudo systemctl restart api_web
