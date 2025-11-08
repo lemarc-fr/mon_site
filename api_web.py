@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import time
 import uuid
 from datetime import datetime
 
@@ -111,6 +112,11 @@ def get_computers():
     ]
     return jsonify(sanitized_computers)
 
+async def sftp_get_file(host, username, password, remote_path, local_path):
+    """Transfert de fichier via SFTP avec asyncssh"""
+    async with asyncssh.connect(host, username=username, password=password) as conn:
+        async with conn.start_sftp_client() as sftp:
+            await sftp.get(remote_path, local_path)
 
 @app.route('/api/actions', methods=['POST'])
 @jwt_required()
@@ -132,37 +138,35 @@ def actions():
 
     try:
         if action == "screenshot":
-            remote_path = r"C:\Users\Public\screenshot.png"
+            remote_file = r"C:\Users\Public\screenshot.png"
             local_dir = "static/screenshots"
             os.makedirs(local_dir, exist_ok=True)
             timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-            filename_safe = computer_name.replace(" ", "_")
-            local_filename = f"{filename_safe}_{timestamp}.png"
-            local_path = os.path.join(local_dir, local_filename)
+            safe_name = computer_name.replace(" ", "_")
+            local_file = os.path.join(local_dir, f"{safe_name}_{timestamp}.png")
 
-            async def run_screenshot():
-                # 1. Lancer la tâche planifiée
-                await sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
+            # 1. Lancer la tâche planifiée
+            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
 
-                # 2. Attendre que le fichier soit créé
-                for _ in range(10):  # 10 tentatives, 1s d'intervalle
-                    exists = await sendcommand(computer_name, f'if exist "{remote_path}" (echo 1) else (echo 0)')
-                    if exists.strip() == "1":
-                        break
-                    await asyncio.sleep(1)
-                else:
-                    raise Exception("Screenshot not created in time")
+            # 2. Attendre que le fichier soit créé (max 10 secondes)
+            for _ in range(10):
+                result = sendcommand(computer_name, f'if exist "{remote_file}" (echo OK) else (echo NO)')
+                if "OK" in result:
+                    break
+                time.sleep(1)
+            else:
+                return jsonify({"isSuccessful": False, "content": "Screenshot not created"}), 500
 
-                # 3. Récupérer le fichier via SFTP
-                async with asyncssh.connect(computer_name, username='Administrateur') as conn:
-                    async with conn.start_sftp_client() as sftp:
-                        await sftp.get(remote_path, local_path)
-
-            asyncio.run(run_screenshot())
+            # 3. Transférer via SFTP (asyncio)
+            username = "Administrateur"
+            password = "ton_mot_de_passe"  # ou récupérer dynamiquement si stocké
+            asyncio.get_event_loop().run_until_complete(
+                sftp_get_file(computer_name, username, password, remote_file, local_file)
+            )
 
             # 4. Mettre à jour status.json
             computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-            computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
+            computer['screenshot'] = url_for('static', filename=f"screenshots/{os.path.basename(local_file)}", _external=True)
             save_status(computers, STATUS_FILE)
 
             return jsonify({
@@ -172,7 +176,7 @@ def actions():
             })
 
         else:
-            # Map des autres actions Windows
+            # Actions Windows classiques
             action_commands = {
                 "cpu_usage": "wmic cpu get loadpercentage",
                 "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
