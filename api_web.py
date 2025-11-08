@@ -112,11 +112,15 @@ def get_computers():
     ]
     return jsonify(sanitized_computers)
 
-async def sftp_get_file(host, username, password, remote_path, local_path):
-    """Transfert de fichier via SFTP avec asyncssh"""
-    async with asyncssh.connect(host, username=username, password=password) as conn:
+
+async def fetch_screenshot_sftp(host, username, remote_path, local_path):
+    import asyncssh
+    logging.info(f"Starting SFTP transfer from {host}:{remote_path} to {local_path}")
+    async with asyncssh.connect(host, username=username) as conn:
         async with conn.start_sftp_client() as sftp:
             await sftp.get(remote_path, local_path)
+    logging.info("SFTP transfer completed")
+
 
 @app.route('/api/actions', methods=['POST'])
 @jwt_required()
@@ -132,42 +136,42 @@ def actions():
     computers = load_status(STATUS_FILE)
     computer = next((c for c in computers if c["name"] == computer_name), None)
     if not computer:
+        logging.warning(f"Computer {computer_name} not found")
         return jsonify({"isSuccessful": False, "content": "Computer not found"}), 404
     if not computer.get("is_online", False):
+        logging.warning(f"Computer {computer_name} is offline")
         return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
 
     try:
         if action == "screenshot":
-            remote_file = r"C:\Users\Public\screenshot.png"
+            logging.info(f"Starting screenshot process for {computer_name}")
+
+            # 1️⃣ Lancer la tâche planifiée
+            logging.info("Running scheduled task CaptureEcran")
+            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
+
+            # 2️⃣ Attendre un peu pour que le fichier soit créé
+            import time
+            logging.info("Waiting 3 seconds for screenshot to be generated")
+            time.sleep(3)
+
+            # 3️⃣ Transférer le fichier via SFTP
+            remote_path = r"C:\Users\Public\screenshot.png"
             local_dir = "static/screenshots"
             os.makedirs(local_dir, exist_ok=True)
             timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
             safe_name = computer_name.replace(" ", "_")
-            local_file = os.path.join(local_dir, f"{safe_name}_{timestamp}.png")
+            local_filename = f"{safe_name}_{timestamp}.png"
+            local_path = os.path.join(local_dir, local_filename)
 
-            # 1. Lancer la tâche planifiée
-            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
+            logging.info(f"Fetching screenshot from {computer_name} to {local_path}")
+            asyncio.run(fetch_screenshot_sftp(computer_name, "Administrateur", remote_path, local_path))
 
-            # 2. Attendre que le fichier soit créé (max 10 secondes)
-            for _ in range(10):
-                result = sendcommand(computer_name, f'if exist "{remote_file}" (echo OK) else (echo NO)')
-                if "OK" in result:
-                    break
-                time.sleep(1)
-            else:
-                return jsonify({"isSuccessful": False, "content": "Screenshot not created"}), 500
-
-            # 3. Transférer via SFTP (asyncio)
-            username = "Administrateur"
-            password = "ton_mot_de_passe"  # ou récupérer dynamiquement si stocké
-            asyncio.get_event_loop().run_until_complete(
-                sftp_get_file(computer_name, username, password, remote_file, local_file)
-            )
-
-            # 4. Mettre à jour status.json
+            # 4️⃣ Mettre à jour le status.json
             computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-            computer['screenshot'] = url_for('static', filename=f"screenshots/{os.path.basename(local_file)}", _external=True)
+            computer['screenshot'] = url_for('static', filename=f"screenshots/{local_filename}", _external=True)
             save_status(computers, STATUS_FILE)
+            logging.info(f"Screenshot saved and status.json updated: {computer['screenshot']}")
 
             return jsonify({
                 "isSuccessful": True,
@@ -176,7 +180,7 @@ def actions():
             })
 
         else:
-            # Actions Windows classiques
+            # Actions classiques Windows
             action_commands = {
                 "cpu_usage": "wmic cpu get loadpercentage",
                 "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
@@ -188,11 +192,15 @@ def actions():
 
             command = action_commands.get(action)
             if not command:
+                logging.warning(f"Unknown action requested: {action}")
                 return jsonify({"isSuccessful": False, "content": "Unknown action"}), 400
             if command is None:
+                logging.warning(f"Missing message content for action {action}")
                 return jsonify({"isSuccessful": False, "content": "Missing message content"}), 400
 
+            logging.info(f"Executing command on {computer_name}: {command}")
             result = sendcommand(computer_name, command)
+            logging.info(f"Command result: {result}")
             return jsonify({"isSuccessful": True, "result_type": "text", "content": str(result)})
 
     except Exception as e:
