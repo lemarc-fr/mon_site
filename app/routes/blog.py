@@ -1,29 +1,34 @@
-import sqlite3, os
-from flask import render_template, request, url_for, flash, redirect, Blueprint, current_app
+from flask import render_template, request, url_for, flash, redirect, Blueprint
 from werkzeug.exceptions import abort
+from app.models import db
+from app.models.blog import Post
 
-blog_bp = Blueprint('blog', __name__)
-Blog_database = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'instance/database_blog.db')
+blog_bp = Blueprint(
+    'blog', __name__,
+    template_folder="../templates/blog",
+    static_folder="../static/blog"
+)
 
-def get_db_connection():
-    conn = sqlite3.connect(Blog_database)
-    conn.row_factory = sqlite3.Row
-    return conn
+# Initialisation de données si la table est vide
+def init_blog_data():
+    if Post.query.count() == 0:
+        posts = [
+            Post(title="First Post", content="Content for the first post"),
+            Post(title="Second Post", content="Content for the second post"),
+        ]
+        db.session.add_all(posts)
+        db.session.commit()
 
-
+# Récupère un post ou renvoie 404
 def get_post(post_id):
-    conn = get_db_connection()
-    post = conn.execute('SELECT * FROM posts WHERE id = ?',(post_id,)).fetchone()
-    conn.close()
+    post = Post.query.get(post_id)
     if post is None:
         abort(404)
     return post
 
 @blog_bp.route('/')
 def index():
-    conn = get_db_connection()
-    posts = conn.execute('SELECT * FROM posts').fetchall()
-    conn.close()
+    posts = Post.query.order_by(Post.created.desc()).all()
     return render_template('index_blog.html', posts=posts)
 
 
@@ -36,50 +41,45 @@ def post(post_id):
 @blog_bp.route('/create', methods=('GET', 'POST'))
 def create():
     if request.method == 'POST':
-        title = request.form['title']
-        content = request.form['content']
+        title = request.form.get('title')
+        content = request.form.get('content')
 
         if not title:
             flash('Title is required!')
         else:
-            conn = get_db_connection()
-            conn.execute('INSERT INTO posts (title, content) VALUES (?, ?)',
-                         (title, content))
-            conn.commit()
-            conn.close()
+            new_post = Post(title=title, content=content)
+            db.session.add(new_post)
+            db.session.commit()
+            flash(f'Post "{title}" created successfully!')
             return redirect(url_for('blog.index'))
 
     return render_template('create_blog.html')
 
 
-@blog_bp.route('/<int:id>/edit', methods=('GET', 'POST'))
-def edit(id):
-    post = get_post(id)
+@blog_bp.route('/<int:post_id>/edit', methods=('GET', 'POST'))
+def edit(post_id):
+    post = get_post(post_id)
 
     if request.method == 'POST':
-        title = request.form['title']
-        content = request.form['content']
+        title = request.form.get('title')
+        content = request.form.get('content')
 
         if not title:
             flash('Title is required!')
         else:
-            conn = get_db_connection()
-            conn.execute('UPDATE posts SET title = ?, content = ?'
-                         ' WHERE id = ?',
-                         (title, content, id))
-            conn.commit()
-            conn.close()
+            post.title = title
+            post.content = content
+            db.session.commit()
+            flash(f'Post "{title}" updated successfully!')
             return redirect(url_for('blog.index'))
 
     return render_template('edit_blog.html', post=post)
 
 
-@blog_bp.route('/<int:id>/delete', methods=('POST',))
-def delete(id):
-    post = get_post(id)
-    conn = get_db_connection()
-    conn.execute('DELETE FROM posts WHERE id = ?', (id,))
-    conn.commit()
-    conn.close()
-    flash('"{}" was successfully deleted!'.format(post['title']))
+@blog_bp.route('/<int:post_id>/delete', methods=('POST',))
+def delete(post_id):
+    post = get_post(post_id)
+    db.session.delete(post)
+    db.session.commit()
+    flash(f'Post "{post.title}" was successfully deleted!')
     return redirect(url_for('blog.index'))

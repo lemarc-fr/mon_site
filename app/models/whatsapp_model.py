@@ -1,4 +1,5 @@
-import datetime
+from datetime import datetime
+from app.models import db
 
 class WhatsappUpload(db.Model):
     __tablename__ = "whatsapp_uploads"
@@ -9,4 +10,4 @@ class WhatsappUpload(db.Model):
     password = db.Column(db.String, nullable=False)
     chat_name = db.Column(db.String, nullable=False)
     chat_os = db.Column(db.String, nullable=False)
-    cur_date = db.Column(db.DateTime, default=datetime.datetime.utcnow, nullable=False)
+    cur_date = db.Column(db.DateTime, default=datetime.utcnow)

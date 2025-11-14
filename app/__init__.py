@@ -7,7 +7,7 @@ import atexit
 import markdown
 import threading
 from markupsafe import Markup
-from app.utils.models import db
+from app.models import db
 
 def setup_logger(name, log_file, level=logging.INFO, max_bytes=1_000_000, backup_count=3):
     """Crée et retourne un logger."""

@@ -4,7 +4,7 @@ import zipfile
 from datetime import datetime
 from app.utils.stats_final import analyser_chat_whatsapp
 
-from app.utils.models import db, WhatsappUpload
+from app.models.whatsapp_model import db, WhatsappUpload
 
 whatsapp_bp = Blueprint("whatsapp", __name__)
 

@@ -4,8 +4,11 @@ import re
 from collections import Counter
 from datetime import datetime
 
-admin_bp = Blueprint('admin', __name__, )
-
+admin_bp = Blueprint(
+    'admin', __name__,
+    template_folder="../templates/admin",
+    static_folder="../static/admin"
+)
 log_line_re = re.compile(
     r'(?P<datetime>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ - (?P<level>[A-Z]+) - \[(?P<ip>[\d.]+)\] (?P<action>.+?): (?P<path>.+)'
 )
