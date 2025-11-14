@@ -48,7 +48,7 @@ def create_app():
     app.whatsapp_logger = setup_logger('whatsapp', os.path.join(app.config['LOG_DIR'], 'whatsapp.log'))
     app.nasa_logger = setup_logger('nasa', os.path.join(app.config['LOG_DIR'], 'nasa.log'))
 
-    from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp, nasa_bp, periodic_fetch
+    from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp, nasa_bp, periodic_fetch, base_bp
     app.register_blueprint(main_bp)
     app.register_blueprint(drive_bp, url_prefix="/drive")
     app.register_blueprint(external_bp)
@@ -57,7 +57,7 @@ def create_app():
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
     app.register_blueprint(nasa_bp, url_prefix="/nasa")
     #app.register_blueprint(resultats_sondage_bp)
-
+    app.register_blueprint(base_bp)
     thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
     thread.start()
 

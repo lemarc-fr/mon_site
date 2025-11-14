@@ -6,3 +6,4 @@ from .blog import blog_bp
 from .resultats_sondage import resultats_sondage_bp
 from .whatsapp import whatsapp_bp
 from .nasa_image_viewer import nasa_bp, periodic_fetch
+from .base import base_bp

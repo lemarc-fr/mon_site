@@ -1,6 +1,5 @@
 __pycache__/
 .idea/
 .venv/
-Utils_all_project/
 logs/
 app/static/images/*
