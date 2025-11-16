@@ -6,9 +6,12 @@ from app.utils.stats_final import analyser_chat_whatsapp
 
 from app.models.whatsapp_model import db, WhatsappUpload
 
-whatsapp_bp = Blueprint("whatsapp", __name__)
+whatsapp_bp = Blueprint("whatsapp", __name__,
+                        template_folder="../templates/whatsapp",
+                        static_folder="../static/whatsapp"
+                        )
 
-EXPORT_DIR = "whatsapp_export"
+EXPORT_DIR = "app/static/whatsapp/whatsapp_export"
 
 @whatsapp_bp.route("/", methods=["GET"])
 def whatsapp_form():
@@ -17,7 +20,7 @@ def whatsapp_form():
 
 @whatsapp_bp.route('/image/<int:upload_id>/<path:filename>')
 def whatsapp_image(upload_id, filename):
-    base_path = os.path.join(os.getcwd(), EXPORT_DIR, str(upload_id), 'sortie')
+    base_path = os.path.join(EXPORT_DIR, str(upload_id), 'sortie')
     return send_from_directory(base_path, filename)
 
 @whatsapp_bp.route("/upload", methods=["POST"])

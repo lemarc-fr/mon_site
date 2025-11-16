@@ -1,0 +1,114 @@
+﻿C:\Users\marcb\Developpement\mon_site\
+├── app
+│   ├── __init__.py
+│   ├── config.py
+│   ├── instance
+│   │   └── app.db
+│   ├── models
+│   │   ├── __init__.py
+│   │   ├── blog.py
+│   │   └── whatsapp_model.py
+│   ├── routes
+│   │   ├── __init__.py
+│   │   ├── admin.py
+│   │   ├── base.py
+│   │   ├── blog.py
+│   │   ├── drive.py
+│   │   ├── external.py
+│   │   ├── main.py
+│   │   ├── nasa_image_viewer.py
+│   │   ├── resultats_sondage.py
+│   │   └── whatsapp.py
+│   ├── static
+│   │   ├── admin
+│   │   ├── blog
+│   │   ├── drive
+│   │   │   └── drive
+│   │   │       ├── Actualité histoire
+│   │   │       │   ├── Actu de la semaine du 4.docx
+│   │   │       │   └── Présentation1.pptx
+│   │   │       ├── AE M3 MARC HECTOR
+│   │   │       │   ├── V1.rw3
+│   │   │       │   ├── v2.jpg
+│   │   │       │   └── v2.rw3
+│   │   │       ├── TP MArc
+│   │   │       │   ├── graphe G1 et V.jpg
+│   │   │       │   └── tp ae 1.rw3
+│   │   │       └── TP P01 cinematique Marc
+│   │   │           ├── capture.avi
+│   │   │           ├── etude mvt accelere
+│   │   │           │   ├── acceleratoion.png
+│   │   │           │   ├── marc.rw3
+│   │   │           │   ├── position.png
+│   │   │           │   └── vitesse.png
+│   │   │           ├── etude mvt horizontal
+│   │   │           │   ├── capture.avi
+│   │   │           │   ├── graphe acceleration.jpg
+│   │   │           │   ├── graphe position.jpg
+│   │   │           │   ├── graphe vitesse.jpg
+│   │   │           │   └── Marc v1.rw3
+│   │   │           ├── etude mvt incline ralenti
+│   │   │           │   ├── acceleration.png
+│   │   │           │   ├── capture.avi
+│   │   │           │   ├── marc.rw3
+│   │   │           │   ├── position.png
+│   │   │           │   └── vitesse.png
+│   │   │           └── TP P1
+│   │   │               ├── pythonP1
+│   │   │               │   ├── roue.csv
+│   │   │               │   └── Vecteurs.py
+│   │   │               ├── roue-velo.avi
+│   │   │               ├── roue-velo.mp4
+│   │   │               └── Vecteurs.py
+│   │   ├── external
+│   │   ├── favicon.ico
+│   │   ├── main
+│   │   │   └── about.md
+│   │   ├── nasa_image_viewer
+│   │   │   └── images
+│   │   │       ├── a13module_damage.jpg
+│   │   ├── opengraph.jpg
+│   │   ├── resultats_sondage
+│   │   │   ├── question_01.png
+│   │   │   ├── question_02.png
+│   │   │   ├── question_03.png
+│   │   │   ├── question_04.png
+│   │   ├── style.css
+│   │   └── whatsapp
+│   ├── templates
+│   │   ├── admin
+│   │   │   └── admin_log.html
+│   │   ├── base
+│   │   │   ├── 401.html
+│   │   │   └── 404.html
+│   │   ├── base.html
+│   │   ├── blog
+│   │   │   ├── base_blog.html
+│   │   │   ├── create_blog.html
+│   │   │   ├── edit_blog.html
+│   │   │   ├── index_blog.html
+│   │   │   └── post_blog.html
+│   │   ├── drive
+│   │   │   └── drive.html
+│   │   ├── main
+│   │   │   ├── about.html
+│   │   │   └── index.html
+│   │   ├── nasa_image_viewer
+│   │   │   ├── base_nasa.html
+│   │   │   └── index_nasa.html
+│   │   ├── resultats_sondage
+│   │   │   └── resultats_sondage.html
+│   │   └── whatsapp
+│   │       ├── whatsapp.html
+│   │       ├── whatsapp_password.html
+│   │       └── whatsapp_stats.html
+│   └── utils
+│       ├── __init__.py
+│       └── stats_final.py
+├── logs
+│   ├── app.log
+│   ├── drive.log
+│   ├── nasa.log
+│   └── whatsapp.log
+└── wgsi.py
+

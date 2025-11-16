@@ -1,60 +1,85 @@
 {% extends "base.html" %}
 {% block title %}Drive{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
+
 <div class="container mt-4">
     <h1>Explorateur de fichiers</h1>
+
+    {# --- BREADCRUMB --- #}
+    {% set rel = request.args.get('path', '') %}
+    {% set parts = rel.split('/') if rel else [] %}
+
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
+
+            <li class="breadcrumb-item">
+                <a href="?path=">📁 Drive</a>
+            </li>
+
             {% set full_path = [] %}
-            {% set parts = request.args.get('path', 'drive').split('/') %}
             {% for part in parts %}
                 {% set _ = full_path.append(part) %}
-                {% set joined_path = '/'.join(full_path) %}
+                {% set joined = full_path | join('/') %}
+
                 {% if loop.last %}
-                    <li class="breadcrumb-item active" aria-current="page">{{ part }}</li>
+                    <li class="breadcrumb-item active">{{ part }}</li>
                 {% else %}
-                    <li class="breadcrumb-item"><a href="?path={{ joined_path }}">{{ part }}</a></li>
+                    <li class="breadcrumb-item"><a href="?path={{ joined }}">{{ part }}</a></li>
                 {% endif %}
             {% endfor %}
         </ol>
-    </nav>    
+    </nav>
+
+
     <div class="row">
         <div class="col-md-6">
-            <form method="post" action="/app/static/drive/drive/drive_download_bulk">
-                <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
+
+            {# --- FORMULAIRE DOWNLOAD MULTIPLE --- #}
+            <form method="post" action="/drive/drive_download_bulk">
+                <input type="hidden" name="base_path" value="{{ rel }}">
+
                 <ul class="list-group">
-            
-                    {% set current_path = request.args.get('path', 'drive') %}
-                    {% if current_path != 'drive' %}
-                        {% set parent_path = '/'.join(current_path.split('/')[:-1]) %}
-                        {% if not parent_path %}
-                            {% set parent_path = 'drive' %}
-                        {% endif %}
+
+                    {# --- DOSSIER PARENT --- #}
+                    {% if rel %}
+                        {% set parts = rel.split('/') %}
+                        {% set parent_path = '/'.join(parts[:-1]) %}
                         <li class="list-group-item">
                             <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
                         </li>
                     {% endif %}
+
+                    {# --- LISTE DES ÉLÉMENTS --- #}
                     {% for item in items %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center gap-2">
-                            <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
-                            {% if item.is_dir %}
-                                <i class="fa fa-folder fa-fw text-warning"></i>
-                                <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
-                            {% else %}
-                                <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
-                                <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
-                            {% endif %}
-                        </div>
-                        <a class="btn btn-primary btn-sm" href="/app/static/drive/drive/drive_download?path={{ item.path }}">Télécharger</a>
-                    </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
+
+                                {% if item.is_dir %}
+                                    <i class="fa fa-folder fa-fw text-warning"></i>
+                                    <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
+
+                                {% else %}
+                                    <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
+                                    <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
+                                {% endif %}
+                            </div>
+
+                            <a class="btn btn-primary btn-sm" href="/drive/drive_download?path={{ item.path }}">Télécharger</a>
+                        </li>
                     {% endfor %}
                 </ul>
-                <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">📦 Télécharger la sélection</button>
+
+                <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">
+                    📦 Télécharger la sélection
+                </button>
             </form>
         </div>
 
+
+        {# --- APERÇU --- #}
         <div class="col-md-6">
             <div id="preview-container" class="border p-2">
                 <div class="text-muted" id="preview-empty">
@@ -62,28 +87,27 @@
                 </div>
             </div>
         </div>
-    </div>    
+    </div>
 </div>
+
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const checkboxes = document.querySelectorAll('input[name="selected_paths"]');
-        const downloadButton = document.getElementById("download-selected");
-    
-        function toggleButton() {
-            const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
-            if (anyChecked) {
-                downloadButton.classList.remove("d-none");
-            } else {
-                downloadButton.classList.add("d-none");
-            }
-        }
-    
-        checkboxes.forEach(cb => cb.addEventListener("change", toggleButton));
-    });
+document.addEventListener("DOMContentLoaded", function () {
+    const checkboxes = document.querySelectorAll('input[name="selected_paths"]');
+    const downloadButton = document.getElementById("download-selected");
+
+    function toggleButton() {
+        const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+        downloadButton.classList.toggle("d-none", !anyChecked);
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener("change", toggleButton));
+});
 </script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+
 <script>
-    function preview(filePath) {
+function preview(filePath) {
     const container = document.getElementById('preview-container');
     const placeholder = document.getElementById('preview-empty');
     if (placeholder) placeholder.remove();
@@ -114,9 +138,11 @@
 
     if (supportedImages.includes(ext)) {
         container.innerHTML = `<img src="${url}" alt="Image" style="max-width:100%;">`;
-    } else if (supportedPDF.includes(ext)) {
+    }
+    else if (supportedPDF.includes(ext)) {
         container.innerHTML = `<iframe src="${url}" width="100%" height="500px"></iframe>`;
-    } else if (supportedText.includes(ext)) {
+    }
+    else if (supportedText.includes(ext)) {
         const lang = languageMap[ext] || 'plaintext';
         fetch(url)
             .then(resp => resp.text())
@@ -124,10 +150,11 @@
                 container.innerHTML = `<pre><code class="language-${lang}">${data}</code></pre>`;
                 hljs.highlightAll();
             });
-    } else {
-        container.innerHTML = "<p>Aperçu non disponible pour ce type de fichier.</p>";
-        }
     }
+    else {
+        container.innerHTML = "<p>Aperçu non disponible pour ce type de fichier.</p>";
+    }
+}
 </script>
 
 {% endblock %}

@@ -4,8 +4,8 @@ import requests
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, jsonify, current_app
 
-nasa_bp = Blueprint("nasa", __name__, template_folder="../templates")
-IMG_DIR = "app/static/images"
+nasa_bp = Blueprint("nasa", __name__, template_folder="../templates/nasa_image_viewer", static_folder="../static/nasa_image_viewer")
+IMG_DIR = "app/static/nasa_image_viewer/images"
 os.makedirs(IMG_DIR, exist_ok=True)
 FETCH_INTERVAL = 60 * 30  # 30 minutes
 

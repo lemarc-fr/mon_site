@@ -15,7 +15,7 @@ log_line_re = re.compile(
 
 @admin_bp.route('/log')
 def view_log():
-    log_path = current_app.config['DRIVE_LOG_FILE']
+    log_path = str(current_app.config['DRIVE_LOG_FILE']) + 'drive.log'
     table_data = []
     downloads = []
     ip_counter = Counter()

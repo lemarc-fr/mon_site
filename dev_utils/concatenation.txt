@@ -1,0 +1,2570 @@
+
+===== Fichier: wgsi.py =====
+
+from app import create_app
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+
+===== Fichier: app\config.py =====
+
+import os
+
+basedir = os.path.abspath(os.path.dirname(__file__))
+os.makedirs(os.path.join(os.path.dirname(__file__), "instance"), exist_ok=True)
+
+class Config:
+    DEBUG = False
+    SECRET_KEY = 'secret-key'
+    NASA_API_KEY = "hLOnJacEmtT5XDcFpPsffWa8hoAir2BJqjHrUToC"
+    LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(basedir, 'instance', 'app.db')
+
+===== Fichier: app\__init__.py =====
+
+from flask import Flask
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+import datetime
+import atexit
+import markdown
+import threading
+from markupsafe import Markup
+from app.models import db
+import shutil
+
+def setup_logger(name, log_file, level=logging.INFO, max_bytes=1_000_000, backup_count=3):
+    """Cr√©e et retourne un logger."""
+    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+
+    handler = RotatingFileHandler(log_file, maxBytes=max_bytes, backupCount=backup_count)
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
+    logger.addHandler(handler)
+    logger.propagate = False  # Pour √©viter que les messages remontent au logger racine
+    return logger
+
+def create_app():
+    app = Flask(__name__)
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_host=1)
+    
+    app.config.from_object("app.config.Config")
+    db.init_app(app)
+
+    with app.app_context():
+        db.create_all()
+
+    @app.template_filter('markdown')
+    def markdown_filter(text):
+        return Markup(markdown.markdown(text, extensions=['fenced_code', 'codehilite']))
+
+    # Nettoie les handlers h√©rit√©s
+    for handler in logging.root.handlers[:]:
+        logging.root.removeHandler(handler)
+
+    shutil.rmtree(app.config['LOG_DIR'])
+    app.app_logger = setup_logger('app', os.path.join(app.config['LOG_DIR'], 'app.log'))
+    app.drive_logger = setup_logger('drive', os.path.join(app.config['LOG_DIR'], 'drive.log'))
+    app.whatsapp_logger = setup_logger('whatsapp', os.path.join(app.config['LOG_DIR'], 'whatsapp.log'))
+    app.nasa_logger = setup_logger('nasa', os.path.join(app.config['LOG_DIR'], 'nasa.log'))
+
+    from app.routes import main_bp, drive_bp, external_bp, admin_bp, blog_bp, resultats_sondage_bp, whatsapp_bp, nasa_bp, periodic_fetch, base_bp
+    app.register_blueprint(main_bp)
+    app.register_blueprint(drive_bp, url_prefix="/drive")
+    app.register_blueprint(external_bp)
+    app.register_blueprint(admin_bp, url_prefix="/admin")
+    app.register_blueprint(blog_bp, url_prefix="/blog")
+    app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
+    app.register_blueprint(nasa_bp, url_prefix="/nasa")
+    #app.register_blueprint(resultats_sondage_bp)
+    app.register_blueprint(base_bp)
+    thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
+    thread.start()
+
+    app.app_logger.info(f"\n--- D√©marrage de l'application √† {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")
+    
+    def log_shutdown():
+        app.app_logger.info(f"--- Arr√™t de l'application √† {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---")
+    
+    atexit.register(log_shutdown)
+    return app
+
+===== Fichier: app\models\blog.py =====
+
+from datetime import datetime
+from app.models import db
+
+class Post(db.Model):
+    __tablename__ = "posts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    title = db.Column(db.String, nullable=False)
+    content = db.Column(db.Text, nullable=False)
+
+===== Fichier: app\models\whatsapp_model.py =====
+
+from datetime import datetime
+from app.models import db
+
+class WhatsappUpload(db.Model):
+    __tablename__ = "whatsapp_uploads"
+
+    id = db.Column(db.Integer, primary_key=True)
+    author = db.Column(db.String, nullable=False)
+    start_date = db.Column(db.DateTime, nullable=False)
+    password = db.Column(db.String, nullable=False)
+    chat_name = db.Column(db.String, nullable=False)
+    chat_os = db.Column(db.String, nullable=False)
+    cur_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+===== Fichier: app\models\__init__.py =====
+
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+from .whatsapp_model import WhatsappUpload
+from .blog import Post
+
+===== Fichier: app\routes\admin.py =====
+
+from flask import Blueprint, current_app, render_template, request
+import os
+import re
+from collections import Counter
+from datetime import datetime
+
+admin_bp = Blueprint(
+    'admin', __name__,
+    template_folder="../templates/admin",
+    static_folder="../static/admin"
+)
+log_line_re = re.compile(
+    r'(?P<datetime>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ - (?P<level>[A-Z]+) - \[(?P<ip>[\d.]+)\] (?P<action>.+?): (?P<path>.+)'
+)
+
+@admin_bp.route('/log')
+def view_log():
+    log_path = str(current_app.config['DRIVE_LOG_FILE']) + 'drive.log'
+    table_data = []
+    downloads = []
+    ip_counter = Counter()
+    file_counter = Counter()
+
+    if os.path.exists(log_path):
+        with open(log_path, 'r', encoding='utf-8') as f:
+            lines = f.readlines()
+
+        for line in lines:
+            match = log_line_re.search(line)
+            if match:
+                dt = match.group('datetime')
+                ip = match.group('ip')
+                action = match.group('action').strip()
+                path = match.group('path').strip()
+                
+
+                if "T√©l√©chargement" in action:
+                    table_data.append(dict(datetime=dt, ip=ip, action=action, path=path))
+                    downloads.append(path)
+                    ip_counter[ip] += 1
+                    file_counter[path] += 1
+
+    top_files = file_counter.most_common(5)
+    top_ips = ip_counter.most_common(5)
+
+    return render_template(
+        "admin_log.html",
+        table_data=table_data[::-1],  # afficher les plus r√©cents en haut
+        top_files=top_files,
+        top_ips=top_ips,
+    )
+
+@admin_bp.route('/ip')
+def show_ip():
+    return f"Ton IP vue par Flask : {request.remote_addr}"
+
+===== Fichier: app\routes\base.py =====
+
+from flask import Blueprint, render_template
+import os
+
+base_bp = Blueprint('base', __name__,
+template_folder = "../templates/base",
+static_folder = "../static/base"
+)
+
+@base_bp.app_context_processor
+def dynamic_endpoints():
+    from flask import current_app
+    exclude = {
+        "/static/<path:filename>",
+        "/favicon.ico",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/ads.txt",
+    }
+    routes = []
+    for rule in current_app.url_map.iter_rules():
+        url = rule.rule
+        if (
+            url in exclude
+            or "<" in url                # pas de param√®tres dynamiques
+            or rule.endpoint.startswith("static")
+        ):
+            continue
+        parts = [p for p in url.strip("/").split("/") if p]
+        if len(parts) > 1:
+            continue
+        name = url.strip("/") or "Accueil"
+        name = name.replace("_", " ").capitalize()
+        routes.append({"url": url, "name": name})
+    return dict(routes=routes)
+
+
+@base_bp.app_template_filter('file_icon_class')
+def file_icon_class(filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return {
+        '.txt': 'fa-file-alt',
+        '.pdf': 'fa-file-pdf',
+        '.doc': 'fa-file-word',
+        '.docx': 'fa-file-word',
+        '.xls': 'fa-file-excel',
+        '.xlsx': 'fa-file-excel',
+        '.png': 'fa-file-image',
+        '.jpg': 'fa-file-image',
+        '.jpeg': 'fa-file-image',
+        '.gif': 'fa-file-image',
+        '.mp4': 'fa-file-video',
+        '.avi': 'fa-file-video',
+        '.mkv': 'fa-file-video',
+        '.mp3': 'fa-file-audio',
+        '.zip': 'fa-file-archive',
+        '.rar': 'fa-file-archive',
+        '.csv': 'fa-file-csv',
+        '.py': 'fa-file-code',
+        '.js': 'fa-file-code',
+        '.cpp': 'fa-file-code',
+        '.html': 'fa-file-code',
+        '.sqlite': 'fa-database',
+        '.db': 'fa-database',
+    }.get(ext, 'fa-file')
+
+@base_bp.app_errorhandler(401)
+def page_forbidden(e):
+    return render_template('401.html'), 401
+
+@base_bp.app_errorhandler(404)
+def page_not_found(e):
+    return render_template('404.html'), 404
+
+===== Fichier: app\routes\blog.py =====
+
+from flask import render_template, request, url_for, flash, redirect, Blueprint
+from werkzeug.exceptions import abort
+from app.models import db
+from app.models.blog import Post
+
+blog_bp = Blueprint(
+    'blog', __name__,
+    template_folder="../templates/blog",
+    static_folder="../static/blog"
+)
+
+# Initialisation de donn√©es si la table est vide
+def init_blog_data():
+    if Post.query.count() == 0:
+        posts = [
+            Post(title="First Post", content="Content for the first post"),
+            Post(title="Second Post", content="Content for the second post"),
+        ]
+        db.session.add_all(posts)
+        db.session.commit()
+
+init_blog_data
+
+# R√©cup√®re un post ou renvoie 404
+def get_post(post_id):
+    post = Post.query.get(post_id)
+    if post is None:
+        abort(404)
+    return post
+
+@blog_bp.route('/')
+def index():
+    posts = Post.query.order_by(Post.created.desc()).all()
+    return render_template('index_blog.html', posts=posts)
+
+
+@blog_bp.route('/<int:post_id>')
+def post(post_id):
+    post = get_post(post_id)
+    return render_template('post_blog.html', post=post)
+
+
+@blog_bp.route('/create', methods=('GET', 'POST'))
+def create():
+    if request.method == 'POST':
+        title = request.form.get('title')
+        content = request.form.get('content')
+
+        if not title:
+            flash('Title is required!')
+        else:
+            new_post = Post(title=title, content=content)
+            db.session.add(new_post)
+            db.session.commit()
+            flash(f'Post "{title}" created successfully!')
+            return redirect(url_for('blog.index'))
+
+    return render_template('create_blog.html')
+
+
+@blog_bp.route('/<int:post_id>/edit', methods=('GET', 'POST'))
+def edit(post_id):
+    post = get_post(post_id)
+
+    if request.method == 'POST':
+        title = request.form.get('title')
+        content = request.form.get('content')
+
+        if not title:
+            flash('Title is required!')
+        else:
+            post.title = title
+            post.content = content
+            db.session.commit()
+            flash(f'Post "{title}" updated successfully!')
+            return redirect(url_for('blog.index'))
+
+    return render_template('edit_blog.html', post=post)
+
+
+@blog_bp.route('/<int:post_id>/delete', methods=('POST',))
+def delete(post_id):
+    post = get_post(post_id)
+    db.session.delete(post)
+    db.session.commit()
+    flash(f'Post "{post.title}" was successfully deleted!')
+    return redirect(url_for('blog.index'))
+
+===== Fichier: app\routes\drive.py =====
+
+from flask import Blueprint, request, render_template, send_file, current_app
+import os, zipfile
+from io import BytesIO
+
+drive_bp = Blueprint('drive', __name__, root_path="/home/Marc/Developppement/Web/mon_site/app/static/drive/drive"
+                     , template_folder="../templates/drive", static_folder="../static/drive")
+
+BASE_DRIVE = 'drive'
+
+@drive_bp.route('/')
+def drive():
+    current_path = request.args.get('path', BASE_DRIVE)
+
+    # Interdit les chemins absolus ou avec ".."
+    if ".." in current_path or os.path.isabs(current_path):
+        current_app.drive_logger.warning(f"Tentative d'acc√®s interdit √† {current_path} depuis {request.remote_addr}")
+        return "Chemin interdit", 403
+
+    # S√©curise contre les acc√®s hors du dossier BASE_DRIVE
+    if not os.path.commonpath([os.path.realpath(current_path), os.path.realpath(BASE_DRIVE)]) == os.path.realpath(BASE_DRIVE):
+        current_path = BASE_DRIVE
+    
+    try:
+        if not os.path.isdir(current_path):
+            raise NotADirectoryError(f"{current_path} n'est pas un r√©pertoire")
+        entries = os.listdir(current_path)
+        items = [
+            {
+                'name': entry,
+                'is_dir': os.path.isdir(os.path.join(current_path, entry)),
+                'path': os.path.join(current_path, entry).replace("\\", "/")
+            } for entry in entries
+        ]
+        items.sort(key=lambda x: (not x['is_dir'], x['name'].lower()))
+        current_app.drive_logger.info(f"[{request.remote_addr}] Acc√®s dossier: {current_path}")
+    except (FileNotFoundError, NotADirectoryError) as e:
+        items = []
+        current_app.drive_logger.error(f"[{request.remote_addr}] Erreur acc√®s {current_path} : {e}")
+
+    return render_template('drive.html', items=items)
+
+@drive_bp.route('/drive_download', methods=['GET'])
+def drive_download():
+    path = request.args.get('path')
+
+    # Interdit les chemins suspects
+    if not path or ".." in path or os.path.isabs(path):
+        current_app.drive_logger.warning(f"T√©l√©chargement interdit: {path} depuis {request.remote_addr}")
+        return "Chemin interdit", 403
+
+    # üîß On reconstruit un chemin absolu s√©curis√©
+    abs_path = os.path.realpath(os.path.join(BASE_DRIVE, os.path.relpath(path, BASE_DRIVE)))
+
+    # V√©rifie que c'est bien dans le drive
+    if not abs_path.startswith(os.path.realpath(BASE_DRIVE)):
+        current_app.drive_logger.warning(f"T√©l√©chargement bloqu√©: {abs_path} depuis {request.remote_addr}")
+        return "Chemin interdit", 403
+
+    if not os.path.exists(abs_path):
+        current_app.drive_logger.warning(f"T√©l√©chargement introuvable: {abs_path} depuis {request.remote_addr}")
+        return "Fichier ou dossier introuvable", 404
+    
+    current_app.drive_logger.info(f"[{request.remote_addr}] T√©l√©chargement : {abs_path}")
+
+    if os.path.isfile(abs_path):
+        return send_file(abs_path, as_attachment=True)
+
+    # Sinon, on zippe le dossier
+    zip_buffer = BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+        for root, dirs, files in os.walk(abs_path):
+            for file in files:
+                abs_file_path = os.path.join(root, file)
+                arcname = os.path.relpath(abs_file_path, start=abs_path)
+                zip_file.write(abs_file_path, arcname)
+    zip_buffer.seek(0)
+    return send_file(zip_buffer, as_attachment=True, download_name=f"{os.path.basename(abs_path)}.zip")
+
+@drive_bp.route('/drive_download_bulk', methods=['POST'])
+def drive_download_bulk():
+    selected_paths = request.form.getlist('selected_paths')
+    base_path = request.form.get('base_path', BASE_DRIVE)
+
+    if not selected_paths:
+        return "Aucun fichier s√©lectionn√©", 400
+
+    zip_buffer = BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+        for rel_path in selected_paths:
+            safe_path = os.path.realpath(os.path.join(BASE_DRIVE, os.path.relpath(rel_path, BASE_DRIVE)))
+
+            # V√©rification s√©curit√©
+            if not safe_path.startswith(os.path.realpath(BASE_DRIVE)):
+                continue  # Skip les chemins douteux
+
+            if os.path.isdir(safe_path):
+                for root, dirs, files in os.walk(safe_path):
+                    for file in files:
+                        abs_file_path = os.path.join(root, file)
+                        arcname = os.path.relpath(abs_file_path, start=BASE_DRIVE)
+                        zip_file.write(abs_file_path, arcname)
+            elif os.path.isfile(safe_path):
+                arcname = os.path.relpath(safe_path, start=BASE_DRIVE)
+                zip_file.write(safe_path, arcname)
+
+    zip_buffer.seek(0)
+    current_app.drive_logger.info(f"[{request.remote_addr}] T√©l√©chargement : {len(selected_paths)} fichiers s√©lectionn√©s depuis {base_path}")
+
+    return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
+
+@drive_bp.route('/drive_preview')
+def drive_preview():
+    path = request.args.get('path')
+
+    # s√©curit√© : reconstruire chemin absolu
+    abs_path = os.path.realpath(os.path.join(BASE_DRIVE, os.path.relpath(path, BASE_DRIVE)))
+
+    if not abs_path.startswith(os.path.realpath(BASE_DRIVE)) or not os.path.exists(abs_path):
+        return "Chemin interdit", 403
+
+    ext = os.path.splitext(abs_path)[1].lower()
+
+    if ext in ['.jpg', '.jpeg', '.png', '.gif', '.pdf']:
+        return send_file(abs_path)
+    elif ext in ['.txt', '.md', '.csv', '.html', '.js', '.py', '.cpp', '.h', '.c']:
+        with open(abs_path, 'r', encoding='utf-8', errors='ignore') as f:
+            return f.read()
+    else:
+        return "Type non support√©", 415
+
+===== Fichier: app\routes\external.py =====
+
+from flask import Blueprint, redirect
+
+external_bp = Blueprint('external', __name__)
+	
+@external_bp.route('/Damien')
+def damien():
+    return redirect('https://damien.tokamac.com')
+
+@external_bp.route('/Scrabble')
+def scrabble():
+    return redirect('https://scrabble.tokamac.com')
+
+@external_bp.route('/Cours_python')
+def cours_python():
+    return redirect('https://bzalugas.github.io/cours_python/')
+
+===== Fichier: app\routes\main.py =====
+
+from flask import Blueprint, render_template
+import markdown
+
+main_bp = Blueprint('main', __name__,
+                    template_folder="../templates/main",
+                    static_folder="../static/main"
+                    )
+
+
+@main_bp.route("/")
+def index():
+    return render_template('index.html')
+
+@main_bp.route('/about')
+def about():
+    with open("app/static/main/about.md", "r", encoding='utf-8') as f:
+        content = markdown.markdown(f.read())
+    return render_template("about.html", content=content)
+
+
+===== Fichier: app\routes\nasa_image_viewer.py =====
+
+import os
+import time
+import requests
+from datetime import datetime, timedelta
+from flask import Blueprint, render_template, jsonify, current_app
+
+nasa_bp = Blueprint("nasa", __name__, template_folder="../templates/nasa_image_viewer", static_folder="../static/nasa_image_viewer")
+IMG_DIR = "app/static/nasa_image_viewer/images"
+os.makedirs(IMG_DIR, exist_ok=True)
+FETCH_INTERVAL = 60 * 30  # 30 minutes
+
+# --- Fonctions utilitaires ---
+def _get_api_key():
+    return current_app.config.get("NASA_API_KEY", "DEMO_KEY")
+
+def fetch_apod_images(count=3):
+    api_key = _get_api_key()
+    url = f"https://api.nasa.gov/planetary/apod?api_key={api_key}&count={count}"
+    try:
+        res = requests.get(url, timeout=10)
+        res.raise_for_status()
+        data = res.json()
+        saved = 0
+        for item in data:
+            if item.get("media_type") == "image":
+                img_url = item["url"]
+                filename = os.path.basename(img_url)
+                filepath = os.path.join(IMG_DIR, filename)
+                if not os.path.exists(filepath):
+                    img_data = requests.get(img_url, timeout=10).content
+                    with open(filepath, "wb") as f:
+                        f.write(img_data)
+                    saved += 1
+        current_app.nasa_logger.info(f"[APOD] Images sauvegard√©es : {saved}")
+    except Exception as e:
+        current_app.nasa_logger.error(f"[APOD] Erreur lors du t√©l√©chargement : {e}")
+
+
+def fetch_earth_images(count=5):
+    lat, lon = 48.8566, 2.3522
+    today = datetime.now()
+    saved = 0
+
+    for i in range(count):
+        date = (today - timedelta(days=i * 6)).strftime("%Y-%m-%d")
+        filename = f"earth_{date}.png"
+        filepath = os.path.join(IMG_DIR, filename)
+        if os.path.exists(filepath):
+            current_app.nasa_logger.info(f"[Earth] {filename} d√©j√† pr√©sent.")
+            continue
+
+        url = "https://api.nasa.gov/planetary/earth/imagery"
+        params = {
+            "lat": lat,
+            "lon": lon,
+            "date": date,
+            "dim": 0.1,
+            "api_key": _get_api_key(),
+        }
+
+        try:
+            res = requests.get(url, params=params, timeout=10, stream=True)
+            res.raise_for_status()
+            with open(filepath, "wb") as f:
+                for chunk in res.iter_content(1024):
+                    f.write(chunk)
+            current_app.nasa_logger.info(f"[Earth] {filename} t√©l√©charg√©e avec succ√®s.")
+            saved += 1
+        except Exception as e:
+            current_app.nasa_logger.error(f"[Earth] Erreur {filename} : {e}")
+
+    current_app.nasa_logger.info(f"[Earth] Total sauvegard√©es : {saved}")
+
+
+def periodic_fetch(app):
+    with app.app_context():
+        while True:
+            current_app.nasa_logger.info("[Fetch] Lancement r√©cup√©ration NASA...")
+            fetch_apod_images(count=3)
+            fetch_earth_images(count=5)
+            current_app.nasa_logger.info(f"[Fetch] Pause {FETCH_INTERVAL//60} min...")
+            time.sleep(FETCH_INTERVAL)
+
+
+# --- Routes du blueprint ---
+
+@nasa_bp.route("/")
+def index():
+    images = sorted(
+        [img for img in os.listdir(IMG_DIR) if img.lower().endswith((".jpg", ".jpeg", ".png"))]
+    )
+    return render_template("index_nasa.html", images=images)
+
+
+@nasa_bp.route("/api/images")
+def api_images():
+    images = sorted(
+        [img for img in os.listdir(IMG_DIR) if img.lower().endswith((".jpg", ".jpeg", ".png"))],
+        reverse=False,
+    )
+    return jsonify(images)
+
+===== Fichier: app\routes\resultats_sondage.py =====
+
+from flask import Blueprint, render_template, url_for
+import os
+
+resultats_sondage_bp = Blueprint('resultats_sondage', __name__,
+                                template_folder="../templates/resultats_sondage",
+                                static_folder="../static/resultats_sondage"
+                                )
+
+@resultats_sondage_bp.route('/resultats_sondage')
+def show_resultats_sondage():
+    image_folder = "static/resultats_sondage"
+    # Liste tous les fichiers dans le dossier, filtre les .png
+    images = [f for f in os.listdir(os.path.join("app", image_folder)) if f.endswith(".png")]
+    images.sort()  # optionnel : trier les images
+    image_urls = [url_for('static', filename=f"{img}") for img in images]
+    return render_template("resultats_sondage.html", image_urls=image_urls)
+
+===== Fichier: app\routes\whatsapp.py =====
+
+from flask import Blueprint, render_template, request, redirect, url_for, send_from_directory, current_app
+import os
+import zipfile
+from datetime import datetime
+from app.utils.stats_final import analyser_chat_whatsapp
+
+from app.models.whatsapp_model import db, WhatsappUpload
+
+whatsapp_bp = Blueprint("whatsapp", __name__,
+                        template_folder="../templates/whatsapp",
+                        static_folder="../static/whatsapp"
+                        )
+
+EXPORT_DIR = "app/static/whatsapp/whatsapp_export"
+
+@whatsapp_bp.route("/", methods=["GET"])
+def whatsapp_form():
+    current_app.whatsapp_logger.info(f"[{request.remote_addr}] √† ouvert la page whatsapp")
+    return render_template("whatsapp.html")
+
+@whatsapp_bp.route('/image/<int:upload_id>/<path:filename>')
+def whatsapp_image(upload_id, filename):
+    base_path = os.path.join(EXPORT_DIR, str(upload_id), 'sortie')
+    return send_from_directory(base_path, filename)
+
+@whatsapp_bp.route("/upload", methods=["POST"])
+def upload():
+    try :
+        author = request.form.get("author")
+        date_str = request.form.get("start_date")
+        zipfile_obj = request.files.get("zipfile")
+        password = request.form.get("password")
+        chat_name = request.form.get("chat_name")
+        chat_os = request.form.get("os")
+        cur_date = datetime.now()
+    except :
+        return render_template("whatsapp.html", error="Tous les champs sont requis.")
+
+    try:
+        start_date = datetime.strptime(date_str, "%Y-%m-%d")
+    except ValueError:
+        return render_template("whatsapp.html", error="Format de date invalide.")
+
+    if not zipfile_obj or not zipfile_obj.filename.lower().endswith(".zip"):
+        return render_template("whatsapp.html", error="Le fichier doit √™tre une archive .zip.")
+
+    # Enregistrement en base avec SQLAlchemy
+    upload_entry = WhatsappUpload(
+        author=author,
+        start_date=start_date,
+        password=password,
+        chat_name=chat_name,
+        chat_os=chat_os,
+        cur_date=cur_date
+    )
+    db.session.add(upload_entry)
+    db.session.commit()
+    upload_id = upload_entry.id
+
+    # Sauvegarde du fichier
+    export_path = os.path.join(EXPORT_DIR, str(upload_id))
+    os.makedirs(export_path, exist_ok=True)
+
+    zip_path = os.path.join(export_path, "discussion.zip")
+    zipfile_obj.save(zip_path)
+
+    def is_safe_path(base_path, target):
+        return os.path.realpath(target).startswith(os.path.realpath(base_path))
+
+    with zipfile.ZipFile(zip_path, "r") as zip_ref:
+        for member in zip_ref.namelist():
+            member_path = os.path.join(export_path, member)
+            if not is_safe_path(export_path, member_path):
+                return render_template("whatsapp.html", error="Archive ZIP invalide ou potentiellement dangereuse.")
+        zip_ref.extractall(export_path)
+
+    # Recherche du fichier texte
+    txt_file = next((f for f in os.listdir(export_path) if f.lower().endswith(".txt")), None)
+    if not txt_file:
+        return render_template("whatsapp.html", error="Aucun fichier .txt trouv√© dans le zip.")
+
+    txt_path = os.path.join(export_path, txt_file)
+
+    # Analyse du fichier
+    output_dir = os.path.join(export_path, "sortie")
+    os.makedirs(output_dir, exist_ok=True)
+
+    analyser_chat_whatsapp(txt_path, start_date, output_dir)
+    current_app.whatsapp_logger.info(f"[{request.remote_addr}] √† uploade qqch")
+    return redirect(url_for("whatsapp.stats", upload_id=upload_id))
+
+
+@whatsapp_bp.route("/stats/<int:upload_id>", methods=["GET", "POST"])
+def stats(upload_id):
+    upload_entry = WhatsappUpload.query.get(upload_id)
+
+    if not upload_entry:
+        return "Projet introuvable", 404
+
+    project_name_template = f"{upload_entry.author} ({upload_entry.chat_name})"
+
+    if request.method == "POST":
+        user_password = request.form.get("password")
+        if not user_password or user_password != upload_entry.password:
+            return render_template("whatsapp_password.html", project_name=project_name_template, error="Mot de passe incorrect.")
+    else:
+        return render_template("whatsapp_password.html", project_name=project_name_template)
+
+    export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
+    if not os.path.exists(export_path):
+        return f"Aucune sortie trouv√©e pour l‚Äôexport de {upload_entry.author} ({upload_entry.chat_name})", 404
+
+    images = [f for f in os.listdir(export_path) if f.lower().endswith((".png", ".jpg"))]
+    textes = [f for f in os.listdir(export_path) if f.lower().endswith(".txt")]
+
+    textes_contenu = []
+    for txt in textes:
+        with open(os.path.join(export_path, txt), "r", encoding="utf-8") as f:
+            textes_contenu.append((txt, f.read()))
+
+    return render_template(
+        "whatsapp_stats.html",
+        upload_id=upload_id,
+        project_name=project_name_template,
+        image_urls=images,
+        textes=textes_contenu
+    )
+
+===== Fichier: app\routes\__init__.py =====
+
+from .main import main_bp
+from .drive import drive_bp
+from .external import external_bp
+from .admin import admin_bp
+from .blog import blog_bp
+from .resultats_sondage import resultats_sondage_bp
+from .whatsapp import whatsapp_bp
+from .nasa_image_viewer import nasa_bp, periodic_fetch
+from .base import base_bp
+
+===== Fichier: app\static\style.css =====
+
+:root {
+    --couleur-texte: black;
+    --couleur-fond-en-tete: black;
+    --couleur-fond: white;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: var(--couleur-fond);
+    margin: 0;
+    padding: 0;
+    color: var(--couleur-texte); /* D√©finir la couleur de texte par d√©faut */
+}
+
+h1 {
+    color: var(--couleur-texte);
+    text-align: center;
+    padding: 20px;
+}
+
+h6 {
+    color: var(--couleur-texte);
+    text-align: center;
+    margin-top: -10px;
+}
+
+table {
+    width: 80%;
+    margin: 20px auto;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background-color: var(--couleur-fond-en-tete);
+}
+
+a {
+    text-decoration: none;
+    color: var(--couleur-texte);
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+#passwordForm {
+    text-align: center;
+    margin: 20px;
+}
+
+#passwordForm p {
+    color: var(--couleur-texte); /* Appliquer la couleur au texte dans le formulaire */
+}
+
+#passwordForm input {
+    padding: 10px;
+    margin-right: 10px;
+}
+
+===== Fichier: app\static\drive\drive\TP P01 cinematique Marc\TP P1\Vecteurs.py =====
+
+#importation des modules
+import numpy as np
+import matplotlib.pylab as plt
+import csv
+import sys
+
+#initialisation du pointage
+table = []
+#initialisation du temps en seconde
+temps = []
+#initialisation des abscisses
+x = []
+#initialisation des ordonn√©es
+y = []
+
+with open('roue.csv', newline='') as csvfile:
+    spamreader = csv.reader(csvfile, delimiter=';', quotechar='|')
+    for row in spamreader:
+        table.append(row)
+
+#taille du tableau import√©
+N = len(table)
+M = len(table[0])
+
+#initialisation des constantes du probl√®me
+R = 0.26        #Rayon de la centrifugeuse en m
+k = 6.26        #constante k en m.s-2
+v0 = 0.33       #constante v0 en m.s-1
+Dt = 0.040      #pas de temps en s
+
+#Initialisation des vitesses
+vx =np.zeros(N-2)       #vitesse calcul√©e selon l'axe des abscisses
+vy =np.zeros(N-2)       #vitesse calcul√©e selon l'axe des ordonn√©es
+
+
+#Initialisation des acc√©l√©rations
+ax =np.zeros(N-2)       #acc√©l√©ration calcul√©e selon l'axe des abscisses
+ay =np.zeros(N-2)       #acc√©l√©ration calcul√©e selon l'axe des ordonn√©es
+
+
+#V√©rification de la structure de ce tableau (3 colonnes ont √©t√© export√©es : temps, X et Y)
+if M != 3 :
+    print("Probl√®me dans la r√©alisation de votre pointage. Reprenez le travail et exportez uniquement deux courbes (Mouvement_X et Mouvement_Y)")
+    sys.exit()
+
+#importation des coordonn√©es X, Y et temps
+for i in range(1,N):
+    #G√©n√©ration des listes, avec transformation des donn√©es
+    temps.append(float(table[i][0].replace(',','.')))
+    x.append(float(table[i][1].replace(',','.')))
+    y.append(float(table[i][2].replace(',','.')))
+
+#Cr√©ation d'une fonction permettant de tracer les vecteurs
+def trace_vect(x,y,Vectx,Vecty,titre,couleur,position):
+    q = plt.quiver(x,y,Vectx,Vecty,color = couleur,width=0.003,scale=20)
+    plt.quiverkey(q, X=0.5, Y=position, U=1,label=titre, labelpos='E', color=couleur)
+
+###########################################################
+###         DEBUT DE LA PARTIE A MODIFIER               ###
+###########################################################
+
+#Calculs approch√©s des coordonn√©es des vitesses
+for i in range(1,N-2):
+    vx[i] =
+    vy[i] =
+
+#Calculs approch√©s des coordonn√©es des acc√©l√©rations
+for i in range(2,N-3):
+    ax[i] =
+    ay[i] =
+
+###########################################################
+###         FIN DE LA PARTIE A MODIFIER                 ###
+###########################################################
+
+
+#imposer la taille de la zone de travail
+plt.figure(1, figsize=(9, 9))
+
+
+if ay[N-4]!= 0 :
+    #tracer les vecteurs vitesses calcul√©es
+    trace_vect(x[1:],y[1:],vx,vy,"Vecteur vitesse calcul√©e",'g',1.09)
+
+    #tracer les vecteurs acc√©l√©rations calcul√©es
+    trace_vect(x[1:],y[1:],ax,ay,"Vecteur acc√©l√©ration calcul√©e",'r',1.06)
+
+
+#tracer les positions
+plt.plot(x,y,"r.",label="Positions de la cabine")
+
+#tracer le centre de rotation
+plt.plot(0,0,"bo")
+
+#tracer les rayons
+for i in range(0,N-1):
+    plt.plot([0, x[i]], [0, y[i]], 'k--', lw=0.2)
+
+#position du bloc l√©gende
+plt.legend(loc='upper right')
+
+#√©tiquettes des axes
+plt.xlabel(r'$ x $'+' (m)')
+plt.ylabel(r'$ y $'+' (m)')
+
+#Titre du graphique
+# plt.title('Positions et acc√©l√©ration de la cabine',loc='left')
+plt.show()
+if sys.platform.startswith('darwin'):
+    sys.exit()
+
+===== Fichier: app\static\drive\drive\TP P01 cinematique Marc\TP P1\pythonP1\Vecteurs.py =====
+
+#importation des modules
+import numpy as np
+import matplotlib.pylab as plt
+import csv
+import sys
+
+#initialisation du pointage
+table = []
+#initialisation du temps en seconde
+temps = []
+#initialisation des abscisses
+x = []
+#initialisation des ordonn√©es
+y = []
+
+with open('roue.csv', newline='') as csvfile:
+    spamreader = csv.reader(csvfile, delimiter=';', quotechar='|')
+    for row in spamreader:
+        table.append(row)
+
+#taille du tableau import√©
+N = len(table)
+M = len(table[0])
+
+#initialisation des constantes du probl√®me
+R = 0.26        #Rayon de la centrifugeuse en m
+k = 6.26        #constante k en m.s-2
+v0 = 0.33       #constante v0 en m.s-1
+Dt = 0.040      #pas de temps en s
+
+#Initialisation des vitesses
+vx =np.zeros(N-2)       #vitesse calcul√©e selon l'axe des abscisses
+vy =np.zeros(N-2)       #vitesse calcul√©e selon l'axe des ordonn√©es
+
+
+#Initialisation des acc√©l√©rations
+ax =np.zeros(N-2)       #acc√©l√©ration calcul√©e selon l'axe des abscisses
+ay =np.zeros(N-2)       #acc√©l√©ration calcul√©e selon l'axe des ordonn√©es
+
+
+#V√©rification de la structure de ce tableau (3 colonnes ont √©t√© export√©es : temps, X et Y)
+if M != 3 :
+    print("Probl√®me dans la r√©alisation de votre pointage. Reprenez le travail et exportez uniquement deux courbes (Mouvement_X et Mouvement_Y)")
+    sys.exit()
+
+#importation des coordonn√©es X, Y et temps
+for i in range(1,N):
+    #G√©n√©ration des listes, avec transformation des donn√©es
+    temps.append(float(table[i][0].replace(',','.')))
+    x.append(float(table[i][1].replace(',','.')))
+    y.append(float(table[i][2].replace(',','.')))
+
+#Cr√©ation d'une fonction permettant de tracer les vecteurs
+def trace_vect(x,y,Vectx,Vecty,titre,couleur,position):
+    q = plt.quiver(x,y,Vectx,Vecty,color = couleur,width=0.003,scale=20)
+    plt.quiverkey(q, X=0.5, Y=position, U=1,label=titre, labelpos='E', color=couleur)
+
+###########################################################
+###         DEBUT DE LA PARTIE A MODIFIER               ###
+###########################################################
+
+#Calculs approch√©s des coordonn√©es des vitesses
+for i in range(1,N-2):
+    vx[i] =(x[i+1]-x[i-1])/(2*Dt)
+    vy[i] =(y[i+1]-y[i-1])/(2*Dt)
+
+#Calculs approch√©s des coordonn√©es des acc√©l√©rations
+for i in range(2,N-3):
+    ax[i] =(vx[i+1]-vx[i-1])/(2*Dt)
+    ay[i] =(vy[i+1]-vy[i-1])/(2*Dt)
+
+###########################################################
+###         FIN DE LA PARTIE A MODIFIER                 ###
+###########################################################
+
+
+#imposer la taille de la zone de travail
+plt.figure(1, figsize=(9, 9))
+
+
+if ay[N-4]!= 0 :
+    #tracer les vecteurs vitesses calcul√©es
+    trace_vect(x[1:],y[1:],vx,vy,"Vecteur vitesse calcul√©e",'g',1.09)
+
+    #tracer les vecteurs acc√©l√©rations calcul√©es
+    trace_vect(x[1:],y[1:],ax,ay,"Vecteur acc√©l√©ration calcul√©e",'r',1.06)
+
+
+#tracer les positions
+plt.plot(x,y,"r.",label="Positions de la cabine")
+
+#tracer le centre de rotation
+plt.plot(0,0,"bo")
+
+#tracer les rayons
+for i in range(0,N-1):
+    plt.plot([0, x[i]], [0, y[i]], 'k--', lw=0.2)
+
+#position du bloc l√©gende
+plt.legend(loc='upper right')
+
+#√©tiquettes des axes
+plt.xlabel(r'$ x $'+' (m)')
+plt.ylabel(r'$ y $'+' (m)')
+
+#Titre du graphique
+# plt.title('Positions et acc√©l√©ration de la cabine',loc='left')
+plt.show()
+if sys.platform.startswith('darwin'):
+    sys.exit()
+
+===== Fichier: app\templates\base.html =====
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+	<meta property="og:title" content="Site de Marc">
+    <meta property="og:description" content="Plein de ressource">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="{{ url_for('static', filename='opengraph.jpg', _external=True) }}?v=1">
+    <meta property="og:url" content="{{ request.url }}">
+    <style>
+    #editor {
+        border: 1px solid #ccc;
+        height: 300px;
+        font-size: 14px;
+        overflow: auto;
+    }
+    </style>
+    <title>{% block title %}Mon Site{% endblock %}</title>
+    {% block head %}{% endblock %}
+
+</head>
+<body>
+	<!-- Google Tag Manager (noscript) -->
+	<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NKZDZPV6"
+	height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+	<!-- End Google Tag Manager (noscript) -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    {% for route in routes %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route.url }}">{{ route.name }}</a>
+                        </li>
+                    {% endfor %}
+                    {% block navbar_extra %}{% endblock %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+
+        {# Bloc pour les messages flash visibles partout #}
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+===== Fichier: app\templates\admin\admin_log.html =====
+
+{% extends "base.html" %}
+{% block content %}
+<h2>üìä Statistiques de journalisation</h2>
+
+<div style="display: flex; flex-wrap: wrap; gap: 2em;">
+  <div>
+    <h3>üìÅ Fichiers les plus t√©l√©charg√©s</h3>
+    <ul>
+      {% for file, count in top_files %}
+        <li><strong>{{ file }}</strong> ({{ count }} fois)</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h3>üåç IP les plus actives</h3>
+    <ul>
+      {% for ip, count in top_ips %}
+        <li><strong>{{ ip }}</strong> ({{ count }} t√©l√©chargements)</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<hr>
+
+<h2>üìã D√©tail des acc√®s</h2>
+<table style="width:100%; border-collapse:collapse;">
+  <thead style="background:#eee;">
+    <tr>
+      <th style="padding: 8px; border:1px solid #ccc;">Heure</th>
+      <th style="padding: 8px; border:1px solid #ccc;">IP</th>
+      <th style="padding: 8px; border:1px solid #ccc;">Action</th>
+      <th style="padding: 8px; border:1px solid #ccc;">Fichier ou dossier</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in table_data %}
+    <tr>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.datetime }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.ip }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.action }}</td>
+      <td style="padding: 6px; border:1px solid #ddd;">{{ entry.path }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+
+===== Fichier: app\templates\base\401.html =====
+
+{% extends "base.html" %}
+
+{% block title %}Acc√®s refus√©{% endblock %}
+
+{% block content %}
+<div class="text-center mt-5">
+    <h1>403 - Acc√®s interdit</h1>
+    <p>Marc vous a interdit l'acc√®s</p>
+    <a href="/" class="btn btn-primary mt-3">Retour √† l'accueil</a>
+</div>
+{% endblock %}
+
+===== Fichier: app\templates\base\404.html =====
+
+{% extends "base.html" %}
+
+{% block title %}Page non trouv√©e{% endblock %}
+
+{% block content %}
+<div class="text-center mt-5">
+    <h1>404 - Page non trouv√©e</h1>
+    <p>La page que vous recherchez n'existe pas ou a √©t√© d√©plac√©e.</p>
+    <a href="/" class="btn btn-primary mt-3">Retour √† l'accueil</a>
+</div>
+{% endblock %}
+
+===== Fichier: app\templates\blog\base_blog.html =====
+
+{% extends "base.html" %}
+
+{% block title %}FlaskBlog{% endblock %}
+
+{% block head %}
+<!-- CSS sp√©cifiques -->
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.1.0/github-markdown-light.min.css">
+<style>
+.markdown-body {
+    box-sizing: border-box;
+    min-width: 200px;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 45px;
+}
+</style>
+
+{% endblock %}
+
+{% block navbar_extra %}
+<li class="nav-item">
+  <a class="nav-link" href="{{ url_for('blog.create') }}">
+    <i class="fas fa-pen"></i> Nouveau Post
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+  {% block blog_content %}{% endblock %}
+{% endblock %}
+
+===== Fichier: app\templates\blog\create_blog.html =====
+
+{% extends 'base_blog.html' %}
+
+{% block content %}
+<h1>Nouveau Post</h1>
+
+<form method="post">
+    <div class="form-group">
+        <label for="title">Titre</label>
+        <input type="text" name="title" placeholder="Titre de l'article" class="form-control"
+               value="{{ request.form['title'] }}">
+    </div>
+
+    <div class="form-group">
+        <label for="content">Contenu (Markdown)</label>
+        <textarea id="markdown-editor" name="content">{{ request.form['content'] }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-3">Cr√©er</button>
+</form>
+
+<!-- EasyMDE -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script>
+    const easyMDE = new EasyMDE({ element: document.getElementById("markdown-editor") });
+</script>
+{% endblock %}
+
+===== Fichier: app\templates\blog\edit_blog.html =====
+
+<!-- edit_blog.html -->
+{% extends 'base_blog.html' %}
+
+{% block content %}
+<h1>Edit "{{ post['title'] }}"</h1>
+
+<form method="post">
+    <div class="form-group">
+        <label for="title">Titre</label>
+        <input type="text" name="title" class="form-control" value="{{ request.form['title'] or post['title'] }}">
+    </div>
+
+    <div class="form-group">
+        <label for="content">Contenu (Markdown)</label>
+        <textarea id="markdown-editor" name="content">{{ request.form['content'] or post['content'] }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Sauvegarder</button>
+</form>
+<form action="{{ url_for('blog.delete', id=post['id']) }}" method="POST">
+    <input type="submit" value="Delete Post"
+            class="btn btn-danger btn-sm"
+            onclick="return confirm('Are you sure you want to delete this post?')">
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script>
+    const easyMDE = new EasyMDE({ element: document.getElementById('markdown-editor') });
+</script>
+{% endblock %}
+
+===== Fichier: app\templates\blog\index_blog.html =====
+
+{% extends 'base_blog.html' %}
+
+{% block content %}
+    <h1>{% block title %} Blog de marc {% endblock %}</h1>
+    {% for post in posts %}
+        <a href="{{ url_for('blog.post', post_id=post['id']) }}">
+            <h2>{{ post['title'] }}</h2>
+        </a>
+        <span class="badge badge-primary">{{ post['created'] }}</span>
+        <a href="{{ url_for('blog.edit', id=post['id']) }}">
+            <span class="badge badge-warning">Edit</span>
+        </a>
+        <hr>
+    {% endfor %}
+{% endblock %}
+
+===== Fichier: app\templates\blog\post_blog.html =====
+
+<!-- post_blog.html -->
+{% extends 'base_blog.html' %}
+
+{% block content %}
+    <h2>{% block title %} {{ post['title'] }} {% endblock %}</h2>
+    <span class="badge badge-primary">{{ post['created'] }}</span>
+    <div class="markdown-body">
+        {{ post['content'] | markdown }}
+    </div>
+{% endblock %}
+
+===== Fichier: app\templates\drive\drive.html =====
+
+{% extends "base.html" %}
+{% block title %}Drive{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
+<div class="container mt-4">
+    <h1>Explorateur de fichiers</h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            {% set full_path = [] %}
+            {% set parts = request.args.get('path', 'drive').split('/') %}
+            {% for part in parts %}
+                {% set _ = full_path.append(part) %}
+                {% set joined_path = '/'.join(full_path) %}
+                {% if loop.last %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ part }}</li>
+                {% else %}
+                    <li class="breadcrumb-item"><a href="?path={{ joined_path }}">{{ part }}</a></li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </nav>    
+    <div class="row">
+        <div class="col-md-6">
+            <form method="post" action="/app/static/drive/drive/drive_download_bulk">
+                <input type="hidden" name="base_path" value="{{ request.args.get('path', 'drive') }}">
+                <ul class="list-group">
+            
+                    {% set current_path = request.args.get('path', 'drive') %}
+                    {% if current_path != 'drive' %}
+                        {% set parent_path = '/'.join(current_path.split('/')[:-1]) %}
+                        {% if not parent_path %}
+                            {% set parent_path = 'drive' %}
+                        {% endif %}
+                        <li class="list-group-item">
+                            <a href="?path={{ parent_path }}">‚¨ÖÔ∏è Dossier parent</a>
+                        </li>
+                    {% endif %}
+                    {% for item in items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
+                            {% if item.is_dir %}
+                                <i class="fa fa-folder fa-fw text-warning"></i>
+                                <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
+                            {% else %}
+                                <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
+                                <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
+                            {% endif %}
+                        </div>
+                        <a class="btn btn-primary btn-sm" href="/app/static/drive/drive/drive_download?path={{ item.path }}">T√©l√©charger</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">üì¶ T√©l√©charger la s√©lection</button>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <div id="preview-container" class="border p-2">
+                <div class="text-muted" id="preview-empty">
+                    <p><em>S√©lectionnez un fichier pour voir un aper√ßu.</em></p>
+                </div>
+            </div>
+        </div>
+    </div>    
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const checkboxes = document.querySelectorAll('input[name="selected_paths"]');
+        const downloadButton = document.getElementById("download-selected");
+    
+        function toggleButton() {
+            const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+            if (anyChecked) {
+                downloadButton.classList.remove("d-none");
+            } else {
+                downloadButton.classList.add("d-none");
+            }
+        }
+    
+        checkboxes.forEach(cb => cb.addEventListener("change", toggleButton));
+    });
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+<script>
+    function preview(filePath) {
+    const container = document.getElementById('preview-container');
+    const placeholder = document.getElementById('preview-empty');
+    if (placeholder) placeholder.remove();
+
+    const ext = filePath.split('.').pop().toLowerCase();
+
+    const supportedImages = ['jpg', 'jpeg', 'png', 'gif'];
+    const supportedText = ['txt', 'py', 'md', 'csv', 'html', 'js', 'json', 'xml', 'yml', 'yaml', 'sh', 'c', 'cpp'];
+    const supportedPDF = ['pdf'];
+
+    const languageMap = {
+        py: 'python',
+        md: 'markdown',
+        js: 'javascript',
+        html: 'xml',
+        csv: 'plaintext',
+        txt: 'plaintext',
+        json: 'json',
+        xml: 'xml',
+        yml: 'yaml',
+        yaml: 'yaml',
+        sh: 'bash',
+        c: 'c',
+        cpp: 'cpp'
+    };
+
+    const url = `/drive/drive_preview?path=${encodeURIComponent(filePath)}`;
+
+    if (supportedImages.includes(ext)) {
+        container.innerHTML = `<img src="${url}" alt="Image" style="max-width:100%;">`;
+    } else if (supportedPDF.includes(ext)) {
+        container.innerHTML = `<iframe src="${url}" width="100%" height="500px"></iframe>`;
+    } else if (supportedText.includes(ext)) {
+        const lang = languageMap[ext] || 'plaintext';
+        fetch(url)
+            .then(resp => resp.text())
+            .then(data => {
+                container.innerHTML = `<pre><code class="language-${lang}">${data}</code></pre>`;
+                hljs.highlightAll();
+            });
+    } else {
+        container.innerHTML = "<p>Aper√ßu non disponible pour ce type de fichier.</p>";
+        }
+    }
+</script>
+
+{% endblock %}
+
+===== Fichier: app\templates\main\about.html =====
+
+{% extends "base.html" %}
+
+{% block title %}
+A propos - Mon Site
+{% endblock %}
+
+{% block content %}
+<div class="markdown-content">
+    {{ content|safe }}
+</div>
+{% endblock %}
+
+===== Fichier: app\templates\main\index.html =====
+
+{% extends "base.html" %}
+
+{% block title %}Accueil{% endblock %}
+
+{% block content %}
+<div class="container text-center">
+    <h1 class="my-4">Bienvenue sur votre site</h1>
+</div>
+{% endblock %}
+
+===== Fichier: app\templates\nasa_image_viewer\base_nasa.html =====
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-adsense-account" content="ca-pub-3621139089682054">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+    #editor {
+        border: 1px solid #ccc;
+        height: 300px;
+        font-size: 14px;
+        overflow: auto;
+    }
+    </style>
+    <title>{% block title %}Mon Site{% endblock %}</title>
+    {% block head %}{% endblock %}
+
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    {% for route in routes %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route.url }}">{{ route.name }}</a>
+                        </li>
+                    {% endfor %}
+                    {% block navbar_extra %}{% endblock %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+
+        {# Bloc pour les messages flash visibles partout #}
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+===== Fichier: app\templates\nasa_image_viewer\index_nasa.html =====
+
+{% extends "base_nasa.html" %}
+
+{% block title %}Galerie NASA{% endblock %}
+{% block head %}
+<style>
+#lightbox {
+    transition: opacity 0.3s ease;
+}
+
+</style>
+{% endblock %}
+{% block content %}
+<h1 class="text-center mb-4">Galerie d'images NASA</h1>
+<div class="text-center mb-4">
+    <div class="position-relative d-inline-block w-50 mb-3">
+        <input type="text" id="searchInput" class="form-control" placeholder="Rechercher une image...">
+        <button type="button" id="clearSearch" class="btn btn-sm btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2 d-none" aria-label="Effacer la recherche">√ó</button>
+    </div>
+</div>
+
+<div class="text-center mb-4">
+    <label for="filterSelect" class="form-label">Filtrer par type :</label>
+    <select id="filterSelect" class="form-select w-auto d-inline-block">
+        <option value="all">Toutes</option>
+        <option value="apod">APOD</option>
+        <option value="earth">Earth</option>
+    </select>
+    <button id="reloadBtn" class="btn btn-primary">üîÑ Recharger les images</button>
+</div>
+
+<div class="row g-3" id="imageGrid">
+    {% for image in images %}
+    <div class="col-sm-6 col-md-4 col-lg-3 image-item" data-type="{% if image.startswith('earth_') %}earth{% else %}apod{% endif %}">
+        <div class="card h-100 shadow-sm">
+            <img src="{{ url_for('static', filename='images/' ~ image) }}"
+                 class="card-img-top zoomable"
+                 alt="{{ image }}"
+                 data-index="{{ loop.index0 }}">
+            <div class="card-body text-center p-2">
+                <small class="text-muted">{{ image }}</small>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 d-flex flex-column align-items-center justify-content-center" style="z-index: 1050;">
+    <img id="lightbox-img" class="img-fluid shadow border border-light mb-3" style="max-height: 75vh; max-width: 95vw;" alt="Image NASA">
+    <div class="text-light text-center mb-2">
+        <h5 id="lightbox-title"></h5>
+        <p><a id="download-btn" class="btn btn-outline-light btn-sm" download target="_blank">üì• T√©l√©charger</a></p>
+    </div>
+    <button id="close-btn" class="btn btn-light position-absolute top-0 end-0 m-3 fs-4">√ó</button>
+    <button id="prev-btn" class="btn btn-light position-absolute start-0 top-50 translate-middle-y ms-3 fs-4">‚è™</button>
+    <button id="next-btn" class="btn btn-light position-absolute end-0 top-50 translate-middle-y me-3 fs-4">‚è©</button>
+</div>
+
+<script>
+    const images = {{ images | tojson }};
+    function renderImageCard(filename, index) {
+        const type = filename.startsWith("earth_") ? "earth" : "apod";
+
+        const col = document.createElement("div");
+        col.className = "col-sm-6 col-md-4 col-lg-3 image-item";
+        col.setAttribute("data-type", type);
+
+        col.innerHTML = `
+            <div class="card h-100 shadow-sm">
+                <img src="${base_url + filename}" class="card-img-top zoomable" alt="${filename}" data-index="${index}">
+                <div class="card-body text-center p-2">
+                    <small class="text-muted">${filename}</small>
+                </div>
+            </div>
+        `;
+
+        col.querySelector(".zoomable").addEventListener("click", () => openLightbox(index));
+        return col;
+    }
+
+    const base_url = "{{ url_for('static', filename='images/') }}";
+    let currentIndex = 0;
+
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxTitle = document.getElementById("lightbox-title");
+    const downloadBtn = document.getElementById("download-btn");
+
+    function openLightbox(index) {
+        currentIndex = index;
+        const filename = images[currentIndex];
+        lightboxImg.src = base_url + filename;
+        lightboxTitle.textContent = filename;
+        downloadBtn.href = base_url + filename;
+        downloadBtn.download = filename;
+        lightbox.classList.remove("d-none");
+    }
+
+    function closeLightbox() {
+        lightbox.classList.add("d-none");
+    }
+
+    function showNext() {
+        currentIndex = (currentIndex + 1) % images.length;
+        openLightbox(currentIndex);
+    }
+
+    function showPrev() {
+        currentIndex = (currentIndex - 1 + images.length) % images.length;
+        openLightbox(currentIndex);
+    }
+
+    document.querySelectorAll(".zoomable").forEach((img, idx) => {
+        img.addEventListener("click", () => openLightbox(idx));
+    });
+
+    document.getElementById("close-btn").addEventListener("click", closeLightbox);
+    document.getElementById("next-btn").addEventListener("click", showNext);
+    document.getElementById("prev-btn").addEventListener("click", showPrev);
+
+    document.addEventListener("keydown", (e) => {
+        if (lightbox.classList.contains("d-none")) return;
+        if (e.key === "ArrowRight") showNext();
+        else if (e.key === "ArrowLeft") showPrev();
+        else if (e.key === "Escape") closeLightbox();
+    });
+
+    // Filtrage
+    document.getElementById("filterSelect").addEventListener("change", function () {
+        const selected = this.value;
+        document.querySelectorAll(".image-item").forEach(el => {
+            const type = el.getAttribute("data-type");
+            if (selected === "all" || type === selected) {
+                el.style.display = "block";
+            } else {
+                el.style.display = "none";
+            }
+        });
+    });
+
+   document.getElementById("reloadBtn").addEventListener("click", async () => {
+        try {
+            const res = await fetch("/api/images");
+            const newImages = await res.json();
+
+            // Supprime toutes les images existantes du DOM
+            const grid = document.getElementById("imageGrid");
+            grid.innerHTML = "";
+
+            // Met √† jour la liste locale et r√©affiche
+            images.length = 0; // vide le tableau d'origine
+            newImages.forEach((img, index) => {
+                images.push(img);
+                const card = renderImageCard(img, index);
+                grid.appendChild(card);
+            });
+
+            console.log("[Galerie] Images recharg√©es depuis l'API.");
+        } catch (err) {
+            console.error("Erreur lors du rechargement des images :", err);
+        }
+    });
+
+    function resetFilters() {
+        const searchInput = document.getElementById("searchInput");
+        const filterSelect = document.getElementById("filterSelect");
+        const clearBtn = document.getElementById("clearSearch");
+
+        searchInput.value = "";
+        filterSelect.value = "all";
+        clearBtn.classList.add("d-none");
+    }
+
+    // Fonction combin√©e pour filtrer (search + filter)
+    function filterImages() {
+        const query = document.getElementById("searchInput").value.toLowerCase();
+        const selectedFilter = document.getElementById("filterSelect").value;
+
+        document.querySelectorAll(".image-item").forEach(el => {
+            const filename = el.querySelector("img").alt.toLowerCase();
+            const type = el.getAttribute("data-type");
+
+            const filterMatch = (selectedFilter === "all" || selectedFilter === type);
+            const searchMatch = filename.includes(query);
+
+            if (filterMatch && searchMatch) {
+                el.style.display = "block";
+            } else {
+                el.style.display = "none";
+            }
+        });
+
+        const clearBtn = document.getElementById("clearSearch");
+        if (query.length > 0) {
+            clearBtn.classList.remove("d-none");
+        } else {
+            clearBtn.classList.add("d-none");
+        }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", filterImages);
+    document.getElementById("filterSelect").addEventListener("change", filterImages);
+
+    // Sur clic croix : reset et filtre
+    document.getElementById("clearSearch").addEventListener("click", () => {
+        resetFilters();
+        filterImages();
+        document.getElementById("searchInput").focus();
+    });
+
+    // Sur clic bouton recharger : reset, recharge, filtre
+    document.getElementById("reloadBtn").addEventListener("click", async () => {
+        resetFilters();
+
+        try {
+            const res = await fetch("/api/images");
+            const newImages = await res.json();
+
+            const grid = document.getElementById("imageGrid");
+            grid.innerHTML = "";
+
+            images.length = 0;
+            newImages.forEach((img, index) => {
+                images.push(img);
+                const card = renderImageCard(img, index);
+                grid.appendChild(card);
+            });
+
+            filterImages();
+
+            console.log("[Galerie] Images recharg√©es depuis l'API.");
+        } catch (err) {
+            console.error("Erreur lors du rechargement des images :", err);
+        }
+    });
+
+</script>
+{% endblock %}
+
+===== Fichier: app\templates\resultats_sondage\resultats_sondage.html =====
+
+{% extends "base.html" %}
+
+{% block content %}
+<h1>R√©sultats du Sondage</h1>
+
+<style>
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    padding: 1rem;
+  }
+
+  .image-grid img {
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+  }
+
+  .image-grid img:hover {
+    transform: scale(1.02);
+  }
+
+  /* Lightbox styles */
+  #lightbox {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+  }
+
+  #lightbox img {
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 8px;
+  }
+</style>
+
+<div class="image-grid">
+    {% for img_url in image_urls %}
+        <img src="{{ img_url }}" alt="Question" onclick="openLightbox(this.src)">
+    {% endfor %}
+</div>
+
+<div id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="">
+</div>
+
+<script>
+  // On garde la liste des images c√¥t√© client
+  const images = [
+    {% for img_url in image_urls %}
+      "{{ img_url }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  let currentIndex = -1;
+
+  function openLightbox(src) {
+    currentIndex = images.indexOf(src);
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox").style.display = "flex";
+  }
+
+  function closeLightbox() {
+    document.getElementById("lightbox").style.display = "none";
+    document.getElementById("lightbox-img").src = "";
+    currentIndex = -1;
+  }
+
+  function showImageByIndex(index) {
+    if (index < 0) index = images.length - 1;
+    if (index >= images.length) index = 0;
+    currentIndex = index;
+    document.getElementById("lightbox-img").src = images[currentIndex];
+  }
+
+  // √âcouteur clavier
+  document.addEventListener("keydown", function(e) {
+    if (document.getElementById("lightbox").style.display === "flex") {
+      if (e.key === "Escape") {
+        closeLightbox();
+      } else if (e.key === "ArrowRight") {
+        showImageByIndex(currentIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        showImageByIndex(currentIndex - 1);
+      }
+    }
+  });
+</script>
+{% endblock %}
+
+===== Fichier: app\templates\whatsapp\whatsapp.html =====
+
+{% extends "base.html" %}
+{% block content %}
+<h1>Importer une discussion WhatsApp</h1>
+<h5>Export depuis Android uniquement pour l'instant</h5>
+<form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data">
+    <label>Votre nom</label><br>
+    <input type="text" name="author" required><br><br>
+	
+	<label>Nom de la discussion</label><br>
+    <input type="text" name="chat_name" required><br><br>
+
+    <label>Date de d√©but :</label><br>
+    <input type="date" name="start_date" required><br><br>
+
+    <label>Creer un Mot de passe (pour acceder au stats):</label><br>
+    <input type="password" name="password" required><br><br>
+	
+	<label class="form-label">Type de t√©l√©phone :</label><br>
+	<div class="form-check form-check-inline">
+	  <input class="form-check-input" type="radio" name="os" id="android" value="android" checked required>
+	  <label class="form-check-label" for="android">Android</label>
+	</div>
+	<div class="form-check form-check-inline">
+	  <input class="form-check-input" type="radio" name="os" id="apple" value="apple">
+	  <label class="form-check-label" for="apple">Apple</label>
+	</div><br><br>
+
+
+    <label>Fichier ZIP :</label><br>
+    <input type="file" name="zipfile" accept=".zip" required><br><br>
+
+	<!-- Message d'erreur -->
+	<div id="error-message" class="text-danger mt-2" style="display:none;">
+		Le traitement des exports Apple n‚Äôest pas encore disponible.
+	</div>
+
+    <button type="submit" id="submit-button">Analyser</button>
+</form>
+
+
+{% if error %}
+  <p style="color:red;">{{ error }}</p>
+{% endif %}
+
+<script>
+document.getElementById('submit-button').addEventListener('click', function (e) {
+    const isApple = document.getElementById('apple').checked;
+    const errorMsg = document.getElementById('error-message');
+
+    if (isApple) {
+        e.preventDefault();  // Emp√™che l‚Äôenvoi du formulaire
+        errorMsg.style.display = 'block';  // Affiche le message d‚Äôerreur
+    } else {
+        errorMsg.style.display = 'none';  // Cache l‚Äôerreur si Android est s√©lectionn√©
+    }
+});
+</script>
+
+{% endblock %}
+
+===== Fichier: app\templates\whatsapp\whatsapp_password.html =====
+
+{% extends "base.html" %}
+
+{% block content %}
+  <h2>Acc√®s prot√©g√© ‚Äì Projet {{ project_name }}</h2>
+  {% if error %}
+    <p style="color: red;">{{ error }}</p>
+  {% endif %}
+
+  <form method="POST">
+    <label for="password">Mot de passe :</label>
+    <input type="password" name="password" required>
+    <button type="submit">Valider</button>
+  </form>
+{% endblock %}
+
+===== Fichier: app\templates\whatsapp\whatsapp_stats.html =====
+
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="container">
+    <h2>Statistiques WhatsApp ‚Äì Projet ID {{ project_name }}</h2>
+
+    {% if image_urls %}
+      <h3>Images g√©n√©r√©es</h3>
+      <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+        {% for img in image_urls %}
+            <div style="flex: 1 1 300px;">
+                <img src="{{ url_for('whatsapp.whatsapp_image', upload_id=upload_id, filename=img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
+            </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>Aucune image g√©n√©r√©e.</p>
+    {% endif %}
+
+    {% if textes %}
+      <h3>Rapports Textuels</h3>
+      {% for filename, texte in textes %}
+        <div style="margin-top: 20px;">
+          <h4>{{ filename }}</h4>
+          <pre style="background: #f5f5f5; padding: 1em; border-radius: 5px;">{{ texte }}</pre>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p>Aucun rapport texte trouv√©.</p>
+    {% endif %}
+  </div>
+{% endblock %}
+
+===== Fichier: app\utils\stats_final.py =====
+
+# Imports
+import re
+from datetime import datetime
+from collections import defaultdict
+import matplotlib.pyplot as plt
+import pandas as pd
+import emoji
+import seaborn as sns
+from wordcloud import WordCloud
+
+def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
+    lignes_stats = []
+    compteur = 0
+    # === CONFIGURATION ===
+    FORMAT_DATE = "%d/%m/%Y, %H:%M"
+    plt.rcParams['font.family'] = 'Segoe UI Emoji'
+    ligne_pattern = r"^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} - "
+    message_pattern = r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}) - ([^:]+): (.+)"
+
+    # === INITIALISATION DES DONN√âES ===
+    messages_par_jour = defaultdict(lambda: defaultdict(int))
+    caracteres_par_jour = defaultdict(lambda: defaultdict(int))
+    medias_par_jour = defaultdict(lambda: defaultdict(int))
+    emojis_par_jour = defaultdict(lambda: defaultdict(int))
+    heures_messages = defaultdict(int)
+    jours_semaine_messages = defaultdict(int)
+    timestamps = []
+
+    plus_grand_message = ""
+    auteur_plus_grand_message = ""
+    taille_plus_grand_message = 0
+
+    # === FONCTION POUR COMPTER LES EMOJIS ===
+    def count_emojis(text):
+        return sum(1 for char in text if char in emoji.EMOJI_DATA)
+
+    # === CHARGEMENT ET RECONSTRUCTION DES MESSAGES ===
+    with open(fichiertxt, encoding="utf-8") as f:
+        lignes = f.readlines()
+
+    messages = []
+    message_en_cours = ""
+    for ligne in lignes:
+        if re.match(ligne_pattern, ligne):
+            if message_en_cours:
+                messages.append(message_en_cours.strip())
+            message_en_cours = ligne.strip()
+        else:
+            message_en_cours += " " + ligne.strip()
+    if message_en_cours:
+        messages.append(message_en_cours.strip())
+
+    # === ANALYSE DES MESSAGES ===
+    for message in messages:
+        match = re.match(message_pattern, message)
+        if match:
+            date_str, auteur, contenu = match.groups()
+            try:
+                date = datetime.strptime(date_str, FORMAT_DATE)
+            except ValueError:
+                continue
+            if date >= datedebut:
+                jour = date.date()
+                messages_par_jour[auteur][jour] += 1
+                caracteres_par_jour[auteur][jour] += len(contenu)
+                emojis_par_jour[auteur][jour] += count_emojis(contenu)
+                if "<M√©dias omis>" in contenu or "<Media omitted>" in contenu:
+                    medias_par_jour[auteur][jour] += 1
+                heure = date.hour
+                tranche = (heure // 2) * 2
+                heures_messages[tranche] += 1
+                jours_semaine_messages[date.strftime("%A")] += 1
+                timestamps.append(date)
+
+                if len(contenu) > taille_plus_grand_message:
+                    taille_plus_grand_message = len(contenu)
+                    plus_grand_message = contenu
+                    auteur_plus_grand_message = auteur
+
+    # === CONVERTIR EN DATAFRAMES ===
+    def to_dataframe(dictionnaire):
+        data = defaultdict(dict)
+        for auteur in dictionnaire:
+            for jour in dictionnaire[auteur]:
+                data[jour][auteur] = dictionnaire[auteur][jour]
+        df = pd.DataFrame.from_dict(data, orient="index").fillna(0).sort_index()
+        df["Total"] = df.sum(axis=1)
+        return df
+
+    df_messages = to_dataframe(messages_par_jour)
+    df_caracteres = to_dataframe(caracteres_par_jour)
+    df_medias = to_dataframe(medias_par_jour)
+    df_emojis = to_dataframe(emojis_par_jour)
+
+    # === MOYENNE DE CARACT√àRES PAR MESSAGE ===
+    df_moyenne_caracteres = df_caracteres.copy()
+    for col in df_messages.columns:
+        df_moyenne_caracteres[col] = df_caracteres[col] / df_messages[col]
+    df_moyenne_caracteres = df_moyenne_caracteres.fillna(0)
+
+    # === TOP 10 AUTEURS ===
+    if "Total" in df_messages.columns:
+        top_10 = df_messages.drop(columns="Total").sum().sort_values(ascending=False).head(10).index.tolist()
+    else:
+        top_10 = df_messages.sum().sort_values(ascending=False).head(10).index.tolist()
+
+    # Si aucun top_10 n'a √©t√© d√©tect√©
+    if not top_10:
+        lignes_stats.append("‚ùå Aucun auteur d√©tect√©. V√©rifie que le fichier contient des messages valides apr√®s la date d√©finie.")
+        return
+
+    # === STATISTIQUES G√âN√âRALES ===
+    lignes_stats.append("\nüìä STATISTIQUES G√âN√âRALES")
+    lignes_stats.append("-" * 40)
+
+    total_messages = df_messages["Total"].sum()
+    total_jours = (df_messages.index[-1] - df_messages.index[0]).days + 1
+    utilisateurs = df_messages.columns.drop("Total").tolist()
+    total_caracteres = df_caracteres["Total"].sum()
+    moyenne_messages_jour = total_messages / total_jours
+    moyenne_longueur_message = total_caracteres / total_messages
+
+    plus_bavard_msg = df_messages.drop(columns="Total").sum().idxmax()
+    plus_bavard_chars = df_caracteres.drop(columns="Total").sum().idxmax()
+
+    lignes_stats.append(f"üßë‚Äçü§ù‚Äçüßë Nombre d'utilisateurs : {len(utilisateurs)}")
+    lignes_stats.append(f"üóìÔ∏è P√©riode analys√©e       : {df_messages.index[0]} ‚Üí {df_messages.index[-1]}")
+    lignes_stats.append(f"üí¨ Total messages         : {int(total_messages)}")
+    lignes_stats.append(f"üß† Total caract√®res       : {int(total_caracteres)}")
+    lignes_stats.append(f"üìà Moyenne messages/jour : {moyenne_messages_jour:.2f}")
+    lignes_stats.append(f"‚úçÔ∏è Longueur moyenne msg   : {moyenne_longueur_message:.2f} caract√®res")
+    lignes_stats.append(f"üèÜ Utilisateur le + bavard (messages) : {plus_bavard_msg}")
+    lignes_stats.append(f"üèÜ Utilisateur le + bavard (caract√®res) : {plus_bavard_chars}")
+
+    lignes_stats.append(f"\nüöÄ Le plus gros message :")
+    lignes_stats.append(f"üë§ Auteur : {auteur_plus_grand_message}")
+    lignes_stats.append(f"üìè Taille : {taille_plus_grand_message} caract√®res")
+    lignes_stats.append(f"üí¨ Message : {plus_grand_message[:300]}...")
+
+    # === ANALYSES SUPPL√âMENTAIRES ===
+
+    # 1. Moyenne des messages par tranche horaire (2h)
+    lignes_stats.append("\n‚è∞ Moyenne des messages par tranche horaire (2h) :")
+    tranches = sorted(heures_messages.keys())
+    total_jours_uniques = len(df_messages.index)
+    for tranche in tranches:
+        moyenne = heures_messages[tranche] / total_jours_uniques
+        lignes_stats.append(f"{tranche:02d}h - {tranche+2:02d}h : {moyenne:.2f} messages/jour")
+
+    # 2. Moyenne des messages par jour de la semaine
+    lignes_stats.append("\nüìÖ Moyenne des messages par jour de la semaine :")
+    for jour in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]:
+        count = jours_semaine_messages[jour]
+        occurences = sum(1 for d in df_messages.index if d.strftime("%A") == jour)
+        moyenne = count / occurences if occurences > 0 else 0
+        lignes_stats.append(f"{jour} : {moyenne:.2f} messages")
+
+    # 3. D√©lai moyen entre deux messages
+    if len(timestamps) >= 2:
+        timestamps.sort()
+        delais = [(t2 - t1).total_seconds() for t1, t2 in zip(timestamps, timestamps[1:])]
+        moyenne_delai = sum(delais) / len(delais)
+        minutes = moyenne_delai / 60
+        lignes_stats.append(f"\n‚è≥ D√©lai moyen entre deux messages : {minutes:.2f} minutes")
+
+    # === AFFICHAGE DES GRAPHIQUES (am√©lior√©) ===
+    fig, axes = plt.subplots(4, 1, figsize=(16, 18), sharex=True)
+
+    def plot_subplot(ax, df, title, ylabel):
+        width = 1.5
+        dates = df.index
+        auteurs_valides = [a for a in top_10 if a in df.columns]
+        n = len(auteurs_valides)
+        for i, auteur in enumerate(auteurs_valides):
+            offset = (i - n / 2) * (width / n)
+            bars = [d + pd.Timedelta(days=offset) for d in dates]
+            ax.bar(bars, df[auteur], width=width / n, label=auteur, align='center', alpha=0.8)
+        ax.set_title(title, fontsize=14)
+        ax.set_ylabel(ylabel)
+        ax.legend(loc='center left', bbox_to_anchor=(1.0, 0.5), title="Utilisateurs")
+
+    plot_subplot(axes[0], df_messages, "üì® Nombre de messages par jour", "Messages")
+    plot_subplot(axes[1], df_medias, "üñºÔ∏è Nombre de m√©dias par jour", "M√©dias")
+    plot_subplot(axes[2], df_moyenne_caracteres, "‚úçÔ∏è Moyenne de caract√®res par message", "Caract√®res / message")
+    plot_subplot(axes[3], df_emojis, "üòä Nombre d'emojis par jour", "Emojis")
+
+    axes[3].set_xlabel("Date")
+    plt.xticks(rotation=45)
+    plt.tight_layout(rect=[0, 0, 0.85, 1])
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
+    compteur += 1
+    plt.close()
+
+    # === NUAGES DE MOTS ===
+    texte_complet = " ".join([re.sub(r"[^a-zA-Z√Ä-√ø\s]", "", m.split(":", 1)[-1]) for m in messages if ":" in m])
+    wordcloud = WordCloud(width=800, height=400, background_color="white").generate(texte_complet)
+    plt.figure(figsize=(10, 5))
+    plt.imshow(wordcloud, interpolation="bilinear")
+    plt.axis("off")
+    plt.title("üß† Nuage de mots")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
+    compteur += 1
+    plt.close()
+
+    # === ACTIVIT√â HEURE √ó JOUR (HEATMAP) ===
+    heatmap_data = pd.DataFrame(0, index=range(24), columns=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+    for t in timestamps:
+        heatmap_data.loc[t.hour, t.strftime("%A")] += 1
+    plt.figure(figsize=(10, 6))
+    sns.heatmap(heatmap_data, cmap="YlGnBu", linewidths=0.5, annot=True, fmt=".0f")
+    plt.title("üå°Ô∏è Activit√© par heure et jour de la semaine")
+    plt.ylabel("Heure")
+    plt.xlabel("Jour de la semaine")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
+    compteur += 1
+    plt.close()
+
+    # === TEXTES VS M√âDIAS ===
+    total_medias = df_medias["Total"].sum()
+    total_textes = df_messages["Total"].sum() - total_medias
+    plt.pie([total_textes, total_medias], labels=["Textes", "M√©dias"], autopct="%1.1f%%", startangle=90, colors=["#66b3ff", "#ff9999"])
+    plt.title("üìä R√©partition Textes / M√©dias")
+    plt.axis("equal")
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
+    compteur += 1
+    plt.close()
+
+    # == Auteurs ==
+    top_auteurs = df_messages.drop(columns="Total").sum().sort_values(ascending=False).head(10)
+
+    plt.figure(figsize=(10, 6))
+    sns.barplot(
+        x=top_auteurs.values,
+        y=top_auteurs.index,
+        palette="viridis"
+    )
+    plt.title("üèÜ Top 10 des auteurs par nombre de messages")
+    plt.xlabel("Nombre de messages")
+    plt.ylabel("Auteur")
+    plt.grid(axis="x", linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    plt.savefig(f"{dossiersortie}/image_{compteur}.png")
+    compteur += 1
+    plt.close()
+
+    with open(f"{dossiersortie}/statistiques.txt", "w", encoding="utf-8") as f:
+        f.write("\n".join(lignes_stats))
+
+===== Fichier: app\utils\__init__.py =====
+
+
+===== Fichier: dev_utils\arborescence.txt =====
+
+C:\Users\marcb\Developpement\mon_site\
++-- .github
+¶   +-- workflows
+¶       +-- deploy.yml
++-- .gitignore
++-- .idea
+¶   +-- .gitignore
+¶   +-- copilot.data.migration.agent.xml
+¶   +-- copilot.data.migration.ask.xml
+¶   +-- copilot.data.migration.ask2agent.xml
+¶   +-- copilot.data.migration.edit.xml
+¶   +-- dataSources
+¶   ¶   +-- 7e80c83a-9c7c-4865-bffb-cf2c09def6c0
+¶   ¶   +-- 7e80c83a-9c7c-4865-bffb-cf2c09def6c0.xml
+¶   +-- dataSources.local.xml
+¶   +-- dataSources.xml
+¶   +-- inspectionProfiles
+¶   ¶   +-- profiles_settings.xml
+¶   +-- misc.xml
+¶   +-- mon_site.iml
+¶   +-- QuickJinja_project.xml
+¶   +-- sqldialects.xml
+¶   +-- vcs.xml
+¶   +-- workspace.xml
++-- __pycache__
+¶   +-- wgsi.cpython-313.pyc
++-- app
+¶   +-- __init__.py
+¶   +-- __pycache__
+¶   ¶   +-- __init__.cpython-313.pyc
+¶   ¶   +-- config.cpython-313.pyc
+¶   +-- config.py
+¶   +-- instance
+¶   ¶   +-- app.db
+¶   +-- models
+¶   ¶   +-- __init__.py
+¶   ¶   +-- __pycache__
+¶   ¶   ¶   +-- __init__.cpython-313.pyc
+¶   ¶   ¶   +-- blog.cpython-313.pyc
+¶   ¶   ¶   +-- whatsapp_model.cpython-313.pyc
+¶   ¶   +-- blog.py
+¶   ¶   +-- whatsapp_model.py
+¶   +-- routes
+¶   ¶   +-- __init__.py
+¶   ¶   +-- __pycache__
+¶   ¶   ¶   +-- __init__.cpython-313.pyc
+¶   ¶   ¶   +-- admin.cpython-313.pyc
+¶   ¶   ¶   +-- base.cpython-313.pyc
+¶   ¶   ¶   +-- blog.cpython-313.pyc
+¶   ¶   ¶   +-- drive.cpython-313.pyc
+¶   ¶   ¶   +-- external.cpython-313.pyc
+¶   ¶   ¶   +-- main.cpython-313.pyc
+¶   ¶   ¶   +-- nasa_image_viewer.cpython-313.pyc
+¶   ¶   ¶   +-- resultats_sondage.cpython-313.pyc
+¶   ¶   ¶   +-- whatsapp.cpython-313.pyc
+¶   ¶   +-- admin.py
+¶   ¶   +-- base.py
+¶   ¶   +-- blog.py
+¶   ¶   +-- drive.py
+¶   ¶   +-- external.py
+¶   ¶   +-- main.py
+¶   ¶   +-- nasa_image_viewer.py
+¶   ¶   +-- resultats_sondage.py
+¶   ¶   +-- whatsapp.py
+¶   +-- static
+¶   ¶   +-- admin
+¶   ¶   +-- blog
+¶   ¶   +-- drive
+¶   ¶   ¶   +-- drive
+¶   ¶   ¶       +-- ActualitÈ histoire
+¶   ¶   ¶       ¶   +-- Actu de la semaine du 4.docx
+¶   ¶   ¶       ¶   +-- PrÈsentation1.pptx
+¶   ¶   ¶       +-- AE M3 MARC HECTOR
+¶   ¶   ¶       ¶   +-- V1.rw3
+¶   ¶   ¶       ¶   +-- v2.jpg
+¶   ¶   ¶       ¶   +-- v2.rw3
+¶   ¶   ¶       +-- TP MArc
+¶   ¶   ¶       ¶   +-- graphe G1 et V.jpg
+¶   ¶   ¶       ¶   +-- tp ae 1.rw3
+¶   ¶   ¶       +-- TP P01 cinematique Marc
+¶   ¶   ¶           +-- capture.avi
+¶   ¶   ¶           +-- etude mvt accelere
+¶   ¶   ¶           ¶   +-- acceleratoion.png
+¶   ¶   ¶           ¶   +-- marc.rw3
+¶   ¶   ¶           ¶   +-- position.png
+¶   ¶   ¶           ¶   +-- vitesse.png
+¶   ¶   ¶           +-- etude mvt horizontal
+¶   ¶   ¶           ¶   +-- capture.avi
+¶   ¶   ¶           ¶   +-- graphe acceleration.jpg
+¶   ¶   ¶           ¶   +-- graphe position.jpg
+¶   ¶   ¶           ¶   +-- graphe vitesse.jpg
+¶   ¶   ¶           ¶   +-- Marc v1.rw3
+¶   ¶   ¶           +-- etude mvt incline ralenti
+¶   ¶   ¶           ¶   +-- acceleration.png
+¶   ¶   ¶           ¶   +-- capture.avi
+¶   ¶   ¶           ¶   +-- marc.rw3
+¶   ¶   ¶           ¶   +-- position.png
+¶   ¶   ¶           ¶   +-- vitesse.png
+¶   ¶   ¶           +-- TP P1
+¶   ¶   ¶               +-- pythonP1
+¶   ¶   ¶               ¶   +-- roue.csv
+¶   ¶   ¶               ¶   +-- Vecteurs.py
+¶   ¶   ¶               +-- roue-velo.avi
+¶   ¶   ¶               +-- roue-velo.mp4
+¶   ¶   ¶               +-- Vecteurs.py
+¶   ¶   +-- external
+¶   ¶   +-- favicon.ico
+¶   ¶   +-- main
+¶   ¶   ¶   +-- about.md
+¶   ¶   +-- nasa_image_viewer
+¶   ¶   ¶   +-- images
+¶   ¶   ¶       +-- a13module_damage.jpg
+¶   ¶   ¶       +-- airglow_allsky_beletsky.jpg
+¶   ¶   ¶       +-- AirglowFan_Lane_960.jpg
+¶   ¶   ¶       +-- am1316_hst.jpg
+¶   ¶   ¶       +-- antikythera_wikipedia_960.jpg
+¶   ¶   ¶       +-- antrho_uks_big.jpg
+¶   ¶   ¶       +-- auroramilkyway_strand_910.jpg
+¶   ¶   ¶       +-- azcrater_lpi.jpg
+¶   ¶   ¶       +-- BhShredder_NASA_1080.jpg
+¶   ¶   ¶       +-- casimirsphere_mohideen_960.jpg
+¶   ¶   ¶       +-- CenA_wfpc2.jpg
+¶   ¶   ¶       +-- cluster_bk.gif
+¶   ¶   ¶       +-- compton2_sts37.jpg
+¶   ¶   ¶       +-- cone_hst.jpg
+¶   ¶   ¶       +-- crabmosaic_hst_c80.jpg
+¶   ¶   ¶       +-- crejecta_ramaty.jpg
+¶   ¶   ¶       +-- DarkTowerGoldmanF900c.jpg
+¶   ¶   ¶       +-- delta_nasa.gif
+¶   ¶   ¶       +-- DolphinNebulaHOO_1024.jpg
+¶   ¶   ¶       +-- domesky_gino.jpg
+¶   ¶   ¶       +-- dumbbell_noao.jpg
+¶   ¶   ¶       +-- epimetheus2_cassini_big.jpg
+¶   ¶   ¶       +-- europafrost_gal.jpg
+¶   ¶   ¶       +-- europarotmovie_gal.gif
+¶   ¶   ¶       +-- flyganymede_gal_big.jpg
+¶   ¶   ¶       +-- fogbow_keith.jpg
+¶   ¶   ¶       +-- galacticeye_perrot.jpg
+¶   ¶   ¶       +-- Geminids46P_jcc_1080.jpg
+¶   ¶   ¶       +-- GumMountain_WangJin_1080.jpg
+¶   ¶   ¶       +-- Helix_SpitzerSchmidt_960.jpg
+¶   ¶   ¶       +-- helixdeep_hambsch720.jpg
+¶   ¶   ¶       +-- Hoag_HubbleBlanco_1080.jpg
+¶   ¶   ¶       +-- horsehead_cfht.jpg
+¶   ¶   ¶       +-- ic1396_wood.jpg
+¶   ¶   ¶       +-- ic443_schedler_17.jpg
+¶   ¶   ¶       +-- interchangeable_cassini.jpg
+¶   ¶   ¶       +-- iosunset_galileo.jpg
+¶   ¶   ¶       +-- JackFusco_ZodiacalLightPortrait900.jpg
+¶   ¶   ¶       +-- JupiterUV_HubbleSchmidt_960.jpg
+¶   ¶   ¶       +-- keplersnr_chandra.jpg
+¶   ¶   ¶       +-- LagoonTrifid_vdBerge_1080.jpg
+¶   ¶   ¶       +-- lagoontrifidmars_demeter_1080c.jpg
+¶   ¶   ¶       +-- lighthouse_landolfi.jpg
+¶   ¶   ¶       +-- longstorm_cassini_960.jpg
+¶   ¶   ¶       +-- LovejoyJiajieZhang.jpg
+¶   ¶   ¶       +-- lovell_jod.gif
+¶   ¶   ¶       +-- m100_hst.jpg
+¶   ¶   ¶       +-- m101_block.jpg
+¶   ¶   ¶       +-- m29_hjh.jpg
+¶   ¶   ¶       +-- m42_hst_c45.jpg
+¶   ¶   ¶       +-- M63LRGB_hallas_800.jpg
+¶   ¶   ¶       +-- magellan_venus1.gif
+¶   ¶   ¶       +-- mars10_st_path.jpg
+¶   ¶   ¶       +-- marsarch_pacholka.jpg
+¶   ¶   ¶       +-- MayanMilkyWay_Fernandez_1080.jpg
+¶   ¶   ¶       +-- MilkyWay-CorePanorama_8738-Cr-Anno1080.jpg
+¶   ¶   ¶       +-- moonpan_apollo17.jpg
+¶   ¶   ¶       +-- MWTree_Toledano_1080.jpg
+¶   ¶   ¶       +-- naql2_credner.jpg
+¶   ¶   ¶       +-- NGC1532_gendler_c800.jpg
+¶   ¶   ¶       +-- ngc1850b_vlt.jpg
+¶   ¶   ¶       +-- NGC4753_HubbleReinartz_960.jpg
+¶   ¶   ¶       +-- ngc6357_hubble_960.jpg
+¶   ¶   ¶       +-- ngc7129_fera800.jpg
+¶   ¶   ¶       +-- oberon2_usgs.jpg
+¶   ¶   ¶       +-- parkerlaunchperseids.apodDemeter1024.jpg
+¶   ¶   ¶       +-- pillars4_hst.jpg
+¶   ¶   ¶       +-- proximacen1_aao.jpg
+¶   ¶   ¶       +-- quiddich_sts92.jpg
+¶   ¶   ¶       +-- scorpio_guisard_960.jpg
+¶   ¶   ¶       +-- southernsky_garradd.jpg
+¶   ¶   ¶       +-- stephansquintet_hubblesmall.jpg
+¶   ¶   ¶       +-- STSCI-H-p2006a-h-1024x614.jpg
+¶   ¶   ¶       +-- tadpole_hst.jpg
+¶   ¶   ¶       +-- tripcrwn_dc.jpg
+¶   ¶   ¶       +-- venustrans_trace3d_c1.jpg
+¶   ¶   ¶       +-- zodiacal_dm.jpg
+¶   ¶   +-- opengraph.jpg
+¶   ¶   +-- resultats_sondage
+¶   ¶   ¶   +-- question_01.png
+¶   ¶   ¶   +-- question_02.png
+¶   ¶   ¶   +-- question_03.png
+¶   ¶   ¶   +-- question_04.png
+¶   ¶   ¶   +-- question_05.png
+¶   ¶   ¶   +-- question_06.png
+¶   ¶   ¶   +-- question_07.png
+¶   ¶   ¶   +-- question_08.png
+¶   ¶   ¶   +-- question_09.png
+¶   ¶   ¶   +-- question_10.png
+¶   ¶   ¶   +-- question_11.png
+¶   ¶   ¶   +-- question_12.png
+¶   ¶   ¶   +-- question_13.png
+¶   ¶   ¶   +-- question_14.png
+¶   ¶   ¶   +-- question_15.png
+¶   ¶   ¶   +-- question_16.png
+¶   ¶   ¶   +-- question_17.png
+¶   ¶   ¶   +-- question_18.png
+¶   ¶   ¶   +-- question_19.png
+¶   ¶   ¶   +-- question_20.png
+¶   ¶   ¶   +-- question_21.png
+¶   ¶   ¶   +-- question_22.png
+¶   ¶   ¶   +-- question_23.png
+¶   ¶   ¶   +-- question_24.png
+¶   ¶   ¶   +-- question_25.png
+¶   ¶   ¶   +-- question_26.png
+¶   ¶   +-- style.css
+¶   ¶   +-- whatsapp
+¶   +-- templates
+¶   ¶   +-- admin
+¶   ¶   ¶   +-- admin_log.html
+¶   ¶   +-- base
+¶   ¶   ¶   +-- 401.html
+¶   ¶   ¶   +-- 404.html
+¶   ¶   +-- base.html
+¶   ¶   +-- blog
+¶   ¶   ¶   +-- base_blog.html
+¶   ¶   ¶   +-- create_blog.html
+¶   ¶   ¶   +-- edit_blog.html
+¶   ¶   ¶   +-- index_blog.html
+¶   ¶   ¶   +-- post_blog.html
+¶   ¶   +-- drive
+¶   ¶   ¶   +-- drive.html
+¶   ¶   +-- main
+¶   ¶   ¶   +-- about.html
+¶   ¶   ¶   +-- index.html
+¶   ¶   +-- nasa_image_viewer
+¶   ¶   ¶   +-- base_nasa.html
+¶   ¶   ¶   +-- index_nasa.html
+¶   ¶   +-- resultats_sondage
+¶   ¶   ¶   +-- resultats_sondage.html
+¶   ¶   +-- whatsapp
+¶   ¶       +-- whatsapp.html
+¶   ¶       +-- whatsapp_password.html
+¶   ¶       +-- whatsapp_stats.html
+¶   +-- utils
+¶       +-- __init__.py
+¶       +-- __pycache__
+¶       ¶   +-- __init__.cpython-313.pyc
+¶       ¶   +-- stats_final.cpython-313.pyc
+¶       +-- stats_final.py
++-- dev_utils
+¶   +-- marc.ps1
+¶   +-- marc2.ps1
+¶   +-- TODO
++-- logs
+¶   +-- app.log
+¶   +-- drive.log
+¶   +-- nasa.log
+¶   +-- whatsapp.log
++-- wgsi.py
+
+
+===== Fichier: dev_utils\concatenation.txt =====
+

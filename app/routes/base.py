@@ -1,7 +1,10 @@
 from flask import Blueprint, render_template
 import os
 
-base_bp = Blueprint('base', __name__)
+base_bp = Blueprint('base', __name__,
+template_folder = "../templates/base",
+static_folder = "../static/base"
+)
 
 @base_bp.app_context_processor
 def dynamic_endpoints():
