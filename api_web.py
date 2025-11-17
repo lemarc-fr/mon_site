@@ -13,7 +13,7 @@ from flask_security.utils import verify_password
 
 from utils.get_ip import get_ip_from_mac_linux
 from utils.models import db, User, Role
-from utils.sendcommand import sendcommand  # syntaxe sendcommand(computer.name, commande) -> result
+from utils.actions import *
 from utils.json_ops import load_status, save_status
 from utils.time import get_time
 
@@ -85,7 +85,6 @@ def update_field():
 def refresh_status():
     return jsonify(load_status(STATUS_FILE))
 
-# Routes Flask
 @app.route('/api/login', methods=['POST'])
 def login():
     username = request.json.get("username")
@@ -114,16 +113,6 @@ def get_computers():
     ]
     return jsonify(sanitized_computers)
 
-
-async def fetch_screenshot_sftp(host, username, remote_path, local_path):
-    import asyncssh
-    logging.info(f"Starting SFTP transfer from {host}:{remote_path} to {local_path}")
-    async with asyncssh.connect(host, username=username) as conn:
-        async with conn.start_sftp_client() as sftp:
-            await sftp.get(remote_path, local_path)
-    logging.info("SFTP transfer completed")
-
-
 @app.route('/api/actions', methods=['POST'])
 @jwt_required()
 def actions():
@@ -143,55 +132,7 @@ def actions():
         return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
 
     try:
-        if action == "screenshot":
-            # 1. Exécuter la tâche planifiée sur le PC distant
-            sendcommand(computer_name, 'schtasks /Run /TN "CaptureEcran"')
-
-            # 2. Chemin du screenshot sur le PC distant
-            remote_screenshot_path = r"C:\Users\Public\screenshot.png"
-
-            # 3. Construire le chemin de destination sur le Raspberry Pi
-            timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-            pi_filename = f"{computer_name}_{timestamp}.png"
-            pi_path = f"/home/Marc/Developpement/Web/mon_api/static/screenshots/{pi_filename}"
-
-            # 4. Transfert via SSH depuis le PC distant vers le Pi
-            ssh_command = (
-                f'sshpass -p "150718" scp "{remote_screenshot_path}" Marc@192.168.0.35:"{pi_path}"'
-            )
-            sendcommand(computer_name, ssh_command)
-
-            # 5. Mettre à jour le status.json
-            computer['last_screenshot'] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-            computer['screenshot'] = url_for('static', filename=f"screenshots/{pi_filename}", _external=True)
-            save_status(computers, STATUS_FILE)
-
-            return jsonify({
-                "isSuccessful": True,
-                "result_type": "image",
-                "content": computer['screenshot']
-            })
-
-        else:
-            # Les autres actions Windows
-            action_commands = {
-                "cpu_usage": "wmic cpu get loadpercentage",
-                "ram_usage": "wmic OS get FreePhysicalMemory,TotalVisibleMemorySize /Value",
-                "restart": "shutdown /r /t 0",
-                "lock": "rundll32.exe user32.dll,LockWorkStation",
-                "power": "shutdown /s /t 0",
-                "message": f'msg * "{msg}"' if msg else None
-            }
-
-            command = action_commands.get(action)
-            if not command:
-                return jsonify({"isSuccessful": False, "content": "Unknown action"}), 400
-            if command is None:
-                return jsonify({"isSuccessful": False, "content": "Missing message content"}), 400
-
-            result = sendcommand(computer_name, command)
-            return jsonify({"isSuccessful": True, "result_type": "text", "content": str(result)})
-
+        pass
     except Exception as e:
         logging.exception(f"Failed to perform action {action} on {computer_name}")
         return jsonify({"isSuccessful": False, "content": str(e)}), 500
