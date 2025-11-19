@@ -32,7 +32,7 @@
     {% for image in images %}
     <div class="col-sm-6 col-md-4 col-lg-3 image-item" data-type="{% if image.startswith('earth_') %}earth{% else %}apod{% endif %}">
         <div class="card h-100 shadow-sm">
-            <img src="{{ url_for('static', filename='images/' ~ image) }}"
+            <img src="{{ url_for('static', filename='nasa_image_viewer/images/' ~ image) }}"
                  class="card-img-top zoomable"
                  alt="{{ image }}"
                  data-index="{{ loop.index0 }}">
@@ -78,7 +78,7 @@
         return col;
     }
 
-    const base_url = "{{ url_for('static', filename='images/') }}";
+    const base_url = "{{ url_for('static', filename='nasa_image_viewer/images/') }}";
     let currentIndex = 0;
 
     const lightbox = document.getElementById("lightbox");
