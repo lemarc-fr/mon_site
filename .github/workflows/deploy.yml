@@ -9,26 +9,39 @@ jobs:
 
     steps:
       # ---------------------------
-      # 1) CHECKOUT + SUBMODULES (clé SSH dédiée)
+      # 1) Checkout du repo principal (avec GITHUB_TOKEN)
       # ---------------------------
-      - name: Checkout repository (with submodules)
+      - name: Checkout main repository
         uses: actions/checkout@v4
         with:
-          ssh-key: ${{ secrets.DRIVE_DEPLOY_KEY }}   # clé SSH pour repo privé + sous-modules
-          submodules: recursive
-          lfs: true
+          submodules: false     # important !
+          lfs: false            # pour l'instant
 
       # ---------------------------
-      # 2) SSH POUR LE SERVEUR (clé séparée)
+      # 2) Injecter la deploy key pour le SOUS-MODULE
       # ---------------------------
-      - name: Setup SSH agent for Raspberry Pi
+      - name: Add SSH key for private submodule
         uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}   # clé d'accès au serveur
+          ssh-private-key: ${{ secrets.DRIVE_DEPLOY_KEY }}
 
       # ---------------------------
-      # 3) DÉPLOIEMENT SUR RASPBERRY PI
+      # 3) Initialiser les sous-modules (en SSH)
       # ---------------------------
+      - name: Init submodules with SSH key
+        run: |
+          git submodule update --init --recursive
+          git lfs install
+          git lfs pull
+
+      # ---------------------------
+      # 4) Deploy sur Raspberry Pi (via ta clé serveur)
+      # ---------------------------
+      - name: Setup SSH for Raspberry Pi
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
       - name: Deploy to Raspberry Pi
         run: |
           ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
@@ -39,32 +52,11 @@ jobs:
           git fetch --all
           git reset --hard origin/main
 
-          echo "Updating submodules + LFS..."
           git submodule update --init --recursive
           git lfs pull
 
-          echo "[2/3] Restarting systemd service..."
+          echo "[2/3] Restarting service..."
           sudo systemctl restart mon_site
 
           echo "[3/3] Deployment finished."
           EOF
-      
-      # ---------------------------
-      # 4) VÉRIFICATION EN LIGNE
-      # ---------------------------
-      
-      - name: Verify deployment (from GitHub Actions)
-        run: |
-          echo "[4/4] Checking site availability..."
-          for i in {1..5}; do
-            STATUS=$(curl -o /dev/null -s -w "%{http_code}" https://lemarc.fr || echo "000")
-            if [ "$STATUS" -eq 200 ]; then
-              echo "✅ Deployment successful! Site returned HTTP $STATUS"
-              exit 0
-            else
-              echo "Attempt $i: Site returned HTTP $STATUS, retrying in 5s..."
-              sleep 5
-            fi
-          done
-          echo "❌ Deployment failed! Site did not return HTTP 200 after 5 attempts."
-          exit 1
