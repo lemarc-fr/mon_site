@@ -8,18 +8,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ---------------------------
+      # 1) CHECKOUT + SUBMODULES (clé SSH dédiée)
+      # ---------------------------
       - name: Checkout repository (with submodules)
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.PAT_GITHUB }}   # indispensable pour sous-modules privés
+          ssh-key: ${{ secrets.DRIVE_DEPLOY_KEY }}   # clé SSH pour repo privé + sous-modules
           submodules: recursive
           lfs: true
 
-      - name: Setup SSH agent
+      # ---------------------------
+      # 2) SSH POUR LE SERVEUR (clé séparée)
+      # ---------------------------
+      - name: Setup SSH agent for Raspberry Pi
         uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}   # clé d'accès au serveur
 
+      # ---------------------------
+      # 3) DÉPLOIEMENT SUR RASPBERRY PI
+      # ---------------------------
       - name: Deploy to Raspberry Pi
         run: |
           ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
@@ -30,7 +39,7 @@ jobs:
           git fetch --all
           git reset --hard origin/main
 
-          # Mettre à jour le submodule et récupérer les gros fichiers LFS
+          echo "Updating submodules + LFS..."
           git submodule update --init --recursive
           git lfs pull
 
@@ -39,7 +48,11 @@ jobs:
 
           echo "[3/3] Deployment finished."
           EOF
-
+      
+      # ---------------------------
+      # 4) VÉRIFICATION EN LIGNE
+      # ---------------------------
+      
       - name: Verify deployment (from GitHub Actions)
         run: |
           echo "[4/4] Checking site availability..."
@@ -55,4 +68,3 @@ jobs:
           done
           echo "❌ Deployment failed! Site did not return HTTP 200 after 5 attempts."
           exit 1
-
