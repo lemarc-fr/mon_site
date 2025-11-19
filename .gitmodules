@@ -1,3 +1,3 @@
 [submodule "app/static/drive/drive"]
 	path = app/static/drive/drive
-	url = https://github.com/marcbrunet92/drive
+	url = git@github.com:marcbrunet92/drive.git
