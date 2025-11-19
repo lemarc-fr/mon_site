@@ -11,8 +11,9 @@ jobs:
       - name: Checkout repository (with submodules)
         uses: actions/checkout@v4
         with:
-          submodules: recursive  # récupère tous les submodules
-          lfs: true             # active Git LFS pour les fichiers volumineux
+          token: ${{ secrets.PAT_GITHUB }}   # indispensable pour sous-modules privés
+          submodules: recursive
+          lfs: true
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
