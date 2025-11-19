@@ -8,8 +8,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout repository (with submodules)
         uses: actions/checkout@v4
+        with:
+          submodules: recursive  # récupère tous les submodules
+          lfs: true             # active Git LFS pour les fichiers volumineux
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
@@ -22,17 +25,23 @@ jobs:
           set -e
           cd /home/Marc/Developpement/Web/mon_site
 
-          echo "[1/2] Pulling latest code..."
+          echo "[1/3] Pulling latest code..."
           git fetch --all
           git reset --hard origin/main
 
-          echo "[2/2] Restarting systemd service..."
+          # Mettre à jour le submodule et récupérer les gros fichiers LFS
+          git submodule update --init --recursive
+          git lfs pull
+
+          echo "[2/3] Restarting systemd service..."
           sudo systemctl restart mon_site
+
+          echo "[3/3] Deployment finished."
           EOF
 
       - name: Verify deployment (from GitHub Actions)
         run: |
-          echo "[3/3] Checking site availability..."
+          echo "[4/4] Checking site availability..."
           for i in {1..5}; do
             STATUS=$(curl -o /dev/null -s -w "%{http_code}" https://lemarc.fr || echo "000")
             if [ "$STATUS" -eq 200 ]; then
@@ -45,3 +54,4 @@ jobs:
           done
           echo "❌ Deployment failed! Site did not return HTTP 200 after 5 attempts."
           exit 1
+
