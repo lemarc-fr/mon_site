@@ -125,7 +125,7 @@ def drive_preview():
         abort(403)
     ext = os.path.splitext(abs_path)[1].lower()
 
-    if ext in ['.jpg', '.jpeg', '.png', '.gif', '.pdf']:
+    if ext in ['.jpg', '.jpeg', '.png', '.gif', '.pdf', '.docx']:
         return send_file(abs_path)
     elif ext in ['.txt', '.md', '.csv', '.html', '.js', '.py', '.cpp', '.h', '.c']:
         with open(abs_path, 'r', encoding='utf-8', errors='ignore') as f:
