@@ -29,16 +29,24 @@ jobs:
           git fetch --all
           git reset --hard origin/main
 
-          # Mettre à jour le submodule et récupérer les gros fichiers LFS
-          git submodule update --init --recursive
-          git lfs pull
-
           echo "[2/3] Restarting systemd service..."
           sudo systemctl restart mon_site
 
           echo "[3/3] Deployment finished."
           EOF
+          
+      - name: Update external submodule
+        run: |
+          ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
+          set -e
 
+          echo "[Updating external submodule]"
+          cd /home/Marc/Developpement/Web/mon_site/app/static/drive/drive
+          git fetch --all
+          git reset --hard origin/main
+
+          EOF
+          
       - name: Verify deployment (from GitHub Actions)
         run: |
           echo "[4/4] Checking site availability..."
