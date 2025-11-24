@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Drive{% endblock %}
 
+{% block head %}
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.js"></script>
+{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
 
@@ -117,6 +122,7 @@ function preview(filePath) {
     const supportedImages = ['jpg', 'jpeg', 'png', 'gif'];
     const supportedText = ['txt', 'py', 'md', 'csv', 'html', 'js', 'json', 'xml', 'yml', 'yaml', 'sh', 'c', 'cpp'];
     const supportedPDF = ['pdf'];
+    const supportedDocx = ['docx'];
 
     const languageMap = {
         py: 'python',
@@ -149,6 +155,20 @@ function preview(filePath) {
             .then(data => {
                 container.innerHTML = `<pre><code class="language-${lang}">${data}</code></pre>`;
                 hljs.highlightAll();
+            });
+    }
+    else if (ext === "docx") {
+        const url = `/drive/drive_preview?path=${encodeURIComponent(filePath)}`;
+        container.innerHTML = "";
+        fetch(url)
+            .then(resp => resp.arrayBuffer())
+            .then(buffer => {
+                // rendu via docx-preview
+                docx.renderAsync(buffer, container)
+                    .then(() => console.log("Aperçu docx terminé"));
+            })
+            .catch(err => {
+                container.innerHTML = "<p>Erreur lors du rendu du fichier DOCX.</p>";
             });
     }
     else {
