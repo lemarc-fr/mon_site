@@ -9,11 +9,11 @@ import threading
 from markupsafe import Markup
 from app.models import db
 import shutil
+from flask_login import LoginManager
+from app.models.user import User
 
 def setup_logger(name, log_file, level=logging.DEBUG, max_bytes=1_000_000, backup_count=3):
     """Crée et retourne un logger."""
-    os.makedirs(os.path.dirname(log_file), exist_ok=True)
-
     handler = RotatingFileHandler(log_file, maxBytes=max_bytes, backupCount=backup_count)
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
     handler.setFormatter(formatter)
@@ -35,6 +35,14 @@ def create_app():
     with app.app_context():
         db.create_all()
 
+    login_manager = LoginManager()
+    login_manager.login_view = "auth.login"
+    login_manager.init_app(app)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+
     @app.template_filter('markdown')
     def markdown_filter(text):
         return Markup(markdown.markdown(text, extensions=['fenced_code', 'codehilite']))
@@ -42,14 +50,15 @@ def create_app():
     # Nettoie les handlers hérités
     for handler in logging.root.handlers[:]:
         logging.root.removeHandler(handler)
-
-    shutil.rmtree(app.config['LOG_DIR'])
+    if os.path.exists(app.config['LOG_DIR']):
+        shutil.rmtree(app.config['LOG_DIR'])
+    os.makedirs(app.config['LOG_DIR'], exist_ok=True)
     app.app_logger = setup_logger('app', os.path.join(app.config['LOG_DIR'], 'app.log'))
     app.drive_logger = setup_logger('drive', os.path.join(app.config['LOG_DIR'], 'drive.log'))
     app.whatsapp_logger = setup_logger('whatsapp', os.path.join(app.config['LOG_DIR'], 'whatsapp.log'))
     app.nasa_logger = setup_logger('nasa', os.path.join(app.config['LOG_DIR'], 'nasa.log'))
 
-    from app.routes import main_bp, drive_bp, external_bp, admin_bp, whatsapp_bp, nasa_bp, periodic_fetch, base_bp
+    from app.routes import auth_bp, main_bp, drive_bp, external_bp, admin_bp, whatsapp_bp, nasa_bp, periodic_fetch, base_bp
     app.register_blueprint(main_bp)
     app.register_blueprint(drive_bp, url_prefix="/drive")
     app.register_blueprint(external_bp)
@@ -57,6 +66,7 @@ def create_app():
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
     app.register_blueprint(nasa_bp, url_prefix="/nasa")
     app.register_blueprint(base_bp)
+    app.register_blueprint(auth_bp, url_prefix="/auth")
     thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
     thread.start()
 
