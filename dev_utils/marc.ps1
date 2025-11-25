@@ -50,7 +50,7 @@ function Generate-Concatenation {
         [int]$MaxDepth = -1
     )
     $extensionsAutorisees = @(
-       ".py", ".html", ".js", ".css", ".sql", ".txt"
+       ".py"
     )
 
     if (-not (Test-Path $RootPath)) {

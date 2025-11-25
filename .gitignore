@@ -4,3 +4,4 @@ __pycache__/
 logs/
 app/static/nasa_image_viewer/images/*
 *.db
+dev_utils/*.txt
