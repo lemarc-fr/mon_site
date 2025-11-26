@@ -176,4 +176,13 @@ function preview(filePath) {
 }
 </script>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const fullPath = "{{ rel_path }}".length > 0
+        ? "{{ rel_path }}/{{ preview }}"
+        : "{{ preview }}";
+
+    preview(fullPath);
+});
+</script>
 {% endblock %}

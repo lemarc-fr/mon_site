@@ -19,6 +19,11 @@ def drive():
     current_app.drive_logger.debug(f"BASE_DRIVE défini sur {BASE_DRIVE}")
 
     rel_path = request.args.get('path', "")
+    preview = request.args.get("preview")
+
+    if preview and "/" in preview and not rel_path:
+        rel_path = os.path.dirname(preview)
+        preview = os.path.basename(preview)
 
     # empêche ../
     if ".." in rel_path:
@@ -42,6 +47,7 @@ def drive():
                 'is_dir': os.path.isdir(os.path.join(current_path, entry)),
                 'path': os.path.join(rel_path, entry).replace("\\", "/")
             } for entry in entries
+            if "git" not in entry.lower()
         ]
         items.sort(key=lambda x: (not x['is_dir'], x['name'].lower()))
         current_app.drive_logger.info(f"[{request.remote_addr}] Accès dossier: {current_path}")
@@ -49,7 +55,7 @@ def drive():
         current_app.drive_logger.error(f"[{request.remote_addr}] Erreur accès {current_path} : {e}")
         abort(500)
 
-    return render_template('drive.html', items=items)
+    return render_template('drive.html', items=items, preview=preview, rel_path=rel_path)
 
 
 @drive_bp.route('/drive_download')
