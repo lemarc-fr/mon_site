@@ -3,5 +3,6 @@ __pycache__/
 .venv/
 logs/
 app/static/nasa_image_viewer/images/*
+app/static/whatsapp/whatsapp_export/*
 *.db
 dev_utils/*.txt
