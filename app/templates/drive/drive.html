@@ -71,8 +71,14 @@
                                     <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none text-dark">{{ item.name }}</a>
                                 {% endif %}
                             </div>
-
-                            <a class="btn btn-primary btn-sm" href="/drive/drive_download?path={{ item.path }}">Télécharger</a>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if item.is_dir %}
+                                    <i class="fa fa-share-alt fa-fw text-primary"></i>
+                                {% else %}
+                                    <i class="fa fa-eye fa-fw text-info"></i>
+                                {% endif %}
+                                <a class="btn btn-primary btn-sm" href="/drive/drive_download?path={{ item.path }}">Télécharger</a>
+                            </div>
                         </li>
                     {% endfor %}
                 </ul>
@@ -181,7 +187,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const fullPath = "{{ rel_path }}".length > 0
         ? "{{ rel_path }}/{{ preview }}"
         : "{{ preview }}";
-
     preview(fullPath);
 });
 </script>
