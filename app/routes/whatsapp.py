@@ -1,4 +1,6 @@
-from flask import Blueprint, render_template, request, redirect, url_for, send_from_directory, current_app
+from pathlib import Path
+
+from flask import Blueprint, render_template, request, redirect, url_for, send_file, current_app
 import os
 import zipfile
 from datetime import datetime
@@ -17,11 +19,6 @@ EXPORT_DIR = "app/static/whatsapp/whatsapp_export"
 def whatsapp_form():
     current_app.whatsapp_logger.info(f"[{request.remote_addr}] à ouvert la page whatsapp")
     return render_template("whatsapp.html")
-
-@whatsapp_bp.route('/image/<int:upload_id>/<path:filename>')
-def whatsapp_image(upload_id, filename):
-    base_path = os.path.join(EXPORT_DIR, str(upload_id), 'sortie')
-    return send_from_directory(base_path, filename)
 
 @whatsapp_bp.route("/upload", methods=["POST"])
 def upload():

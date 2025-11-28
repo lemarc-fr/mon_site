@@ -9,7 +9,7 @@
       <div style="display: flex; flex-wrap: wrap; gap: 20px;">
         {% for img in image_urls %}
             <div style="flex: 1 1 300px;">
-                <img src="{{ url_for('whatsapp.whatsapp_image', upload_id=upload_id, filename=img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
+                <img src="{{ url_for('static', filename='whatsapp/whatsapp_export/' ~ upload_id ~ '/sortie/' ~ img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
             </div>
         {% endfor %}
       </div>
