@@ -73,11 +73,22 @@
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 {% if item.is_dir %}
-                                    <i class="fa fa-share-alt fa-fw text-primary"></i>
+                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="share('{{ item.path }}', true)" aria-label="Aperçu">
+                                        <i class="fa fa-share-alt fa-fw text-primary"></i>
+                                    </button>
                                 {% else %}
-                                    <i class="fa fa-eye fa-fw text-info"></i>
+                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="share('{{ item.path }}', false)" aria-label="Aperçu">
+                                        <i class="fa fa-share-alt fa-fw text-primary"></i>
+                                    </button>
                                 {% endif %}
-                                <a class="btn btn-primary btn-sm" href="/drive/drive_download?path={{ item.path }}">Télécharger</a>
+                                {% if not item.is_dir %}
+                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="preview('{{ item.path }}')" aria-label="Aperçu">
+                                        <i class="fa fa-eye fa-fw text-primary"></i>
+                                    </button>
+                                {% endif %}
+                                <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="window.location.href='/drive/drive_download?path={{ item.path }}'" aria-label="Télécharger">
+                                    <i class="fa fa-download fa-fw text-primary"></i>
+                                </button>
                             </div>
                         </li>
                     {% endfor %}
@@ -184,6 +195,30 @@ function preview(filePath) {
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    window.share = function(path, isDir) {
+        const dirFlag = (typeof isDir === 'string') ? (isDir === 'true') : Boolean(isDir);
+        let url;
+        const base = window.location.origin;
+        if (dirFlag) {
+            url = `${base}/drive/?path=${encodeURIComponent(path)}`;
+        } else {
+            const parts = path.split('/');
+            const name = parts.pop();
+            const dir = parts.join('/');
+            url = `${base}/drive/?path=${encodeURIComponent(dir)}&preview=${encodeURIComponent(name)}`;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => {
+                alert('Lien copié: ' + url);
+            }).catch(() => {
+                prompt('Copiez le lien:', url);
+            });
+        } else {
+            prompt('Copiez le lien:', url);
+        }
+    };
+
     const fullPath = "{{ rel_path }}".length > 0
         ? "{{ rel_path }}/{{ preview }}"
         : "{{ preview }}";
