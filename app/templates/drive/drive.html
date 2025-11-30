@@ -129,6 +129,12 @@ document.addEventListener("DOMContentLoaded", function () {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
 
 <script>
+function escapeHtml(text) {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
 function preview(filePath) {
     const container = document.getElementById('preview-container');
     const placeholder = document.getElementById('preview-empty');
@@ -169,7 +175,7 @@ function preview(filePath) {
         fetch(url)
             .then(resp => resp.text())
             .then(data => {
-                container.innerHTML = `<pre><code class="language-${lang}">${data}</code></pre>`;
+                container.innerHTML = `<pre><code class="language-${lang}">${escapeHtml(data)}</code></pre>`;
                 hljs.highlightAll();
             });
     }
