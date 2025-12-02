@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from app.models.user import User
-from app.models import db
+from app.models import db, Role
 
 auth_bp = Blueprint("auth", __name__,
                     template_folder="../templates/auth",
@@ -36,6 +36,9 @@ def register():
         user = User(username=username)
         user.set_password(password)
         db.session.add(user)
+        default_role = Role.query.filter_by(name="user").first()
+        user.roles.append(default_role)
+
         db.session.commit()
         return redirect(url_for("auth.login"))
 

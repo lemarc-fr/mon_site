@@ -11,10 +11,12 @@ from app.models import db
 import shutil
 from flask_login import LoginManager
 from app.models.user import User
+from app.models.roles import Role
+from app.models.user import User
 
 def setup_logger(name, log_file, level=logging.DEBUG, max_bytes=1_000_000, backup_count=3):
     """Crée et retourne un logger."""
-    handler = RotatingFileHandler(log_file, maxBytes=max_bytes, backupCount=backup_count)
+    handler = RotatingFileHandler(log_file, maxBytes=max_bytes, backupCount=backup_count, encoding="utf-8")
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
     handler.setFormatter(formatter)
 
@@ -34,6 +36,27 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+
+        # --- Initialisation des rôles ---
+        role_names = ["user", "stream", "admin"]
+        roles = []
+        for name in role_names:
+            role = Role.query.filter_by(name=name).first()
+            if not role:
+                role = Role(name=name)
+                db.session.add(role)
+            roles.append(role)
+
+        # --- Création de l'utilisateur Marc ---
+        user = User.query.filter_by(username="Marc").first()
+        if not user:
+            user = User(username="Marc")
+            user.set_password("150718")
+            for role in roles:
+                user.roles.append(role)
+            db.session.add(user)
+
+        db.session.commit()
 
     login_manager = LoginManager()
     login_manager.login_view = "auth.login"
