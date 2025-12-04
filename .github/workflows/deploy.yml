@@ -23,7 +23,7 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
           set -e
-          cd /home/Marc/Developpement/Web/mon_api
+          cd /home/Marc/Web/mon_api
 
           echo "[1/2] Pulling latest code..."
           git fetch --all
