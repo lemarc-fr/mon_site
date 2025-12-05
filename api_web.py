@@ -13,7 +13,6 @@ from flask_security.utils import verify_password
 
 from utils.get_ip import get_ip_from_mac_linux
 from utils.models import db, User, Role
-from utils.actions import *
 from utils.json_ops import load_status, save_status
 from utils.time import get_time
 
@@ -112,30 +111,6 @@ def get_computers():
         for computer in status
     ]
     return jsonify(sanitized_computers)
-
-@app.route('/api/actions', methods=['POST'])
-@jwt_required()
-def actions():
-    data = request.json
-    computer_name = data.get("computer_name")
-    action = data.get("action")
-    msg = data.get("msg", None)
-
-    if not computer_name or not action:
-        return jsonify({"isSuccessful": False, "content": "Missing parameters"}), 400
-
-    computers = load_status(STATUS_FILE)
-    computer = next((c for c in computers if c["name"] == computer_name), None)
-    if not computer:
-        return jsonify({"isSuccessful": False, "content": "Computer not found"}), 404
-    if not computer.get("is_online", False):
-        return jsonify({"isSuccessful": False, "content": "Computer is offline"}), 400
-
-    try:
-        pass
-    except Exception as e:
-        logging.exception(f"Failed to perform action {action} on {computer_name}")
-        return jsonify({"isSuccessful": False, "content": str(e)}), 500
 
 
 if __name__ == "__main__":
