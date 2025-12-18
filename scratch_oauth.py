@@ -1,0 +1,49 @@
+from flask import Flask, redirect, url_for, session, jsonify
+from authlib.integrations.flask_client import OAuth
+
+app = Flask(__name__)
+app.secret_key = 'your_secret_key_here'
+app.config.update(
+    SERVER_NAME="localhost:5000",
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+GOOGLE_CLIENT_ID = '7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com'
+GOOGLE_CLIENT_SECRET = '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'
+
+oauth = OAuth(app)
+
+google = oauth.register(
+    name='google',
+    client_id=GOOGLE_CLIENT_ID,
+    client_secret=GOOGLE_CLIENT_SECRET,
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={
+        'scope': 'openid email profile'
+    },
+)
+
+@app.route('/')
+def index():
+    user = session.get('user')
+    if user:
+        return jsonify(user)
+    return 'Hello! Log in with your Google account: <a href="/login">Log in</a>'
+
+@app.route('/login')
+def login():
+    return google.authorize_redirect('http://localhost:5000/login/authorized')
+
+@app.route('/login/authorized')
+def authorized():
+    token = google.authorize_access_token()
+    user_info = token.get('userinfo')
+    session['user'] = user_info
+    return redirect(url_for('index'))
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('index'))
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000, use_reloader=False)
