@@ -1,5 +1,5 @@
-﻿$racine = "C:\Users\marcb\mon_site\app\models"
-$dossierSortie = "C:\Users\marcb\mon_site\dev_utils"
+﻿$racine = "C:\Users\marcb\Developpement\mon_site\app"
+$dossierSortie = "C:\Users\marcb\Developpement\mon_site\dev_utils"
 $profondeur = -1   # -1 = pas de limite, 1 = un seul niveau
 
 function Generate-Tree {
