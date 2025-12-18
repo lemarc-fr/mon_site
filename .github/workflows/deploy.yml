@@ -24,15 +24,21 @@ jobs:
           ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
           set -e
           cd /home/Marc/Web/mon_site
-
-          echo "[1/3] Pulling latest code..."
+          
+          echo "Stop service"
+          sudo systemctl stop mon_site
+          
+          echo "Pulling latest code..."
           git fetch --all
           git reset --hard origin/main
+          
+          echo "match requirements"
+          source .venv/bin/activate
+          pip-sync requirements.txt
+          
+          echo "Restarting systemd service..."
+          sudo systemctl start mon_site
 
-          echo "[2/3] Restarting systemd service..."
-          sudo systemctl restart mon_site
-
-          echo "[3/3] Deployment finished."
           EOF
           
       - name: Update external submodule
