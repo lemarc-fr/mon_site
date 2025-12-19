@@ -1,0 +1,28 @@
+import os
+import pytest
+
+from app import create_app
+
+
+@pytest.fixture
+def app_instance(tmp_path):
+    """Create and configure a new app instance for each test."""
+    test_db_path = tmp_path / "test.db"
+    log_dir = tmp_path / "logs"
+
+    config = {
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{test_db_path}",
+        "LOG_DIR": str(log_dir),
+        # Avoid CSRF or other side-effects if forms are introduced later
+        "WTF_CSRF_ENABLED": False,
+    }
+
+    app = create_app(config)
+    # DB is created and seeded in app factory
+    yield app
+
+
+@pytest.fixture
+def client(app_instance):
+    return app_instance.test_client()

@@ -26,12 +26,14 @@ def setup_logger(name, log_file, level=logging.DEBUG, max_bytes=1_000_000, backu
     logger.propagate = False  # Pour éviter que les messages remontent au logger racine
     return logger
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
     from werkzeug.middleware.proxy_fix import ProxyFix
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_host=1)
-    
+
     app.config.from_object("app.config.Config")
+    if test_config:
+        app.config.update(test_config)
     db.init_app(app)
 
     with app.app_context():
@@ -90,8 +92,11 @@ def create_app():
     app.register_blueprint(nasa_bp, url_prefix="/nasa")
     app.register_blueprint(base_bp)
     app.register_blueprint(auth_bp, url_prefix="/auth")
-    thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
-    thread.start()
+
+    # Ne pas démarrer le thread en mode test
+    if not app.config.get('TESTING'):
+        thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
+        thread.start()
 
     app.app_logger.info(f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")
     
