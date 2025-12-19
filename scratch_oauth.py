@@ -37,6 +37,24 @@ def login():
 def authorized():
     token = google.authorize_access_token()
     user_info = token.get('userinfo')
+    """
+        {
+              "at_hash": "D083zcljTSNcyVsyaErXNw",
+              "aud": "7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com",
+              "azp": "7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com",
+              "email": "marcbrunet92@gmail.com",
+              "email_verified": true,
+              "exp": 1766139799,
+              "family_name": "Brunet",
+              "given_name": "Marc",
+              "iat": 1766136199,
+              "iss": "https://accounts.google.com",
+              "name": "Marc Brunet",
+              "nonce": "zz9IL5vODM5cO5OwrkKu",
+              "picture": "https://lh3.googleusercontent.com/a/ACg8ocLMxtZBxxrR23uNSDs5N9ojGzxeOaI3awLBJkAk45iM_oIEcj2B=s96-c",
+              "sub": "113844855071001890681"
+        }
+    """
     session['user'] = user_info
     return redirect(url_for('index'))
 
