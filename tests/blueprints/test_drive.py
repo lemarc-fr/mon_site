@@ -17,6 +17,7 @@ def setup_drive(monkeypatch, tmp_path):
 
     # Patch BASE_DRIVE used by routes
     import app.routes.drive as drv
+
     monkeypatch.setattr(drv, "BASE_DRIVE", os.path.realpath(str(base)))
     return base
 

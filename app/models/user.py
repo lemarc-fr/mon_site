@@ -1,8 +1,10 @@
-
-from app.models import db
 from flask_login import UserMixin
 from passlib.hash import bcrypt
+
+from app.models import db
+
 from .roles import user_roles
+
 
 class User(db.Model, UserMixin):
     __tablename__ = "users"
@@ -17,15 +19,10 @@ class User(db.Model, UserMixin):
     avatar_url = db.Column(db.String(512), nullable=True)
 
     roles = db.relationship(
-        "Role",
-        secondary=user_roles,
-        backref=db.backref("users", lazy="dynamic"),
-        lazy="dynamic"
+        "Role", secondary=user_roles, backref=db.backref("users", lazy="dynamic"), lazy="dynamic"
     )
 
-    __table_args__ = (
-        db.UniqueConstraint('oauth_provider', 'oauth_sub', name='uq_oauth_identity'),
-    )
+    __table_args__ = (db.UniqueConstraint("oauth_provider", "oauth_sub", name="uq_oauth_identity"),)
 
     def set_password(self, password):
         self.password_hash = bcrypt.hash(password)

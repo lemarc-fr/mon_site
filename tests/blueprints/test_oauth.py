@@ -1,5 +1,4 @@
 from http import HTTPStatus
-from types import SimpleNamespace
 
 import pytest
 
@@ -7,11 +6,14 @@ import pytest
 # Helpers to mock OAuth client
 class DummyGoogleClient:
     def __init__(self, authorize_redirect_url=None, userinfo=None):
-        self._authorize_redirect_url = authorize_redirect_url or "https://accounts.google.com/o/oauth2/v2/auth?test=1"
+        self._authorize_redirect_url = (
+            authorize_redirect_url or "https://accounts.google.com/o/oauth2/v2/auth?test=1"
+        )
         self._userinfo = userinfo or {}
 
     def authorize_redirect(self, redirect_uri):
         from flask import redirect
+
         # Simulate redirect to Google's consent page
         return redirect(self._authorize_redirect_url)
 
@@ -31,7 +33,9 @@ def mock_oauth(monkeypatch):
     from app.routes import auth as auth_module
 
     def _factory(userinfo=None, redirect_url=None):
-        dummy = DummyOAuth(DummyGoogleClient(authorize_redirect_url=redirect_url, userinfo=userinfo))
+        dummy = DummyOAuth(
+            DummyGoogleClient(authorize_redirect_url=redirect_url, userinfo=userinfo)
+        )
         monkeypatch.setattr(auth_module, "get_oauth", lambda: dummy)
         return dummy
 
@@ -65,6 +69,7 @@ def test_google_callback_creates_and_logs_in_user(app_instance, client, mock_oau
 
     # Verify user exists in DB
     from app.models.user import User
+
     with app_instance.app_context():
         u = User.query.filter_by(oauth_provider="google", oauth_sub="sub-12345").first()
         assert u is not None

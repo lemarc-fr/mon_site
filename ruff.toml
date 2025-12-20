@@ -18,7 +18,7 @@ line-ending = "auto"
 # E, W - pycodestyle errors/warnings
 # F     - Pyflakes (undefined names, unused imports, etc.)
 # I     - import sorting
-# C90   - McCabe complexity
+# C90   - McCabe complexityr
 # UP    - pyupgrade (modernize syntax)
 # B     - bugbear (bug-prone patterns)
 select = ["E", "W", "F", "I", "C90", "UP", "B"]
@@ -43,3 +43,9 @@ exclude = [
 # Per-file rule adjustments
 [lint.per-file-ignores]
 "**/__init__.py" = ["F401"]  # Allow re-export patterns
+"app/__init__.py" = ["C901", "E501"]
+"app/models/__init__.py" = ["E402"]
+"app/routes/drive.py" = ["B007"]
+"app/routes/whatsapp.py" = ["E722", "E501"]
+"app/utils/stats_final.py" = ["E501", "C901"]
+"tests/blueprints/test_drive.py" = ["F841"]

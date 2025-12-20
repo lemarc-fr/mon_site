@@ -1,5 +1,3 @@
-import os
-from pathlib import Path
 
 
 def test_nasa_api_images_smoke(client):
@@ -21,6 +19,7 @@ def test_nasa_index_uses_img_dir_isolated(monkeypatch, tmp_path, client):
 
     # Monkeypatch the blueprint constant to point to our tmp folder
     import app.routes.nasa_image_viewer as nv
+
     monkeypatch.setattr(nv, "IMG_DIR", str(img_dir))
 
     # The index should list only image files

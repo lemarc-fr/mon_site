@@ -1,7 +1,7 @@
 import os
 
 
-def generate_tree(path, prefix='', output_file=None):
+def generate_tree(path, prefix="", output_file=None):
     tree_output = ""  # Variable pour stocker l'arborescence générée
 
     # Liste des fichiers et dossiers à explorer
@@ -19,13 +19,13 @@ def generate_tree(path, prefix='', output_file=None):
                 line = f"{prefix}└── {entry}\n"
                 tree_output += line  # Ajouter à la variable de sortie
                 # Appel récursif pour explorer les sous-dossiers
-                tree_output += generate_tree(full_path, prefix + '    ', output_file)
+                tree_output += generate_tree(full_path, prefix + "    ", output_file)
             else:
                 # Dossier intermédiaire
                 line = f"{prefix}├── {entry}\n"
                 tree_output += line  # Ajouter à la variable de sortie
                 # Appel récursif pour explorer les sous-dossiers
-                tree_output += generate_tree(full_path, prefix + '│   ', output_file)
+                tree_output += generate_tree(full_path, prefix + "│   ", output_file)
 
         # Si c'est un fichier
         else:
@@ -51,13 +51,13 @@ def main():
         return
 
     # Créer ou ouvrir le fichier de sortie
-    output_file_path = os.path.join(os.path.dirname(__file__), 'arborescence.txt')
-    with open(output_file_path, 'w', encoding='utf-8') as output_file:
+    output_file_path = os.path.join(os.path.dirname(__file__), "arborescence.txt")
+    with open(output_file_path, "w", encoding="utf-8") as output_file:
         # Générer l'arborescence et la sauvegarder dans une variable
-        tree_output = generate_tree(directory_to_explore, '', output_file)
+        tree_output = generate_tree(directory_to_explore, "", output_file)
 
         # Afficher l'arborescence complète dans la sortie standard
-        print(tree_output, end='')  # Affichage en une fois
+        print(tree_output, end="")  # Affichage en une fois
 
         # Écrire l'arborescence complète dans le fichier
         output_file.write(tree_output)

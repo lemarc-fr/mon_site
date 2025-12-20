@@ -1,5 +1,6 @@
 import subprocess
 
+
 def test_about_page(client):
     resp = client.get("/about")
     assert resp.status_code == 200
@@ -12,7 +13,11 @@ def test_index_with_git_monkeypatched(monkeypatch, client):
     def fake_check_output(cmd, text=True):
         if "-C" in cmd:
             # Allow different paths for main repo and submodule call
-            return "def456|2025-02-02|Drive commit" if "app/static/drive/drive" in cmd else "abc123|2025-01-01|Test commit"
+            return (
+                "def456|2025-02-02|Drive commit"
+                if "app/static/drive/drive" in cmd
+                else "abc123|2025-01-01|Test commit"
+            )
         return "abc123|2025-01-01|Test commit"
 
     monkeypatch.setattr(subprocess, "check_output", fake_check_output)

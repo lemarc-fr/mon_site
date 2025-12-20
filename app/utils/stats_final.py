@@ -1,19 +1,21 @@
 # Imports
 import re
-from datetime import datetime
 from collections import defaultdict
+from datetime import datetime
+
+import emoji
 import matplotlib.pyplot as plt
 import pandas as pd
-import emoji
 import seaborn as sns
 from wordcloud import WordCloud
+
 
 def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     lignes_stats = []
     compteur = 0
     # === CONFIGURATION ===
     FORMAT_DATE = "%d/%m/%Y, %H:%M"
-    plt.rcParams['font.family'] = 'Segoe UI Emoji'
+    plt.rcParams["font.family"] = "Segoe UI Emoji"
     ligne_pattern = r"^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} - "
     message_pattern = r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}) - ([^:]+): (.+)"
 
@@ -100,13 +102,21 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
 
     # === TOP 10 AUTEURS ===
     if "Total" in df_messages.columns:
-        top_10 = df_messages.drop(columns="Total").sum().sort_values(ascending=False).head(10).index.tolist()
+        top_10 = (
+            df_messages.drop(columns="Total")
+            .sum()
+            .sort_values(ascending=False)
+            .head(10)
+            .index.tolist()
+        )
     else:
         top_10 = df_messages.sum().sort_values(ascending=False).head(10).index.tolist()
 
     # Si aucun top_10 n'a été détecté
     if not top_10:
-        lignes_stats.append("❌ Aucun auteur détecté. Vérifie que le fichier contient des messages valides après la date définie.")
+        lignes_stats.append(
+            "❌ Aucun auteur détecté. Vérifie que le fichier contient des messages valides après la date définie."
+        )
         return
 
     # === STATISTIQUES GÉNÉRALES ===
@@ -124,7 +134,9 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     plus_bavard_chars = df_caracteres.drop(columns="Total").sum().idxmax()
 
     lignes_stats.append(f"🧑‍🤝‍🧑 Nombre d'utilisateurs : {len(utilisateurs)}")
-    lignes_stats.append(f"🗓️ Période analysée       : {df_messages.index[0]} → {df_messages.index[-1]}")
+    lignes_stats.append(
+        f"🗓️ Période analysée       : {df_messages.index[0]} → {df_messages.index[-1]}"
+    )
     lignes_stats.append(f"💬 Total messages         : {int(total_messages)}")
     lignes_stats.append(f"🧠 Total caractères       : {int(total_caracteres)}")
     lignes_stats.append(f"📈 Moyenne messages/jour : {moyenne_messages_jour:.2f}")
@@ -132,7 +144,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     lignes_stats.append(f"🏆 Utilisateur le + bavard (messages) : {plus_bavard_msg}")
     lignes_stats.append(f"🏆 Utilisateur le + bavard (caractères) : {plus_bavard_chars}")
 
-    lignes_stats.append(f"\n🚀 Le plus gros message :")
+    lignes_stats.append("\n🚀 Le plus gros message :")
     lignes_stats.append(f"👤 Auteur : {auteur_plus_grand_message}")
     lignes_stats.append(f"📏 Taille : {taille_plus_grand_message} caractères")
     lignes_stats.append(f"💬 Message : {plus_grand_message[:300]}...")
@@ -158,7 +170,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     # 3. Délai moyen entre deux messages
     if len(timestamps) >= 2:
         timestamps.sort()
-        delais = [(t2 - t1).total_seconds() for t1, t2 in zip(timestamps, timestamps[1:])]
+        delais = [(t2 - t1).total_seconds() for t1, t2 in zip(timestamps, timestamps[1:], strict=False)]
         moyenne_delai = sum(delais) / len(delais)
         minutes = moyenne_delai / 60
         lignes_stats.append(f"\n⏳ Délai moyen entre deux messages : {minutes:.2f} minutes")
@@ -174,14 +186,19 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         for i, auteur in enumerate(auteurs_valides):
             offset = (i - n / 2) * (width / n)
             bars = [d + pd.Timedelta(days=offset) for d in dates]
-            ax.bar(bars, df[auteur], width=width / n, label=auteur, align='center', alpha=0.8)
+            ax.bar(bars, df[auteur], width=width / n, label=auteur, align="center", alpha=0.8)
         ax.set_title(title, fontsize=14)
         ax.set_ylabel(ylabel)
-        ax.legend(loc='center left', bbox_to_anchor=(1.0, 0.5), title="Utilisateurs")
+        ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), title="Utilisateurs")
 
     plot_subplot(axes[0], df_messages, "📨 Nombre de messages par jour", "Messages")
     plot_subplot(axes[1], df_medias, "🖼️ Nombre de médias par jour", "Médias")
-    plot_subplot(axes[2], df_moyenne_caracteres, "✍️ Moyenne de caractères par message", "Caractères / message")
+    plot_subplot(
+        axes[2],
+        df_moyenne_caracteres,
+        "✍️ Moyenne de caractères par message",
+        "Caractères / message",
+    )
     plot_subplot(axes[3], df_emojis, "😊 Nombre d'emojis par jour", "Emojis")
 
     axes[3].set_xlabel("Date")
@@ -192,7 +209,9 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     plt.close()
 
     # === NUAGES DE MOTS ===
-    texte_complet = " ".join([re.sub(r"[^a-zA-ZÀ-ÿ\s]", "", m.split(":", 1)[-1]) for m in messages if ":" in m])
+    texte_complet = " ".join(
+        [re.sub(r"[^a-zA-ZÀ-ÿ\s]", "", m.split(":", 1)[-1]) for m in messages if ":" in m]
+    )
     wordcloud = WordCloud(width=800, height=400, background_color="white").generate(texte_complet)
     plt.figure(figsize=(10, 5))
     plt.imshow(wordcloud, interpolation="bilinear")
@@ -203,7 +222,11 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     plt.close()
 
     # === ACTIVITÉ HEURE × JOUR (HEATMAP) ===
-    heatmap_data = pd.DataFrame(0, index=range(24), columns=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+    heatmap_data = pd.DataFrame(
+        0,
+        index=range(24),
+        columns=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    )
     for t in timestamps:
         heatmap_data.loc[t.hour, t.strftime("%A")] += 1
     plt.figure(figsize=(10, 6))
@@ -218,7 +241,13 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     # === TEXTES VS MÉDIAS ===
     total_medias = df_medias["Total"].sum()
     total_textes = df_messages["Total"].sum() - total_medias
-    plt.pie([total_textes, total_medias], labels=["Textes", "Médias"], autopct="%1.1f%%", startangle=90, colors=["#66b3ff", "#ff9999"])
+    plt.pie(
+        [total_textes, total_medias],
+        labels=["Textes", "Médias"],
+        autopct="%1.1f%%",
+        startangle=90,
+        colors=["#66b3ff", "#ff9999"],
+    )
     plt.title("📊 Répartition Textes / Médias")
     plt.axis("equal")
     plt.savefig(f"{dossiersortie}/image_{compteur}.png")
@@ -229,11 +258,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     top_auteurs = df_messages.drop(columns="Total").sum().sort_values(ascending=False).head(10)
 
     plt.figure(figsize=(10, 6))
-    sns.barplot(
-        x=top_auteurs.values,
-        y=top_auteurs.index,
-        palette="viridis"
-    )
+    sns.barplot(x=top_auteurs.values, y=top_auteurs.index, palette="viridis")
     plt.title("🏆 Top 10 des auteurs par nombre de messages")
     plt.xlabel("Nombre de messages")
     plt.ylabel("Auteur")

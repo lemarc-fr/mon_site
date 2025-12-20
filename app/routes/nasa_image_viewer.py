@@ -1,17 +1,25 @@
 import os
 import time
-import requests
 from datetime import datetime, timedelta
-from flask import Blueprint, render_template, jsonify, current_app
 
-nasa_bp = Blueprint("nasa", __name__, template_folder="../templates/nasa_image_viewer", static_folder="../static/nasa_image_viewer")
+import requests
+from flask import Blueprint, current_app, jsonify, render_template
+
+nasa_bp = Blueprint(
+    "nasa",
+    __name__,
+    template_folder="../templates/nasa_image_viewer",
+    static_folder="../static/nasa_image_viewer",
+)
 IMG_DIR = "app/static/nasa_image_viewer/images"
 os.makedirs(IMG_DIR, exist_ok=True)
 FETCH_INTERVAL = 60 * 30  # 30 minutes
 
+
 # --- Fonctions utilitaires ---
 def _get_api_key():
     return current_app.config.get("NASA_API_KEY", "DEMO_KEY")
+
 
 def fetch_apod_images(count=3):
     api_key = _get_api_key()
@@ -83,6 +91,7 @@ def periodic_fetch(app):
 
 
 # --- Routes du blueprint ---
+
 
 @nasa_bp.route("/")
 def index():

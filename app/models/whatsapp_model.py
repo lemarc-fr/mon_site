@@ -1,5 +1,7 @@
 from datetime import datetime
+
 from app.models import db
+
 
 class WhatsappUpload(db.Model):
     __tablename__ = "whatsapp_uploads"

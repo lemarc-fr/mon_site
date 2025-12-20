@@ -1,28 +1,32 @@
-from pathlib import Path
 
-from flask import Blueprint, render_template, request, redirect, url_for, send_file, current_app
 import os
 import zipfile
 from datetime import datetime
+
+from flask import Blueprint, current_app, redirect, render_template, request, url_for
+
+from app.models.whatsapp_model import WhatsappUpload, db
 from app.utils.stats_final import analyser_chat_whatsapp
 
-from app.models.whatsapp_model import db, WhatsappUpload
-
-whatsapp_bp = Blueprint("whatsapp", __name__,
-                        template_folder="../templates/whatsapp",
-                        static_folder="../static/whatsapp"
-                        )
+whatsapp_bp = Blueprint(
+    "whatsapp",
+    __name__,
+    template_folder="../templates/whatsapp",
+    static_folder="../static/whatsapp",
+)
 
 EXPORT_DIR = "app/static/whatsapp/whatsapp_export"
+
 
 @whatsapp_bp.route("/", methods=["GET"])
 def whatsapp_form():
     current_app.whatsapp_logger.info(f"[{request.remote_addr}] à ouvert la page whatsapp")
     return render_template("whatsapp.html")
 
+
 @whatsapp_bp.route("/upload", methods=["POST"])
 def upload():
-    try :
+    try:
         author = request.form.get("author")
         date_str = request.form.get("start_date")
         zipfile_obj = request.files.get("zipfile")
@@ -30,7 +34,7 @@ def upload():
         chat_name = request.form.get("chat_name")
         chat_os = request.form.get("os")
         cur_date = datetime.now()
-    except :
+    except:
         return render_template("whatsapp.html", error="Tous les champs sont requis.")
 
     try:
@@ -48,7 +52,7 @@ def upload():
         password=password,
         chat_name=chat_name,
         chat_os=chat_os,
-        cur_date=cur_date
+        cur_date=cur_date,
     )
     db.session.add(upload_entry)
     db.session.commit()
@@ -68,7 +72,9 @@ def upload():
         for member in zip_ref.namelist():
             member_path = os.path.join(export_path, member)
             if not is_safe_path(export_path, member_path):
-                return render_template("whatsapp.html", error="Archive ZIP invalide ou potentiellement dangereuse.")
+                return render_template(
+                    "whatsapp.html", error="Archive ZIP invalide ou potentiellement dangereuse."
+                )
         zip_ref.extractall(export_path)
 
     # Recherche du fichier texte
@@ -99,20 +105,27 @@ def stats(upload_id):
     if request.method == "POST":
         user_password = request.form.get("password")
         if not user_password or user_password != upload_entry.password:
-            return render_template("whatsapp_password.html", project_name=project_name_template, error="Mot de passe incorrect.")
+            return render_template(
+                "whatsapp_password.html",
+                project_name=project_name_template,
+                error="Mot de passe incorrect.",
+            )
     else:
         return render_template("whatsapp_password.html", project_name=project_name_template)
 
     export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
     if not os.path.exists(export_path):
-        return f"Aucune sortie trouvée pour l’export de {upload_entry.author} ({upload_entry.chat_name})", 404
+        return (
+            f"Aucune sortie trouvée pour l’export de {upload_entry.author} ({upload_entry.chat_name})",
+            404,
+        )
 
     images = [f for f in os.listdir(export_path) if f.lower().endswith((".png", ".jpg"))]
     textes = [f for f in os.listdir(export_path) if f.lower().endswith(".txt")]
 
     textes_contenu = []
     for txt in textes:
-        with open(os.path.join(export_path, txt), "r", encoding="utf-8") as f:
+        with open(os.path.join(export_path, txt), encoding="utf-8") as f:
             textes_contenu.append((txt, f.read()))
 
     return render_template(
@@ -120,5 +133,5 @@ def stats(upload_id):
         upload_id=upload_id,
         project_name=project_name_template,
         image_urls=images,
-        textes=textes_contenu
+        textes=textes_contenu,
     )

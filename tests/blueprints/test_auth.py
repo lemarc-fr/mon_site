@@ -1,9 +1,5 @@
-from http import HTTPStatus
-from urllib.parse import quote
 
-from app.models import db
 from app.models.user import User
-from app.models.roles import Role
 
 
 def test_auth_login_get(client):
@@ -48,7 +44,9 @@ def test_login_required_redirects_to_login_when_unauthenticated(client):
 
 def test_logout_redirects_and_protects_again(client):
     # Login first
-    login = client.post("/auth/login", data={"username": "Marc", "password": "150718"}, follow_redirects=False)
+    login = client.post(
+        "/auth/login", data={"username": "Marc", "password": "150718"}, follow_redirects=False
+    )
     assert login.status_code in (301, 302)
 
     # Then logout
@@ -64,7 +62,9 @@ def test_logout_redirects_and_protects_again(client):
 def test_registration_creates_user_and_assigns_default_role(app_instance, client):
     new_username = "alice"
     # Register new user
-    r = client.post("/auth/register", data={"username": new_username, "password": "pw"}, follow_redirects=False)
+    r = client.post(
+        "/auth/register", data={"username": new_username, "password": "pw"}, follow_redirects=False
+    )
     assert r.status_code in (301, 302)
     assert r.headers.get("Location", "").startswith("/auth/login")
 
@@ -79,4 +79,6 @@ def test_registration_duplicate_username_shows_error(app_instance, client):
     # Seed user exists: 'Marc'
     r = client.post("/auth/register", data={"username": "Marc", "password": "any"})
     assert r.status_code == 200
-    assert b"Nom d\xe9j\xe0 utilis\xe9" in r.data or b"Nom d\xc3\xa9j\xc3\xa0 utilis\xc3\xa9" in r.data
+    assert (
+        b"Nom d\xe9j\xe0 utilis\xe9" in r.data or b"Nom d\xc3\xa9j\xc3\xa0 utilis\xc3\xa9" in r.data
+    )
