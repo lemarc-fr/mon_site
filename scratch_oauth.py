@@ -7,6 +7,7 @@ app.config.update(
     SERVER_NAME="localhost:5000",
     SESSION_COOKIE_SAMESITE="Lax",
 )
+# Ces deux variables sont à mettre dans app/config.py pour y acceder avec : app.config['GOOGLE_CLIENT_ID'] et app.config['GOOGLE_CLIENT_SECRET']
 GOOGLE_CLIENT_ID = '7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com'
 GOOGLE_CLIENT_SECRET = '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'
 
