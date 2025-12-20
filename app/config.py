@@ -10,3 +10,6 @@ class Config:
     LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(basedir, 'instance', 'app.db')
+
+    GOOGLE_CLIENT_ID = '7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com'
+    GOOGLE_CLIENT_SECRET = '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'
