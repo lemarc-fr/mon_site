@@ -1,0 +1,45 @@
+# Ruff configuration for this project
+# Docs: https://docs.astral.sh/ruff/
+
+# Python version targeted by the project. Adjust if needed.
+target-version = "py311"
+
+# Maximum line length (kept in sync with format and lint)
+line-length = 100
+
+# Enable Ruff's formatter (can be used via `ruff format .`)
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[lint]
+# Select a common, sensible ruleset:
+# E, W - pycodestyle errors/warnings
+# F     - Pyflakes (undefined names, unused imports, etc.)
+# I     - import sorting
+# C90   - McCabe complexity
+# UP    - pyupgrade (modernize syntax)
+# B     - bugbear (bug-prone patterns)
+select = ["E", "W", "F", "I", "C90", "UP", "B"]
+
+# Ignore a couple of style conflicts with formatter and common patterns
+ignore = [
+  "E203",  # whitespace before ':' (conflicts with formatter on slices)
+]
+
+# Paths to exclude from checks (keep instance DB, compiled, and caches out)
+exclude = [
+  ".git",
+  ".venv",
+  "venv",
+  "env",
+  "build",
+  "dist",
+  "__pycache__",
+  "app/instance",
+]
+
+# Per-file rule adjustments
+[lint.per-file-ignores]
+"**/__init__.py" = ["F401"]  # Allow re-export patterns
