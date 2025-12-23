@@ -170,7 +170,9 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     # 3. Délai moyen entre deux messages
     if len(timestamps) >= 2:
         timestamps.sort()
-        delais = [(t2 - t1).total_seconds() for t1, t2 in zip(timestamps, timestamps[1:], strict=False)]
+        delais = [
+            (t2 - t1).total_seconds() for t1, t2 in zip(timestamps, timestamps[1:], strict=False)
+        ]
         moyenne_delai = sum(delais) / len(delais)
         minutes = moyenne_delai / 60
         lignes_stats.append(f"\n⏳ Délai moyen entre deux messages : {minutes:.2f} minutes")

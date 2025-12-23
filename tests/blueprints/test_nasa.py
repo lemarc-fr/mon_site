@@ -1,5 +1,3 @@
-
-
 def test_nasa_api_images_smoke(client):
     resp = client.get("/nasa/api/images")
     assert resp.status_code == 200

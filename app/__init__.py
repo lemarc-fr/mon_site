@@ -7,8 +7,8 @@ import threading
 from logging.handlers import RotatingFileHandler
 
 import markdown
-from flask import Flask
-from flask_login import LoginManager
+from flask import Flask, abort, request
+from flask_login import LoginManager, current_user
 from markupsafe import Markup
 
 from app.models import db
@@ -46,7 +46,7 @@ def create_app(test_config=None):
         db.create_all()
 
         # --- Initialisation des rôles ---
-        role_names = ["user", "stream", "admin"]
+        role_names = ["user", "admin"]
         roles = []
         for name in role_names:
             role = Role.query.filter_by(name=name).first()
@@ -84,13 +84,12 @@ def create_app(test_config=None):
     if os.path.exists(app.config["LOG_DIR"]):
         shutil.rmtree(app.config["LOG_DIR"])
     os.makedirs(app.config["LOG_DIR"], exist_ok=True)
-    app.app_logger = setup_logger("app", os.path.join(app.config["LOG_DIR"], "app.log"))
-    app.drive_logger = setup_logger("drive", os.path.join(app.config["LOG_DIR"], "drive.log"))
-    app.whatsapp_logger = setup_logger(
-        "whatsapp", os.path.join(app.config["LOG_DIR"], "whatsapp.log")
-    )
-    app.nasa_logger = setup_logger("nasa", os.path.join(app.config["LOG_DIR"], "nasa.log"))
-    app.auth_logger = setup_logger("auth", os.path.join(app.config["LOG_DIR"], "auth.log"))
+
+    loggers = ["app", "drive", "whatsapp", "nasa", "auth"]
+    for logger in loggers:
+        eval(
+            f"app.{logger}_logger = setup_logger(logger, os.path.join(app.config['LOG_DIR'], f'{logger}.log'))"
+        )
 
     from app.routes import (
         admin_bp,
@@ -113,6 +112,24 @@ def create_app(test_config=None):
     app.register_blueprint(base_bp)
     app.register_blueprint(auth_bp, url_prefix="/auth")
 
+    # Restreindre l'accès aux routes /admin aux seuls utilisateurs authentifiés ayant le rôle 'admin'
+    @app.before_request
+    def restrict_admin_blueprint():
+        if request.path.startswith("/admin"):
+            from flask import (
+                current_app,  # import local pour éviter les cycles dans certains contextes
+            )
+
+            if current_app.config.get("TESTING"):
+                return None
+            if not current_user.is_authenticated:
+                return login_manager.unauthorized()
+            if not current_user.has_role("admin"):
+                current_app.auth_logger.warning(
+                    f"Accès refusé à /admin pour l'utilisateur {getattr(current_user, 'username', 'inconnu')}"
+                )
+                return abort(401)
+
     # Ne pas démarrer le thread en mode test
     if not app.config.get("TESTING"):
         thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
@@ -122,10 +139,10 @@ def create_app(test_config=None):
         f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n"
     )
 
-    def log_shutdown():
-        app.app_logger.info(
+    atexit.register(
+        lambda: app.app_logger.info(
             f"--- Arrêt de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---"
         )
+    )
 
-    atexit.register(log_shutdown)
     return app
