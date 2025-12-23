@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Admin • Logs{% endblock %}
+
+{% block content %}
+<h1 class="mb-3">Logs de l'application</h1>
+<div class="row">
+  <div class="col-md-4">
+    <div class="list-group">
+      {% if files %}
+        {% for f in files %}
+          <a class="list-group-item list-group-item-action {% if selected == f %}active{% endif %}"
+             href="{{ url_for('admin.view_log', filename=f) }}">
+            <i class="fa fa-file-lines me-2"></i>{{ f }}
+          </a>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-warning">Aucun fichier de log trouvé.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-8">
+    {% if content %}
+      <h5 class="mb-2">Contenu: {{ selected }}</h5>
+      <pre style="white-space: pre-wrap; background:#111; color:#ddd; padding:1rem; border-radius:.25rem; max-height:70vh; overflow:auto;">{{ content }}</pre>
+    {% else %}
+      <div class="alert alert-info">Sélectionne un fichier de log pour l'afficher.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
