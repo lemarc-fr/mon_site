@@ -87,9 +87,7 @@ def create_app(test_config=None):
 
     loggers = ["app", "drive", "whatsapp", "nasa", "auth"]
     for logger in loggers:
-        eval(
-            f"app.{logger}_logger = setup_logger(logger, os.path.join(app.config['LOG_DIR'], f'{logger}.log'))"
-        )
+        setattr(app, f"{logger}_logger", setup_logger(logger, os.path.join(app.config['LOG_DIR'], f"{logger}.log")))
 
     from app.routes import (
         admin_bp,
