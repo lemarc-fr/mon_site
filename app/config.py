@@ -8,6 +8,7 @@ class Config:
     DEBUG = False
     SECRET_KEY = "secret-key"
     NASA_API_KEY = "hLOnJacEmtT5XDcFpPsffWa8hoAir2BJqjHrUToC"
+    JWST_API = "fcd15383-0b5c-4603-bae0-3846be53fc23"
     LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(basedir, "instance", "app.db")
