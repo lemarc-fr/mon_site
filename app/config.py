@@ -15,3 +15,5 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     GOOGLE_CLIENT_ID = "7529833414-fdds42568iqfro2ajef9vekoagn3k7ou.apps.googleusercontent.com"
     GOOGLE_CLIENT_SECRET = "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"
+    # Liste des satellites à suivre (NORAD CATNR). Ajoutez des IDs ici pour étendre le suivi.
+    SAT_TRACKER_NORAD_IDS = [25544, 20580]  # ISS, HST

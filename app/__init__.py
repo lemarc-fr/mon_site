@@ -98,6 +98,8 @@ def create_app(test_config=None):
         main_bp,
         nasa_bp,
         periodic_fetch,
+        sat_bp,
+        sat_periodic_fetch,
         whatsapp_bp,
     )
 
@@ -107,6 +109,7 @@ def create_app(test_config=None):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
     app.register_blueprint(nasa_bp, url_prefix="/nasa")
+    app.register_blueprint(sat_bp, url_prefix="/sat")
     app.register_blueprint(base_bp)
     app.register_blueprint(auth_bp, url_prefix="/auth")
 
@@ -128,10 +131,12 @@ def create_app(test_config=None):
                 )
                 return abort(401)
 
-    # Ne pas démarrer le thread en mode test
+    # Ne pas démarrer les threads en mode test
     if not app.config.get("TESTING"):
-        thread = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
-        thread.start()
+        thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
+        thread_nasa.start()
+        thread_sat = threading.Thread(target=sat_periodic_fetch, args=(app,), daemon=True)
+        thread_sat.start()
 
     app.app_logger.info(
         f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n"
