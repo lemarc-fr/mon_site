@@ -11,7 +11,7 @@ jobs:
       - name: Checkout repository (with submodules)
         uses: actions/checkout@v4
         with:
-          submodules: recursive    # récupère tous les submodules
+          submodules: true    # récupère tous les submodules
           lfs: true                # active Git LFS pour les fichiers volumineux
 
       - name: Setup SSH agent
