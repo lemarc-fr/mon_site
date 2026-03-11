@@ -20,6 +20,9 @@
     <button class="tab-btn active" onclick="switchTab('editor',this)">
       ✏️ Éditeur <span class="tab-badge" id="tbadge-eleves">0</span>
     </button>
+    <button class="tab-btn" onclick="switchTab('voisinage',this)">
+      🪑 Voisinage <span class="tab-badge" id="tbadge-voisinage">0</span>
+    </button>
     <button class="tab-btn" onclick="switchTab('generator',this)">
       ⚡ Générer <span class="tab-badge" id="tbadge-score">—</span>
     </button>
@@ -86,6 +89,22 @@
           <div class="radio-pill"><input type="radio" name="col" id="col-3" value="3"><label for="col-3">Col. 3</label></div>
         </div>
       </div>
+      <div>
+        <label>Doit être à côté de</label>
+        <select id="sel-doit-cote" onchange="toggleTypeVoisinage()">
+          <option value="">— Aucune préférence —</option>
+        </select>
+        <div id="type-voisinage-wrap" style="display:none;margin-top:8px">
+          <label style="margin-bottom:6px">Type de voisinage</label>
+          <div class="radio-group radio-group-wrap">
+            <div class="radio-pill"><input type="radio" name="type-voisin" id="tv-table" value="voisin_table" checked><label for="tv-table">Voisin table</label></div>
+            <div class="radio-pill"><input type="radio" name="type-voisin" id="tv-dd" value="voisin_devant_derriere"><label for="tv-dd">Devant/Derrière</label></div>
+            <div class="radio-pill"><input type="radio" name="type-voisin" id="tv-cote" value="a_cote"><label for="tv-cote">À côté (couloir)</label></div>
+            <div class="radio-pill"><input type="radio" name="type-voisin" id="tv-diag" value="diagonale"><label for="tv-diag">Diagonale</label></div>
+          </div>
+          <p class="hint-text">Être plus proche satisfait aussi la contrainte</p>
+        </div>
+      </div>
       <button class="btn-ajouter" onclick="ajouterContrainte()">Ajouter la contrainte</button>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
@@ -135,6 +154,35 @@
     </div>
   </div></div>
 
+</div>
+</div>
+
+<!-- ═══ ONGLET VOISINAGE ════════════════════════════════ -->
+<div class="tab-panel" id="panel-voisinage">
+<div class="voisinage-layout">
+  <div class="card voisinage-card">
+    <div class="section-head">
+      <h2>Contraintes de voisinage</h2>
+      <span class="badge green" id="badge-voisinage">0</span>
+      <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--ink-faint)">Une ligne par élève — modifiez directement</span>
+    </div>
+    <div id="voisinage-empty" class="empty-state">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Ajoutez des élèves dans l'onglet <strong>Éditeur</strong> pour définir le voisinage
+    </div>
+    <div id="voisinage-table-wrap" style="display:none">
+      <table class="voisinage-table">
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Doit être à côté de</th>
+            <th>Type de voisinage</th>
+          </tr>
+        </thead>
+        <tbody id="voisinage-tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 </div>
 
