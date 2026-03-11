@@ -1,0 +1,41 @@
+{
+  "score": 4,
+  "nb_violations": 1,
+  "violations": [
+    "BELLO Yi Nuo ne doit pas être à côté de BELLO Yi Nuo"
+  ],
+  "placement": {
+    "[0, 0]": "LACHAT Gauthier",
+    "[0, 1]": "VETILLART Louise",
+    "[0, 2]": "BERTHIER Hector",
+    "[0, 3]": "RAMBEAU Apolline",
+    "[0, 4]": "CLEMENTIN César",
+    "[0, 5]": "VAILLANT Camille",
+    "[1, 0]": "LASBLEIZ Colombe",
+    "[1, 1]": "REGNIER Lucie",
+    "[1, 2]": "DEUCHER Hortense",
+    "[1, 3]": "BURTIN Pauline",
+    "[1, 4]": "BRUNET Alice",
+    "[1, 5]": "HAJJAR Sébastien",
+    "[2, 0]": "MOURROUX Clément",
+    "[2, 1]": "VALÉRY Enguerrand",
+    "[2, 2]": "POINT-MULON Aliénor",
+    "[2, 3]": "ESCOFFIER Pierre",
+    "[2, 4]": "BRUNET Marc",
+    "[2, 5]": "YANG Winston",
+    "[3, 0]": "DE PIREY Aubin",
+    "[3, 1]": "LAGIER Maximilien",
+    "[3, 2]": "RICARD Ombline",
+    "[3, 3]": "BELLO Yi Nuo",
+    "[3, 4]": "LEGRIS Grégoire",
+    "[3, 5]": "SERANE Arnaud",
+    "[4, 0]": "BICLET Guillaume",
+    "[4, 1]": "DE LA FOUCHARDIERE Louise",
+    "[4, 2]": "BOUQUET Cléophée",
+    "[4, 3]": "LEYRE Juliette",
+    "[4, 4]": "LEE Naeun",
+    "[4, 5]": "GREGET Abel",
+    "[5, 0]": "RIPOLL-GRANJOUX Astrid",
+    "[5, 1]": "PAILLARD Louise"
+  }
+}

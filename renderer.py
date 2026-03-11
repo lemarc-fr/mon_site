@@ -19,7 +19,7 @@ from layout import DOUBLE_COLONNES, get_double_colonne
 CELL_W = 160        # largeur d'une place
 CELL_H = 70         # hauteur d'une place
 CELL_PAD = 6        # espace intérieur
-COL_GAP = 14        # espace entre les deux colonnes d'une double-colonne
+COL_GAP = 0        # espace entre les deux colonnes d'une double-colonne
 CORRIDOR = 50       # espace entre double-colonnes
 MARGIN_X = 60       # marge gauche/droite
 MARGIN_TOP = 120    # marge haute (tableau + titre)
