@@ -36,18 +36,12 @@ app.add_middleware(
 
 # ── Schémas ──────────────────────────────────────────────────────────────────
 
-class VoisinageInput(BaseModel):
-    eleve: str
-    type: str = "diagonale"  # "voisin_table", "voisin_devant_derriere", "a_cote", "diagonale"
-
-
 class ContrainteInput(BaseModel):
     eleve: str
     pas_cote: List[str] = []
     pas_ensemble: List[str] = []
     intervalle_rang: Optional[List[int]] = None
     colonne: Optional[int] = None
-    doit_etre_a_cote_de: Optional[VoisinageInput] = None
 
 
 class GenerateRequest(BaseModel):
