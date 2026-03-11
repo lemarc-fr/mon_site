@@ -72,8 +72,7 @@
         "YANG Winston"
       ],
       "intervalle_rang": null,
-      "colonne": 1,
-      "doit_etre_a_cote_de": null
+      "colonne": 1
     },
     {
       "eleve": "BERTHIER Hector",
@@ -84,8 +83,7 @@
         "BOUQUET Cléophée"
       ],
       "intervalle_rang": null,
-      "colonne": null,
-      "doit_etre_a_cote_de": null
+      "colonne": null
     },
     {
       "eleve": "BOUQUET Cléophée",
@@ -97,8 +95,7 @@
         1,
         2
       ],
-      "colonne": null,
-      "doit_etre_a_cote_de": null
+      "colonne": null
     },
     {
       "eleve": "BRUNET Marc",
@@ -107,8 +104,7 @@
       ],
       "pas_ensemble": [],
       "intervalle_rang": null,
-      "colonne": 1,
-      "doit_etre_a_cote_de": {"eleve": "BRUNET Alice", "type": "voisin_table"}
+      "colonne": 1
     },
     {
       "eleve": "LAGIER Maximilien",
@@ -117,8 +113,7 @@
       ],
       "pas_ensemble": [],
       "intervalle_rang": null,
-      "colonne": null,
-      "doit_etre_a_cote_de": null
+      "colonne": null
     }
   ]
 }
