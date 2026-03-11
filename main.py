@@ -73,5 +73,5 @@ def main(chemin_entree: str = "eleves.json") -> None:
 
 
 if __name__ == "__main__":
-    entree = sys.argv[1] if len(sys.argv) > 1 else "input.json"
+    entree = sys.argv[1] if len(sys.argv) > 1 else "example.json"
     main(entree)
