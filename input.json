@@ -1,0 +1,73 @@
+{
+  "eleves": [
+    "BELLO Yi Nuo",
+    "BERTHIER Hector",
+    "BICLET Guillaume",
+    "BOUQUET Cléophée",
+    "BRUNET Marc",
+    "BRUNET Alice",
+    "BURTIN Pauline",
+    "CLEMENTIN César",
+    "DEUCHER Hortense",
+    "ESCOFFIER Pierre",
+    "GREGET Abel",
+    "HAJJAR Sébastien",
+    "DE LA FOUCHARDIERE Louise",
+    "LACHAT Gauthier",
+    "LAGIER Maximilien",
+    "LASBLEIZ Colombe",
+    "LEE Naeun",
+    "LEGRIS Grégoire",
+    "LEYRE Juliette",
+    "MOURROUX Clément",
+    "PAILLARD Louise",
+    "DE PIREY Aubin",
+    "POINT-MULON Aliénor",
+    "RAMBEAU Apolline",
+    "REGNIER Lucie",
+    "RICARD Ombline",
+    "RIPOLL-GRANJOUX Astrid",
+    "SERANE Arnaud",
+    "VAILLANT Camille",
+    "VALÉRY Enguerrand",
+    "VETILLART Louise",
+    "YANG Winston"
+  ],
+  "contraintes": [
+    {
+      "eleve": "BELLO Yi Nuo",
+      "pas_cote": ["BERTHIER Hector", "BICLET Guillaume"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null
+    },
+    {
+      "eleve": "BERTHIER Hector",
+      "pas_cote": ["BELLO Yi Nuo"],
+      "pas_ensemble": ["BOUQUET Cléophée"],
+      "intervalle_rang": null,
+      "colonne": null
+    },
+    {
+      "eleve": "BOUQUET Cléophée",
+      "pas_cote": [],
+      "pas_ensemble": ["BERTHIER Hector"],
+      "intervalle_rang": [1, 2],
+      "colonne": null
+    },
+    {
+      "eleve": "BRUNET Marc",
+      "pas_cote": ["BRUNET Alice"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": 1
+    },
+    {
+      "eleve": "LAGIER Maximilien",
+      "pas_cote": ["LASBLEIZ Colombe"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null
+    }
+  ]
+}
