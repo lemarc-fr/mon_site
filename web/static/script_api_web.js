@@ -1,261 +1,280 @@
-// ── Config ─────────────────────────────────────────────────────────────────
-const API_BASE = window.location.origin;
 
-// ── State ──────────────────────────────────────────────────────────────────
-let state = {
-data: null,          // parsed JSON input
-lastResult: null,    // last API response
-loading: false,
+/* ─── STATE ────────────────────────────────────────────── */
+const API = window.location.origin;
+let eleves = [], contraintes = [], lastResult = null, generating = false;
+
+const EXEMPLE = {
+  eleves:[
+    "BELLO Yi Nuo","BERTHIER Hector","BICLET Guillaume","BOUQUET Cléophée",
+    "BRUNET Marc","BRUNET Alice","BURTIN Pauline","CLEMENTIN César",
+    "DEUCHER Hortense","ESCOFFIER Pierre","GREGET Abel","HAJJAR Sébastien",
+    "DE LA FOUCHARDIERE Louise","LACHAT Gauthier","LAGIER Maximilien",
+    "LASBLEIZ Colombe","LEE Naeun","LEGRIS Grégoire","LEYRE Juliette",
+    "MOURROUX Clément","PAILLARD Louise","DE PIREY Aubin",
+    "POINT-MULON Aliénor","RAMBEAU Apolline","REGNIER Lucie","RICARD Ombline",
+    "RIPOLL-GRANJOUX Astrid","SERANE Arnaud","VAILLANT Camille",
+    "VALÉRY Enguerrand","VETILLART Louise","YANG Winston"
+  ],
+  contraintes:[
+    {eleve:"BELLO Yi Nuo",     pas_cote:["BERTHIER Hector","BICLET Guillaume"],pas_ensemble:[],intervalle_rang:null,colonne:null},
+    {eleve:"BERTHIER Hector",  pas_cote:["BELLO Yi Nuo"],pas_ensemble:["BOUQUET Cléophée"],intervalle_rang:null,colonne:null},
+    {eleve:"BOUQUET Cléophée", pas_cote:[],pas_ensemble:["BERTHIER Hector"],intervalle_rang:[1,2],colonne:null},
+    {eleve:"BRUNET Marc",      pas_cote:["BRUNET Alice"],pas_ensemble:[],intervalle_rang:null,colonne:1},
+    {eleve:"LAGIER Maximilien",pas_cote:["LASBLEIZ Colombe"],pas_ensemble:[],intervalle_rang:null,colonne:null}
+  ]
 };
 
-// ── DOM refs ───────────────────────────────────────────────────────────────
-const $ = id => document.getElementById(id);
-const dropzone      = $('dropzone');
-const fileInput     = $('file-input');
-const btnExample    = $('btn-example');
-const btnClear      = $('btn-clear');
-const btnGenerate   = $('btn-generate');
-const btnLabel      = $('btn-label');
-const planImg       = $('plan-img');
-const emptyState    = $('empty-state');
-const loader        = $('loader');
-const loaderLabel   = $('loader-label');
-const apiDot        = $('api-dot');
-const apiStatus     = $('api-status');
-const toast         = $('toast');
-
-// ── API health check ───────────────────────────────────────────────────────
-async function checkApi() {
-try {
-  const r = await fetch(`${API_BASE}/api/example`, { method: 'HEAD' });
-  if (r.ok || r.status === 405) {
-    apiDot.className = 'dot ok';
-    apiStatus.textContent = 'api · connecté';
-  } else throw new Error();
-} catch {
-  apiDot.className = 'dot err';
-  apiStatus.textContent = 'api · hors ligne';
+/* ─── TABS ─────────────────────────────────────────────── */
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='generator') syncGenPanel();
 }
+function allerGenerer() {
+  if(!eleves.length){toast('Ajoutez des élèves d\'abord');return}
+  switchTab('generator', document.querySelectorAll('.tab-btn')[1]);
+}
+
+/* ─── API HEALTH ───────────────────────────────────────── */
+async function checkApi() {
+  try {
+    const r = await fetch(`${API}/api/example`);
+    if(r.ok){document.getElementById('api-dot').className='api-dot ok';document.getElementById('api-status').textContent='api · connecté'}
+    else throw 0;
+  } catch {
+    document.getElementById('api-dot').className='api-dot err';
+    document.getElementById('api-status').textContent='api · hors ligne';
+  }
 }
 checkApi();
 
-// ── Toast ──────────────────────────────────────────────────────────────────
-let toastTimer;
-function showToast(msg, type = 'ok') {
-clearTimeout(toastTimer);
-toast.textContent = msg;
-toast.className = `toast ${type} show`;
-toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+/* ─── TOAST ────────────────────────────────────────────── */
+let _toastTimer;
+function toast(msg){
+  clearTimeout(_toastTimer);
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  _toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
 }
 
-// ── Drag & drop ────────────────────────────────────────────────────────────
-dropzone.addEventListener('dragover', e => {
-e.preventDefault(); dropzone.classList.add('drag-over');
-});
-dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
-dropzone.addEventListener('drop', e => {
-e.preventDefault(); dropzone.classList.remove('drag-over');
-const file = e.dataTransfer.files[0];
-if (file) loadFile(file);
-});
-fileInput.addEventListener('change', () => {
-if (fileInput.files[0]) loadFile(fileInput.files[0]);
-});
-
-// ── Charger fichier ────────────────────────────────────────────────────────
-function loadFile(file) {
-const reader = new FileReader();
-reader.onload = e => {
-  try {
-    const parsed = JSON.parse(e.target.result);
-    applyData(parsed, file.name);
-  } catch {
-    showToast('JSON invalide', 'err');
-  }
-};
-reader.readAsText(file);
-}
-
-btnExample.addEventListener('click', async () => {
-try {
-  const r = await fetch(`${API_BASE}/api/example`);
-  if (!r.ok) throw new Error();
-  const data = await r.json();
-  applyData(data, 'eleves.json (exemple)');
-} catch {
-  showToast('Impossible de charger l\'exemple — API hors ligne ?', 'err');
-}
-});
-
-function applyData(data, filename) {
-if (!data.eleves || !Array.isArray(data.eleves)) {
-  showToast('Format invalide : champ "eleves" manquant', 'err'); return;
-}
-state.data = data;
-btnGenerate.disabled = false;
-btnClear.disabled = false;
-
-// Élèves preview
-$('section-eleves').style.display = '';
-const preview = $('eleves-preview');
-preview.innerHTML = data.eleves.map(e => `<span>${e}</span>`).join('');
-
-$('toolbar-info').textContent =
-  `${data.eleves.length} élève(s) · ${(data.contraintes||[]).length} contrainte(s) · ${filename}`;
-
-showToast(`${data.eleves.length} élèves chargés`, 'ok');
-}
-
-btnClear.addEventListener('click', () => {
-state.data = null; state.lastResult = null;
-btnGenerate.disabled = true; btnClear.disabled = true;
-$('section-eleves').style.display = 'none';
-$('section-results').style.display = 'none';
-$('section-violations').style.display = 'none';
-planImg.classList.remove('visible');
-emptyState.style.display = '';
-$('toolbar-info').textContent = 'Aucun plan généré';
-$('toolbar-dims').textContent = '';
-fileInput.value = '';
-});
-
-// ── Générer ────────────────────────────────────────────────────────────────
-btnGenerate.addEventListener('click', generate);
-
-async function generate() {
-if (!state.data || state.loading) return;
-state.loading = true;
-btnGenerate.disabled = true;
-btnLabel.textContent = '⏳ Calcul…';
-emptyState.style.display = 'none';
-planImg.classList.remove('visible');
-loader.classList.add('active');
-
-// Animate loader label
-const steps = [
-  'Initialisation du placement…',
-  'Hill-climbing en cours…',
-  'Évaluation des contraintes…',
-  'Recherche de la meilleure solution…',
-  'Finalisation…',
-];
-let si = 0;
-const stepTimer = setInterval(() => {
-  loaderLabel.textContent = steps[Math.min(si++, steps.length - 1)];
-}, 800);
-
-try {
-  const payload = {
-    eleves: state.data.eleves,
-    contraintes: (state.data.contraintes || []).map(c => ({
-      eleve: c.eleve,
-      pas_cote: c.pas_cote || [],
-      pas_ensemble: c.pas_ensemble || [],
-      intervalle_rang: c.intervalle_rang || null,
-      colonne: c.colonne || null,
-    })),
-    nb_redemarrages: parseInt($('param-restarts').value) || 30,
-    nb_iterations:   parseInt($('param-iters').value)    || 3000,
-    seed:            parseInt($('param-seed').value)     ?? 42,
-  };
-
-  const r = await fetch(`${API_BASE}/api/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+/* ─── EDITOR HELPERS ───────────────────────────────────── */
+function refreshSelects() {
+  ['sel-eleve','sel-pas-cote','sel-pas-ensemble'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const prev=id==='sel-eleve'?sel.value:Array.from(sel.selectedOptions).map(o=>o.value);
+    sel.innerHTML=id==='sel-eleve'?'<option value="">— Choisir un élève —</option>':'';
+    eleves.forEach(e=>{const opt=document.createElement('option');opt.value=e;opt.textContent=e;sel.appendChild(opt)});
+    if(id==='sel-eleve')sel.value=prev;
+    else Array.from(sel.options).forEach(o=>{if(prev.includes(o.value))o.selected=true});
   });
+}
 
-  if (!r.ok) {
-    const err = await r.json().catch(() => ({}));
-    throw new Error(err.detail || `HTTP ${r.status}`);
+function refreshElevesList() {
+  const list=document.getElementById('eleves-list');
+  list.innerHTML='';
+  eleves.forEach((e,i)=>{
+    const tag=document.createElement('div');tag.className='eleve-tag';
+    tag.innerHTML=`<span>${e}</span><button onclick="supprimerEleve(${i})" title="Supprimer">×</button>`;
+    list.appendChild(tag);
+  });
+  const n=eleves.length;
+  document.getElementById('badge-eleves').textContent=n;
+  document.getElementById('tbadge-eleves').textContent=n;
+}
+
+function refreshContraintesList() {
+  const list=document.getElementById('contraintes-list');
+  const n=contraintes.length;
+  document.getElementById('badge-contraintes').textContent=n;
+  if(!n){
+    list.innerHTML=`<div class="empty-state"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Aucune contrainte définie</div>`;
+    return;
   }
-
-  const result = await r.json();
-  state.lastResult = result;
-  renderResult(result);
-
-} catch (err) {
-  showToast(`Erreur : ${err.message}`, 'err');
-  emptyState.style.display = '';
-} finally {
-  clearInterval(stepTimer);
-  loader.classList.remove('active');
-  state.loading = false;
-  btnGenerate.disabled = false;
-  btnLabel.textContent = '⚡ Générer';
-}
+  const wrap=document.createElement('div');wrap.className='contraintes-list';
+  contraintes.forEach((c,i)=>{
+    const item=document.createElement('div');item.className='contrainte-item';
+    let chips='';
+    c.pas_cote.forEach(n=>chips+=`<span class="chip cote">≠ côté: ${n}</span>`);
+    c.pas_ensemble.forEach(n=>chips+=`<span class="chip ensemble">≠ col: ${n}</span>`);
+    if(c.intervalle_rang)chips+=`<span class="chip rang">R${c.intervalle_rang[0]}→R${c.intervalle_rang[1]}</span>`;
+    if(c.colonne)chips+=`<span class="chip col">Col. ${c.colonne}</span>`;
+    if(!chips)chips=`<span class="chip" style="background:#f0f0f0;color:#aaa;border-color:#e0e0e0">aucune restriction</span>`;
+    item.innerHTML=`<div class="contrainte-item-body"><div class="contrainte-nom">${c.eleve}</div><div class="contrainte-chips">${chips}</div></div><button class="btn-del" onclick="supprimerContrainte(${i})">×</button>`;
+    wrap.appendChild(item);
+  });
+  list.innerHTML='';list.appendChild(wrap);
 }
 
-// ── Afficher résultat ──────────────────────────────────────────────────────
-function renderResult(result) {
-// Image
-const src = `data:image/jpeg;base64,${result.image_base64}`;
-planImg.src = src;
-planImg.classList.add('visible');
-
-// Stats
-const scoreEl  = $('stat-score');
-const violEl   = $('stat-viol');
-const fillEl   = $('score-fill');
-
-scoreEl.textContent = `${result.score}/5`;
-scoreEl.className = 'stat-val ' +
-  (result.score === 5 ? 'score-5' : result.score <= 2 ? 'score-low' : '');
-
-violEl.textContent = result.nb_violations;
-violEl.className   = 'stat-val ' + (result.nb_violations === 0 ? 'score-5' : 'score-low');
-
-const pct = (result.score / 5) * 100;
-fillEl.style.width = pct + '%';
-fillEl.className   = 'score-fill ' +
-  (result.score === 5 ? 'full' : result.score <= 2 ? 'low' : '');
-
-$('section-results').style.display = '';
-
-// Violations
-const vContainer = $('violations-container');
-if (result.violations.length === 0) {
-  vContainer.innerHTML = '<div class="no-violations">✓ Toutes les contraintes sont respectées</div>';
-} else {
-  vContainer.innerHTML = result.violations
-    .map(v => `<div class="violation-item">${v}</div>`)
-    .join('');
-}
-$('section-violations').style.display = '';
-
-// Toolbar
-const nb = Object.keys(result.placement).length;
-$('toolbar-info').textContent = `Plan généré · ${nb} élèves placés · Score ${result.score}/5`;
-$('toolbar-dims').textContent = 'A4 portrait · 794×1123px';
-
-showToast(
-  result.score === 5
-    ? `✓ Score parfait 5/5 — aucune violation`
-    : `Plan généré · Score ${result.score}/5 · ${result.nb_violations} violation(s)`,
-  result.score >= 4 ? 'ok' : 'err'
-);
+function syntaxHighlight(json) {
+  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*([eE][+-]?\d+)?)/g,m=>{
+    if(/^"/.test(m))return/:$/.test(m)?`<span class="key">${m}</span>`:`<span class="str">${m}</span>`;
+    if(/null/.test(m))return`<span class="null">${m}</span>`;
+    return`<span class="num">${m}</span>`;
+  });
 }
 
-// ── Téléchargements ────────────────────────────────────────────────────────
-$('btn-dl-img').addEventListener('click', () => {
-if (!state.lastResult) return;
-const a = document.createElement('a');
-a.href = `data:image/jpeg;base64,${state.lastResult.image_base64}`;
-a.download = `plan_de_classe_${state.lastResult.score}.jpg`;
-a.click();
-});
+function refreshPreview() {
+  document.getElementById('json-preview').innerHTML=syntaxHighlight(JSON.stringify({eleves,contraintes},null,2));
+  document.getElementById('stat-eleves').textContent=eleves.length;
+  document.getElementById('stat-contraintes').textContent=contraintes.length;
+  document.getElementById('stat-libres').textContent=Math.max(0,32-eleves.length);
+}
 
-$('btn-dl-json').addEventListener('click', () => {
-if (!state.lastResult) return;
-const payload = {
-  score: state.lastResult.score,
-  nb_violations: state.lastResult.nb_violations,
-  violations: state.lastResult.violations,
-  placement: state.lastResult.placement,
-};
-const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = `plan_de_classe_${state.lastResult.score}.json`;
-a.click();
-});
+function syncGenPanel() {
+  document.getElementById('gen-nb-eleves').textContent=eleves.length;
+  document.getElementById('gen-nb-contraintes').textContent=contraintes.length;
+  document.getElementById('btn-generate').disabled=eleves.length===0;
+}
+
+/* ─── EDITOR ACTIONS ───────────────────────────────────── */
+function ajouterEleve() {
+  const inp=document.getElementById('input-eleve');
+  const val=inp.value.trim();
+  if(!val){toast("Entrez un nom d'élève");return}
+  if(eleves.includes(val)){toast("Cet élève existe déjà");return}
+  if(eleves.length>=32){toast("Maximum 32 élèves");return}
+  eleves.push(val);inp.value='';inp.focus();
+  refreshElevesList();refreshSelects();refreshPreview();
+}
+
+function supprimerEleve(i) {
+  const nom=eleves[i];eleves.splice(i,1);
+  contraintes=contraintes.filter(c=>c.eleve!==nom);
+  contraintes.forEach(c=>{c.pas_cote=c.pas_cote.filter(n=>n!==nom);c.pas_ensemble=c.pas_ensemble.filter(n=>n!==nom)});
+  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
+}
+
+function ajouterContrainte() {
+  const eleve=document.getElementById('sel-eleve').value;
+  if(!eleve){toast("Sélectionnez un élève");return}
+  const pasCote=Array.from(document.getElementById('sel-pas-cote').selectedOptions).map(o=>o.value);
+  const pasEnsemble=Array.from(document.getElementById('sel-pas-ensemble').selectedOptions).map(o=>o.value);
+  const rangMin=document.getElementById('rang-min').value;
+  const rangMax=document.getElementById('rang-max').value;
+  const col=document.querySelector('input[name="col"]:checked').value;
+  let intervalle_rang=null;
+  if(rangMin&&rangMax){
+    const mn=parseInt(rangMin),mx=parseInt(rangMax);
+    if(mn>mx){toast("Rang min ≤ rang max");return}
+    if(mn<1||mx>6){toast("Rangs entre 1 et 6");return}
+    intervalle_rang=[mn,mx];
+  }
+  const c={eleve,pas_cote:pasCote,pas_ensemble:pasEnsemble,intervalle_rang,colonne:col?parseInt(col):null};
+  const idx=contraintes.findIndex(x=>x.eleve===eleve);
+  if(idx>=0){contraintes[idx]=c;toast("Contrainte mise à jour")}else{contraintes.push(c);toast("Contrainte ajoutée ✓")}
+  document.getElementById('sel-eleve').value='';
+  document.querySelectorAll('.multi-select option').forEach(o=>o.selected=false);
+  document.getElementById('rang-min').value='';
+  document.getElementById('rang-max').value='';
+  document.getElementById('col-none').checked=true;
+  refreshContraintesList();refreshPreview();
+}
+
+function supprimerContrainte(i){contraintes.splice(i,1);refreshContraintesList();refreshPreview()}
+
+function exporterJSON() {
+  if(!eleves.length){toast("Ajoutez des élèves d'abord");return}
+  const blob=new Blob([JSON.stringify({eleves,contraintes},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='eleves.json';a.click();
+  toast("eleves.json téléchargé ✓");
+}
+function copierJSON(){
+  navigator.clipboard.writeText(JSON.stringify({eleves,contraintes},null,2))
+    .then(()=>toast("JSON copié ✓")).catch(()=>toast("Erreur de copie"));
+}
+function toutReinitialiser(){
+  if(!eleves.length&&!contraintes.length)return;
+  eleves=[];contraintes=[];
+  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
+  toast("Données réinitialisées");
+}
+function chargerExemple(){
+  eleves=[...EXEMPLE.eleves];
+  contraintes=EXEMPLE.contraintes.map(c=>({...c,pas_cote:[...c.pas_cote],pas_ensemble:[...c.pas_ensemble],intervalle_rang:c.intervalle_rang?[...c.intervalle_rang]:null}));
+  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
+  toast(`Exemple chargé — ${eleves.length} élèves, ${contraintes.length} contraintes ✓`);
+}
+
+/* ─── GENERATOR ────────────────────────────────────────── */
+async function generer() {
+  if(!eleves.length||generating)return;
+  generating=true;
+  const btn=document.getElementById('btn-generate');
+  btn.disabled=true;
+  document.getElementById('btn-generate-label').textContent='⏳ Calcul en cours…';
+  document.getElementById('gen-empty').style.display='none';
+  document.getElementById('plan-img').classList.remove('on');
+  document.getElementById('gen-loader').classList.add('on');
+
+  const steps=['Initialisation du placement…','Hill-climbing en cours…','Évaluation des contraintes…','Recherche du meilleur score…','Rendu de l\'image…'];
+  let si=0;
+  const t=setInterval(()=>{document.getElementById('gen-loader-step').textContent=steps[Math.min(si++,steps.length-1)]},900);
+
+  try {
+    const r=await fetch(`${API}/api/generate`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        eleves,
+        contraintes:contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],pas_ensemble:c.pas_ensemble||[],intervalle_rang:c.intervalle_rang||null,colonne:c.colonne||null})),
+        nb_redemarrages:parseInt(document.getElementById('gen-restarts').value)||30,
+        nb_iterations:parseInt(document.getElementById('gen-iters').value)||3000,
+        seed:parseInt(document.getElementById('gen-seed').value)??42,
+      })
+    });
+    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.detail||`HTTP ${r.status}`)}
+    const result=await r.json();
+    lastResult=result;
+    afficherResultat(result);
+  } catch(err) {
+    toast(`Erreur : ${err.message}`);
+    document.getElementById('gen-empty').style.display='';
+  } finally {
+    clearInterval(t);
+    document.getElementById('gen-loader').classList.remove('on');
+    generating=false;btn.disabled=false;
+    document.getElementById('btn-generate-label').textContent='⚡ Générer le plan';
+  }
+}
+
+function afficherResultat(result) {
+  const img=document.getElementById('plan-img');
+  img.src=`data:image/jpeg;base64,${result.image_base64}`;
+  img.classList.add('on');
+
+  const sn=document.getElementById('gen-score-num');
+  const sb=document.getElementById('gen-score-bar');
+  sn.textContent=`${result.score}/5`;
+  sn.className='score-big'+(result.score===5?' perfect':result.score<=2?' bad':'');
+  sb.style.width=(result.score/5*100)+'%';
+  sb.className='score-bar-fill'+(result.score===5?' perfect':result.score<=2?' bad':'');
+  document.getElementById('gen-viol-count').textContent=result.nb_violations===0?'✓ 0 violation':`⚠ ${result.nb_violations} violation${result.nb_violations>1?'s':''}`;
+  document.getElementById('gen-score-section').style.display='';
+
+  const vlist=document.getElementById('gen-viol-list');
+  vlist.innerHTML=result.violations.length===0
+    ?'<div class="no-violations">✓ Toutes les contraintes sont respectées</div>'
+    :result.violations.map(v=>`<div class="violation-item">• ${v}</div>`).join('');
+  document.getElementById('gen-viol-section').style.display='';
+
+  const nb=Object.keys(result.placement).length;
+  document.getElementById('gen-toolbar-info').textContent=`${nb} élèves placés · Score ${result.score}/5 · ${result.nb_violations} violation(s)`;
+  document.getElementById('tbadge-score').textContent=`${result.score}/5`;
+  toast(result.score===5?'✓ Score parfait 5/5 !': `Plan généré · Score ${result.score}/5`);
+}
+
+function dlImg() {
+  if(!lastResult)return;
+  const a=document.createElement('a');
+  a.href=`data:image/jpeg;base64,${lastResult.image_base64}`;
+  a.download=`plan_de_classe_${lastResult.score}.jpg`;a.click();
+}
+function dlJson() {
+  if(!lastResult)return;
+  const blob=new Blob([JSON.stringify({score:lastResult.score,nb_violations:lastResult.nb_violations,violations:lastResult.violations,placement:lastResult.placement},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`plan_de_classe_${lastResult.score}.json`;a.click();
+}
+
+/* ─── INIT ─────────────────────────────────────────────── */
+chargerExemple();

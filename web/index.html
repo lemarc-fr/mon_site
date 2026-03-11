@@ -1,124 +1,210 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Plan de Classe</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/style_web_api.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan de Classe — Générateur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style_web_api.css" />
 </head>
 <body>
-<div class="app">
 
-  <header>
-    <div class="logo">plan<span>_</span>de<span>_</span>classe <span>/ v1.0</span></div>
-    <div class="status-bar">
-      <span><span class="dot" id="api-dot"></span><span id="api-status">api</span></span>
+<!-- HEADER -->
+<header>
+  <div class="header-brand">
+    <h1>Plan de <em>Classe</em></h1>
+    <span class="sub">Générateur</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('editor',this)">
+      ✏️ Éditeur <span class="tab-badge" id="tbadge-eleves">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('generator',this)">
+      ⚡ Générer <span class="tab-badge" id="tbadge-score">—</span>
+    </button>
+  </nav>
+  <div class="api-pill">
+    <div class="api-dot" id="api-dot"></div>
+    <span id="api-status">api</span>
+  </div>
+</header>
+
+<!-- ═══ ONGLET ÉDITEUR ══════════════════════════════════ -->
+<div class="tab-panel active" id="panel-editor">
+<div class="editor-grid">
+
+  <!-- Élèves -->
+  <div><div class="card">
+    <div class="section-head">
+      <h2>Élèves</h2>
+      <span class="badge" id="badge-eleves">0</span>
+      <span class="badge" style="background:#666;margin-left:auto;font-size:.64rem">max 32</span>
     </div>
-  </header>
+    <div class="eleves-add">
+      <input type="text" id="input-eleve" placeholder="NOM Prénom" autocomplete="off"
+             onkeydown="if(event.key==='Enter')ajouterEleve()">
+      <button class="btn-add" onclick="ajouterEleve()">+ Ajouter</button>
+    </div>
+    <div class="eleves-list" id="eleves-list"></div>
+    <p class="eleves-hint">Format conseillé : NOM Prénom &nbsp;·&nbsp; ex : MARTIN Alice</p>
+  </div></div>
 
-  <main>
-    <!-- ── Panel gauche ── -->
-    <aside class="panel">
-
-      <!-- Import -->
-      <div class="panel-section">
-        <div class="section-label">Source</div>
-        <div class="dropzone" id="dropzone">
-          <input type="file" accept=".json" id="file-input" />
-          <span class="dropzone-icon">📂</span>
-          <p><strong>Déposer un fichier JSON</strong><br/>ou cliquer pour parcourir</p>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:10px;">
-          <button class="btn-secondary" id="btn-example" style="flex:1">
-            ↓ Charger l'exemple
-          </button>
-          <button class="btn-secondary" id="btn-clear" style="flex:1" disabled>
-            ✕ Effacer
-          </button>
+  <!-- Contraintes -->
+  <div><div class="card">
+    <div class="section-head">
+      <h2>Contraintes</h2>
+      <span class="badge green" id="badge-contraintes">0</span>
+    </div>
+    <div class="contrainte-form">
+      <div>
+        <label>Élève concerné</label>
+        <select id="sel-eleve"><option value="">— Choisir un élève —</option></select>
+      </div>
+      <div>
+        <label>Ne doit pas être à côté de</label>
+        <select id="sel-pas-cote" class="multi-select" multiple size="3"></select>
+        <p class="hint-text">Ctrl+clic pour sélection multiple</p>
+      </div>
+      <div>
+        <label>Ne doit pas être dans la même colonne que</label>
+        <select id="sel-pas-ensemble" class="multi-select" multiple size="3"></select>
+      </div>
+      <div>
+        <label>Intervalle de rangs</label>
+        <div class="rang-row">
+          <div><label style="font-size:.67rem">Rang min</label><input type="number" id="rang-min" min="1" max="6" placeholder="1"></div>
+          <div><label style="font-size:.67rem">Rang max</label><input type="number" id="rang-max" min="1" max="6" placeholder="6"></div>
         </div>
       </div>
-
-      <!-- Élèves chargés -->
-      <div class="panel-section" id="section-eleves" style="display:none">
-        <div class="section-label">Élèves chargés</div>
-        <div class="eleves-preview" id="eleves-preview"></div>
+      <div>
+        <label>Double-colonne imposée</label>
+        <div class="radio-group">
+          <div class="radio-pill"><input type="radio" name="col" id="col-none" value="" checked><label for="col-none">Libre</label></div>
+          <div class="radio-pill"><input type="radio" name="col" id="col-1" value="1"><label for="col-1">Col. 1</label></div>
+          <div class="radio-pill"><input type="radio" name="col" id="col-2" value="2"><label for="col-2">Col. 2</label></div>
+          <div class="radio-pill"><input type="radio" name="col" id="col-3" value="3"><label for="col-3">Col. 3</label></div>
+        </div>
       </div>
+      <button class="btn-ajouter" onclick="ajouterContrainte()">Ajouter la contrainte</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+    <div id="contraintes-list">
+      <div class="empty-state">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Aucune contrainte définie
+      </div>
+    </div>
+  </div></div>
 
-      <!-- Paramètres -->
-      <div class="panel-section">
-        <div class="section-label">Paramètres</div>
-        <div class="param-row">
-          <label>Redémarrages</label>
-          <input type="number" id="param-restarts" value="30" min="1" max="200" />
-        </div>
-        <div class="param-row">
-          <label>Itérations</label>
-          <input type="number" id="param-iters" value="3000" min="100" max="50000" />
-        </div>
-        <div class="param-row">
-          <label>Graine (seed)</label>
-          <input type="number" id="param-seed" value="42" min="0" max="999999" />
-        </div>
-        <button class="btn-generate" id="btn-generate" disabled>
-          <span id="btn-label">⚡ Générer</span>
+  <!-- Export JSON -->
+  <div class="export-col"><div class="card">
+    <div class="section-head">
+      <h2>Aperçu JSON</h2>
+      <span class="badge" style="background:var(--accent)">eleves.json</span>
+    </div>
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-num" id="stat-eleves">0</div><div class="stat-label">Élèves</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><div class="stat-num">32</div><div class="stat-label">Places dispo</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><div class="stat-num" id="stat-contraintes">0</div><div class="stat-label">Contraintes</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><div class="stat-num" id="stat-libres">32</div><div class="stat-label">Places libres</div></div>
+    </div>
+    <div class="export-zone">
+      <pre class="json-preview" id="json-preview">{\n  "eleves": [],\n  "contraintes": []\n}</pre>
+      <div class="export-actions">
+        <button class="btn-export" onclick="exporterJSON()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Télécharger JSON
+        </button>
+        <button class="btn-export" onclick="copierJSON()" style="background:#4a5568">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copier
+        </button>
+        <button class="btn-export" onclick="allerGenerer()" style="background:var(--accent-2)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Générer le plan →
+        </button>
+        <button class="btn-reset" onclick="toutReinitialiser()">↺ Réinitialiser</button>
+        <button class="btn-export" onclick="chargerExemple()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px">
+          Charger exemple
         </button>
       </div>
+    </div>
+  </div></div>
 
-      <!-- Résultats -->
-      <div class="panel-section" id="section-results" style="display:none">
-        <div class="section-label">Résultats</div>
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-val" id="stat-score">—</div>
-            <div class="stat-lbl">Score / 5</div>
-            <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-val" id="stat-viol">—</div>
-            <div class="stat-lbl">Violations</div>
-          </div>
-        </div>
-        <div style="margin-top:14px; display:flex; gap:8px;">
-          <button class="btn-secondary" id="btn-dl-img" style="flex:1">↓ JPG</button>
-          <button class="btn-secondary" id="btn-dl-json" style="flex:1">↓ JSON</button>
-        </div>
-      </div>
-
-      <!-- Violations -->
-      <div class="panel-section" id="section-violations" style="display:none; flex:1; overflow-y:auto;">
-        <div class="section-label">Violations</div>
-        <div id="violations-container"></div>
-      </div>
-
-    </aside>
-
-    <!-- ── Zone image ── -->
-    <section class="canvas-area">
-      <div class="canvas-toolbar">
-        <span class="toolbar-left" id="toolbar-info">Aucun plan généré</span>
-        <div class="toolbar-right">
-          <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)" id="toolbar-dims"></span>
-        </div>
-      </div>
-      <div class="canvas-wrapper" id="canvas-wrapper">
-        <div class="empty-state" id="empty-state">
-          <div class="empty-state-icon">🏫</div>
-          <h2>Aucun plan généré</h2>
-          <p>Chargez un fichier JSON puis cliquez sur <em>Générer</em></p>
-        </div>
-        <div class="loader" id="loader">
-          <div class="loader-ring"></div>
-          <span class="loader-label" id="loader-label">Optimisation en cours…</span>
-        </div>
-        <img class="plan-img" id="plan-img" alt="Plan de classe" />
-      </div>
-    </section>
-  </main>
+</div>
 </div>
 
-<!-- Toast -->
+<!-- ═══ ONGLET GÉNÉRATEUR ═══════════════════════════════ -->
+<div class="tab-panel" id="panel-generator">
+<div class="generator-layout">
+
+  <aside class="gen-panel">
+
+    <div class="gen-section">
+      <div class="gen-label">Données chargées</div>
+      <div class="gen-summary">
+        <div><div class="gen-sum-n" id="gen-nb-eleves">0</div><div class="gen-sum-l">Élèves</div></div>
+        <div><div class="gen-sum-n" id="gen-nb-contraintes">0</div><div class="gen-sum-l">Contraintes</div></div>
+      </div>
+    </div>
+
+    <div class="gen-section">
+      <div class="gen-label">Paramètres</div>
+      <div class="param-row"><label>Redémarrages</label><input type="number" id="gen-restarts" value="30" min="1" max="200"></div>
+      <div class="param-row"><label>Itérations</label><input type="number" id="gen-iters" value="3000" min="100" max="50000"></div>
+      <div class="param-row"><label>Seed</label><input type="number" id="gen-seed" value="42" min="0" max="999999"></div>
+      <button class="btn-generate" id="btn-generate" onclick="generer()" disabled>
+        <span id="btn-generate-label">⚡ Générer le plan</span>
+      </button>
+    </div>
+
+    <div class="gen-section" id="gen-score-section" style="display:none">
+      <div class="gen-label">Résultat</div>
+      <div class="score-display">
+        <div class="score-big" id="gen-score-num">—</div>
+        <div><div class="score-lbl">Score</div><div class="score-lbl">/ 5</div></div>
+        <div style="margin-left:auto;font-family:'DM Mono',monospace;font-size:.74rem;color:var(--ink-faint)" id="gen-viol-count"></div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar-fill" id="gen-score-bar" style="width:0%"></div></div>
+      <div class="dl-row">
+        <button class="btn-dl" onclick="dlImg()">↓ JPG</button>
+        <button class="btn-dl" onclick="dlJson()">↓ JSON</button>
+      </div>
+    </div>
+
+    <div class="gen-section scrollable" id="gen-viol-section" style="display:none">
+      <div class="gen-label">Violations</div>
+      <div id="gen-viol-list"></div>
+    </div>
+
+  </aside>
+
+  <section class="gen-canvas">
+    <div class="gen-toolbar">
+      <span class="toolbar-info" id="gen-toolbar-info">En attente de génération…</span>
+      <span style="font-family:'DM Mono',monospace;font-size:.71rem;color:var(--ink-faint)">A4 portrait · 794×1123px</span>
+    </div>
+    <div class="gen-body">
+      <div class="gen-empty" id="gen-empty">
+        <div class="gen-empty-icon">🏫</div>
+        <h3>Aucun plan généré</h3>
+        <p>Configurez vos élèves dans l'onglet <strong>Éditeur</strong>,<br>puis cliquez sur <strong>Générer le plan</strong>.</p>
+      </div>
+      <div class="gen-loader" id="gen-loader">
+        <div class="loader-ring"></div>
+        <div class="loader-step" id="gen-loader-step">Initialisation…</div>
+      </div>
+      <img class="plan-img" id="plan-img" alt="Plan de classe">
+    </div>
+  </section>
+
+</div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="/static/script_api_web.js"></script>
