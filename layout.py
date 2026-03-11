@@ -41,6 +41,9 @@ def get_double_colonne(col: int) -> int:
         return 2
 
 
+CORRIDOR_BORDERS = {(1, 2), (2, 1), (3, 4), (4, 3)}
+
+
 def sont_cote_a_cote(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
     """
     Deux élèves sont 'côte à côte' s'ils sont :
@@ -62,8 +65,7 @@ def sont_cote_a_cote(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
 
     # Double-colonnes voisines, même rang, colonnes de bord (1 et 2, ou 3 et 4)
     if abs(dc1 - dc2) == 1 and rang1 == rang2:
-        bords = {(1, 2), (2, 1), (3, 4), (4, 3)}
-        if (col1, col2) in bords:
+        if (col1, col2) in CORRIDOR_BORDERS:
             return True
 
     return False
@@ -100,8 +102,7 @@ def sont_voisins_cote_couloir(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> b
     dc2 = get_double_colonne(col2)
     if abs(dc1 - dc2) != 1:
         return False
-    bords = {(1, 2), (2, 1), (3, 4), (4, 3)}
-    return (col1, col2) in bords
+    return (col1, col2) in CORRIDOR_BORDERS
 
 
 def sont_voisins_diagonale(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
@@ -116,10 +117,8 @@ def sont_voisins_diagonale(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool
     if dc1 == dc2 and col1 != col2:
         return True
     # Diagonal à travers le couloir
-    if abs(dc1 - dc2) == 1:
-        bords = {(1, 2), (2, 1), (3, 4), (4, 3)}
-        if (col1, col2) in bords:
-            return True
+    if abs(dc1 - dc2) == 1 and (col1, col2) in CORRIDOR_BORDERS:
+        return True
     return False
 
 

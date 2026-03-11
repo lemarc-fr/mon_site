@@ -166,43 +166,65 @@ function refreshVoisinageTable() {
     const autreVal=voisinage&&voisinage.eleve?voisinage.eleve:'';
     const typeVal=voisinage&&voisinage.type?voisinage.type:'voisin_table';
     const tr=document.createElement('tr');
-    // Build options for "doit être à côté de" select
-    let opts='<option value="">— Aucun —</option>';
-    eleves.forEach(e=>{if(e!==eleve)opts+=`<option value="${e}"${e===autreVal?' selected':''}>${e}</option>`;});
-    // Type radio buttons
+
+    // Nom
+    const tdNom=document.createElement('td');
+    tdNom.className='vois-nom';
+    tdNom.textContent=eleve;
+    tr.appendChild(tdNom);
+
+    // "Doit être à côté de" select
+    const tdVois=document.createElement('td');
+    const selVois=document.createElement('select');
+    selVois.className='vois-select';
+    selVois.dataset.eleve=eleve;
+    const optNone=document.createElement('option');
+    optNone.value='';optNone.textContent='— Aucun —';selVois.appendChild(optNone);
+    eleves.forEach(e=>{
+      if(e===eleve)return;
+      const opt=document.createElement('option');
+      opt.value=e;opt.textContent=e;
+      if(e===autreVal)opt.selected=true;
+      selVois.appendChild(opt);
+    });
+    tdVois.appendChild(selVois);tr.appendChild(tdVois);
+
+    // Type select
+    const tdType=document.createElement('td');
+    const selType=document.createElement('select');
+    selType.className='vois-type-select';
+    selType.dataset.eleve=eleve;
+    selType.disabled=!autreVal;
     const types=[
       {v:'voisin_table',l:'Voisin table'},
       {v:'voisin_devant_derriere',l:'Devant/Derrière'},
       {v:'a_cote',l:'À côté (couloir)'},
       {v:'diagonale',l:'Diagonale'},
     ];
-    const typeOpts=types.map(t=>`<option value="${t.v}"${t.v===typeVal?' selected':''}>${t.l}</option>`).join('');
-    const typeDisabled=autreVal?'':'disabled';
-    tr.innerHTML=`
-      <td class="vois-nom">${eleve}</td>
-      <td><select class="vois-select" onchange="onVoisinageChange('${eleve}',this)">${opts}</select></td>
-      <td><select class="vois-type-select" id="vois-type-${eleve.replace(/\s/g,'_')}" onchange="onVoisinageTypeChange('${eleve}',this)" ${typeDisabled}>${typeOpts}</select></td>`;
+    types.forEach(t=>{
+      const opt=document.createElement('option');
+      opt.value=t.v;opt.textContent=t.l;
+      if(t.v===typeVal)opt.selected=true;
+      selType.appendChild(opt);
+    });
+    tdType.appendChild(selType);tr.appendChild(tdType);
+
+    // Events using dataset (avoids apostrophe/XSS issues with inline handlers)
+    selVois.addEventListener('change',function(){
+      const el=this.dataset.eleve;
+      selType.disabled=!this.value;
+      _setDitEtreCoteDe(el,this.value,selType.value);
+    });
+    selType.addEventListener('change',function(){
+      const el=this.dataset.eleve;
+      _setDitEtreCoteDe(el,selVois.value,this.value);
+    });
+
     tbody.appendChild(tr);
   });
   // update badge
   const nv=contraintes.filter(c=>c.doit_etre_a_cote_de&&c.doit_etre_a_cote_de.eleve).length;
   document.getElementById('badge-voisinage').textContent=nv;
-}
-
-function onVoisinageChange(eleve, sel) {
-  const autreEleve=sel.value;
-  const typeSelId='vois-type-'+eleve.replace(/\s/g,'_');
-  const typeSel=document.getElementById(typeSelId);
-  if(typeSel) typeSel.disabled=!autreEleve;
-  const type=typeSel?typeSel.value:'voisin_table';
-  _setDitEtreCoteDe(eleve, autreEleve, type);
-}
-
-function onVoisinageTypeChange(eleve, sel) {
-  const row=sel.closest('tr');
-  const voisSel=row.querySelector('.vois-select');
-  const autreEleve=voisSel?voisSel.value:'';
-  _setDitEtreCoteDe(eleve, autreEleve, sel.value);
 }
 
 function _setDitEtreCoteDe(eleve, autreEleve, type) {
