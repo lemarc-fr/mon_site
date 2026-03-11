@@ -8,7 +8,6 @@ Structure : 3 doubles-colonnes
 Total : 32 places
 """
 
-from dataclasses import dataclass
 from typing import List, Tuple
 
 # Chaque double-colonne : (nb_rangs, col_gauche, col_droite)
@@ -47,7 +46,7 @@ def sont_cote_a_cote(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
     Deux élèves sont 'côte à côte' s'ils sont :
     - dans la même double-colonne, même rang (voisins immédiats)
     - dans la même double-colonne, rangs adjacents
-    - dans la double-colonne voisine, même rang (bord de couloir)
+    - dans la double-colonne voisine, même rang (bord de couloir).
     """
     rang1, col1 = pos1
     rang2, col2 = pos2

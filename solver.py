@@ -3,14 +3,14 @@ solver.py — Génération et optimisation du plan de classe.
 
 Stratégie :
 1. Placement aléatoire respectant les contraintes "dures" de colonne.
-2. Recherche locale (hill-climbing + redémarrages) pour minimiser les violations.
+2. Recherche locale (hill climbing + redémarrages) pour minimiser les violations.
 3. Retourne le meilleur placement trouvé avec son score.
 """
 
 import random
 from typing import Dict, List, Optional, Tuple
 
-from layout import PLACES, NB_PLACES, get_double_colonne
+from layout import PLACES, get_double_colonne
 from constraints import evaluer_placement, calculer_score
 
 
@@ -103,7 +103,6 @@ def optimiser(
             score_c = calculer_score(nb_viol_c)
             if score_c >= score:
                 placement = candidat
-                nb_viol = nb_viol_c
                 violations = violations_c
                 score = score_c
 

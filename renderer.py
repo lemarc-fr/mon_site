@@ -69,7 +69,6 @@ def _x_double_colonne(dc: int) -> int:
 def _x_colonne(col: int) -> int:
     dc = get_double_colonne(col)
     x = _x_double_colonne(dc)
-    col_local = col % 2  # 0 = gauche, 1 = droite dans la dc
     # colonnes paires = gauche, impaires = droite
     if col % 2 == 1:
         x += CELL_W + COL_GAP
@@ -138,8 +137,6 @@ def generer_image(
                   fill=(100, 100, 140), anchor="mm")
 
     # ── Places ────────────────────────────────────────────────────────────────
-    pos_eleve = {v: k for k, v in placement.items()}
-
     for (rang, col), eleve in placement.items():
         x = _x_colonne(col)
         y = _y_rang(rang)

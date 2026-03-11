@@ -3,8 +3,9 @@ constraints.py — Chargement et évaluation des contraintes.
 """
 
 import json
-from typing import Dict, List, Optional, Tuple
-from layout import PLACES, sont_cote_a_cote, sont_meme_double_colonne, get_double_colonne
+from typing import Dict, List, Tuple
+
+from layout import sont_cote_a_cote, sont_meme_double_colonne, get_double_colonne
 
 
 def charger_contraintes(chemin: str) -> Tuple[List[str], List[dict]]:

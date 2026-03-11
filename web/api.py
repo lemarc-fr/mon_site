@@ -130,7 +130,7 @@ _frontend_dir = os.path.dirname(__file__)
 def root():
     return FileResponse(os.path.join(_frontend_dir, "index.html"))
 
-app.mount("/static", StaticFiles(directory=_frontend_dir), name="static")
+app.mount("/static", StaticFiles(directory=os.path.join(_frontend_dir, "static")))
 
 if __name__ == "__main__":
     import uvicorn
