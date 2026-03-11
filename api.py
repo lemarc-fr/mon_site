@@ -19,10 +19,10 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from ..constraints import construire_index_contraintes
-from ..solver import optimiser
-from ..renderer import generer_image
-from ..layout import NB_PLACES
+from constraints import construire_index_contraintes
+from solver import optimiser
+from renderer import generer_image
+from layout import NB_PLACES
 
 app = FastAPI(title="Plan de Classe API", version="1.0.0")
 
