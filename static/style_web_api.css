@@ -136,6 +136,7 @@ select:focus{border-color:var(--ink-soft)}
 .chip.ensemble{background:#e8e4f8;color:#5548a0;border-color:#ccc8e8}
 .chip.rang{background:#fef3d4;color:#8b6914;border-color:#f0dfa0}
 .chip.col{background:var(--accent-2-light);color:var(--accent-2);border-color:#b8d8c8}
+.chip.voisinage{background:#e8f4fd;color:#1a5a8a;border-color:#b8d8f0}
 .btn-del{background:none;color:var(--ink-faint);font-size:1.1rem;padding:0;flex-shrink:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:6px}
 .btn-del:hover{background:var(--accent-light);color:var(--accent)}
 .export-zone{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}

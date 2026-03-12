@@ -16,7 +16,12 @@ const BASE = {
     "VALÉRY Enguerrand","VETILLART Louise","YANG Winston"
   ]
 };
-
+const TYPE_VOISINAGE_LABELS = {
+  voisin_table: "Voisin table",
+  voisin_devant_derriere: "Devant/Derrière",
+  a_cote: "À côté (couloir)",
+  diagonale: "Diagonale",
+};
 /* ─── TABS ─────────────────────────────────────────────── */
 function switchTab(name, btn) {
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -54,15 +59,21 @@ function toast(msg){
 
 /* ─── EDITOR HELPERS ───────────────────────────────────── */
 function refreshSelects() {
-  ['sel-eleve','sel-pas-cote','sel-pas-ensemble'].forEach(id=>{
+  ['sel-eleve','sel-pas-cote','sel-pas-ensemble','sel-voisinage-eleve'].forEach(id=>{
     const sel=document.getElementById(id);
-    const prev=id==='sel-eleve'?sel.value:Array.from(sel.selectedOptions).map(o=>o.value);
-    sel.innerHTML=id==='sel-eleve'?'<option value="">— Choisir un élève —</option>':'';
+    if(!sel)return;
+    const isMulti=sel.multiple;
+    const prev=isMulti?Array.from(sel.selectedOptions).map(o=>o.value):sel.value;
+    sel.innerHTML=isMulti?'':'<option value="">— Choisir un élève —</option>';
+    if(id==='sel-voisinage-eleve') sel.innerHTML='<option value="">— Aucun —</option>';
     eleves.forEach(e=>{const opt=document.createElement('option');opt.value=e;opt.textContent=e;sel.appendChild(opt)});
-    if(id==='sel-eleve')sel.value=prev;
-    else Array.from(sel.options).forEach(o=>{if(prev.includes(o.value))o.selected=true});
+    if(isMulti) Array.from(sel.options).forEach(o=>{if(prev.includes(o.value))o.selected=true});
+    else sel.value=prev;
   });
 }
+document.getElementById('sel-voisinage-eleve').addEventListener('change', function(){
+  document.getElementById('voisinage-type-row').style.display = this.value ? '' : 'none';
+});
 
 function refreshElevesList() {
   const list=document.getElementById('eleves-list');
@@ -93,6 +104,7 @@ function refreshContraintesList() {
     c.pas_ensemble.forEach(n=>chips+=`<span class="chip ensemble">≠ col: ${n}</span>`);
     if(c.intervalle_rang)chips+=`<span class="chip rang">R${c.intervalle_rang[0]}→R${c.intervalle_rang[1]}</span>`;
     if(c.colonne)chips+=`<span class="chip col">Col. ${c.colonne}</span>`;
+    if(c.doit_etre_a_cote_de)chips+=`<span class="chip voisinage">↔ ${TYPE_VOISINAGE_LABELS[c.doit_etre_a_cote_de.type]||c.doit_etre_a_cote_de.type}: ${c.doit_etre_a_cote_de.eleve}</span>`;
     if(!chips)chips=`<span class="chip" style="background:#f0f0f0;color:#aaa;border-color:#e0e0e0">aucune restriction</span>`;
     item.innerHTML=`<div class="contrainte-item-body"><div class="contrainte-nom">${c.eleve}</div><div class="contrainte-chips">${chips}</div></div><button class="btn-del" onclick="supprimerContrainte(${i})">×</button>`;
     wrap.appendChild(item);
@@ -146,6 +158,8 @@ function ajouterContrainte() {
   const rangMin=document.getElementById('rang-min').value;
   const rangMax=document.getElementById('rang-max').value;
   const col=document.querySelector('input[name="col"]:checked').value;
+  const voisinageEleve=document.getElementById('sel-voisinage-eleve').value;
+  const voisinageType=voisinageEleve?(document.querySelector('input[name="voisinage"]:checked')?.value||'diagonale'):null;
   let intervalle_rang=null;
   if(rangMin&&rangMax){
     const mn=parseInt(rangMin),mx=parseInt(rangMax);
@@ -153,7 +167,8 @@ function ajouterContrainte() {
     if(mn<1||mx>6){toast("Rangs entre 1 et 6");return}
     intervalle_rang=[mn,mx];
   }
-  const c={eleve,pas_cote:pasCote,pas_ensemble:pasEnsemble,intervalle_rang,colonne:col?parseInt(col):null};
+  const doit_etre_a_cote_de=voisinageEleve?{eleve:voisinageEleve,type:voisinageType}:null;
+  const c={eleve,pas_cote:pasCote,pas_ensemble:pasEnsemble,intervalle_rang,colonne:col?parseInt(col):null,doit_etre_a_cote_de};
   const idx=contraintes.findIndex(x=>x.eleve===eleve);
   if(idx>=0){contraintes[idx]=c;toast("Contrainte mise à jour")}else{contraintes.push(c);toast("Contrainte ajoutée ✓")}
   document.getElementById('sel-eleve').value='';
@@ -161,6 +176,8 @@ function ajouterContrainte() {
   document.getElementById('rang-min').value='';
   document.getElementById('rang-max').value='';
   document.getElementById('col-none').checked=true;
+  document.getElementById('sel-voisinage-eleve').value='';
+  document.getElementById('voisinage-type-row').style.display='none';
   refreshContraintesList();refreshPreview();
 }
 
@@ -201,7 +218,10 @@ async function chargerExemple(){
       pas_cote: [...(c.pas_cote || [])],
       pas_ensemble: [...(c.pas_ensemble || [])],
       intervalle_rang: c.intervalle_rang ? [...c.intervalle_rang] : null,
-      colonne: c.colonne ?? null
+      colonne: c.colonne ?? null,
+      doit_etre_a_cote_de: c.doit_etre_a_cote_de
+        ? {eleve: c.doit_etre_a_cote_de.eleve, type: c.doit_etre_a_cote_de.type}
+        : null
     }));
 
     refreshElevesList();
@@ -237,7 +257,7 @@ async function generer() {
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         eleves,
-        contraintes:contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],pas_ensemble:c.pas_ensemble||[],intervalle_rang:c.intervalle_rang||null,colonne:c.colonne||null})),
+        contraintes: contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],pas_ensemble:c.pas_ensemble||[],intervalle_rang:c.intervalle_rang||null,colonne:c.colonne||null, doit_etre_a_cote_de:c.doit_etre_a_cote_de||null})),
         nb_redemarrages:parseInt(document.getElementById('gen-restarts').value)||30,
         nb_iterations:parseInt(document.getElementById('gen-iters').value)||3000,
         seed:parseInt(document.getElementById('gen-seed').value)??42,

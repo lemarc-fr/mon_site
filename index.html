@@ -116,6 +116,23 @@
           </div>
         </div>
 
+        <div>
+          <label>Doit être à côté de</label>
+          <select id="sel-voisinage-eleve">
+            <option value="">— Aucun —</option>
+          </select>
+        </div>
+
+        <div id="voisinage-type-row" style="display:none">
+          <label>Type de voisinage</label>
+          <div class="radio-group" id="voisinage-type-group">
+            <div class="radio-pill"><input type="radio" name="voisinage" value="voisin_table" checked><label>Table</label></div>
+            <div class="radio-pill"><input type="radio" name="voisinage" value="voisin_devant_derriere"><label>Devant/Derrière</label></div>
+            <div class="radio-pill"><input type="radio" name="voisinage" value="a_cote"><label>À côté</label></div>
+            <div class="radio-pill"><input type="radio" name="voisinage" value="diagonale"><label>Diagonale</label></div>
+          </div>
+        </div>
+
         <button class="btn-ajouter" onclick="ajouterContrainte()">
           Ajouter la contrainte
         </button>
