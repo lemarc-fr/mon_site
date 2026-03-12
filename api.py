@@ -61,11 +61,15 @@ class PlacementResult(BaseModel):
 
 
 # ── Routes ───────────────────────────────────────────────────────────────────
-
+@app.get("/api/health")
+def get_health():
+    """Retourne un message de statut."""
+    return {"status": "ok"}
 @app.get("/api/example")
 def get_example():
     """Retourne le fichier eleves.json d'exemple."""
-    chemin = os.path.join(os.path.dirname(__file__),"..", "example.json")
+    chemin = os.path.join(os.path.dirname(__file__),"example.json")
+    print(chemin)
     if not os.path.exists(chemin):
         raise HTTPException(404, "Fichier exemple introuvable")
     with open(chemin, encoding="utf-8") as f:

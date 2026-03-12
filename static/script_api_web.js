@@ -3,7 +3,7 @@
 const API = window.location.origin;
 let eleves = [], contraintes = [], lastResult = null, generating = false;
 
-const EXEMPLE = {
+const BASE = {
   eleves:[
     "BELLO Yi Nuo","BERTHIER Hector","BICLET Guillaume","BOUQUET Cléophée",
     "BRUNET Marc","BRUNET Alice","BURTIN Pauline","CLEMENTIN César",
@@ -14,13 +14,6 @@ const EXEMPLE = {
     "POINT-MULON Aliénor","RAMBEAU Apolline","REGNIER Lucie","RICARD Ombline",
     "RIPOLL-GRANJOUX Astrid","SERANE Arnaud","VAILLANT Camille",
     "VALÉRY Enguerrand","VETILLART Louise","YANG Winston"
-  ],
-  contraintes:[
-    {eleve:"BELLO Yi Nuo",     pas_cote:["BERTHIER Hector","BICLET Guillaume"],pas_ensemble:[],intervalle_rang:null,colonne:null},
-    {eleve:"BERTHIER Hector",  pas_cote:["BELLO Yi Nuo"],pas_ensemble:["BOUQUET Cléophée"],intervalle_rang:null,colonne:null},
-    {eleve:"BOUQUET Cléophée", pas_cote:[],pas_ensemble:["BERTHIER Hector"],intervalle_rang:[1,2],colonne:null},
-    {eleve:"BRUNET Marc",      pas_cote:["BRUNET Alice"],pas_ensemble:[],intervalle_rang:null,colonne:1},
-    {eleve:"LAGIER Maximilien",pas_cote:["LASBLEIZ Colombe"],pas_ensemble:[],intervalle_rang:null,colonne:null}
   ]
 };
 
@@ -40,7 +33,7 @@ function allerGenerer() {
 /* ─── API HEALTH ───────────────────────────────────────── */
 async function checkApi() {
   try {
-    const r = await fetch(`${API}/api/example`);
+    const r = await fetch(`${API}/api/health`, { method: 'GET' });
     if(r.ok){document.getElementById('api-dot').className='api-dot ok';document.getElementById('api-status').textContent='api · connecté'}
     else throw 0;
   } catch {
@@ -116,10 +109,9 @@ function syntaxHighlight(json) {
 }
 
 function refreshPreview() {
-  document.getElementById('json-preview').innerHTML=syntaxHighlight(JSON.stringify({eleves,contraintes},null,2));
   document.getElementById('stat-eleves').textContent=eleves.length;
   document.getElementById('stat-contraintes').textContent=contraintes.length;
-  document.getElementById('stat-libres').textContent=Math.max(0,32-eleves.length);
+  console.log(`update stats : stat-eleves : ${eleves.length} / stat-contraintes : ${contraintes.length}`);
 }
 
 function syncGenPanel() {
@@ -190,15 +182,43 @@ function toutReinitialiser(){
   refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
   toast("Données réinitialisées");
 }
-function chargerExemple(){
-  eleves=[...EXEMPLE.eleves];
-  contraintes=EXEMPLE.contraintes.map(c=>({...c,pas_cote:[...c.pas_cote],pas_ensemble:[...c.pas_ensemble],intervalle_rang:c.intervalle_rang?[...c.intervalle_rang]:null}));
+
+function initEleve(){
+  eleves=[...BASE.eleves];
   refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
-  toast(`Exemple chargé — ${eleves.length} élèves, ${contraintes.length} contraintes ✓`);
+}
+
+async function chargerExemple(){
+  try {
+    const r = await fetch(`${API}/api/example`);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+
+    const data = await r.json();
+
+    eleves = [...data.eleves];
+    contraintes = data.contraintes.map(c => ({
+      eleve: c.eleve,
+      pas_cote: [...(c.pas_cote || [])],
+      pas_ensemble: [...(c.pas_ensemble || [])],
+      intervalle_rang: c.intervalle_rang ? [...c.intervalle_rang] : null,
+      colonne: c.colonne ?? null
+    }));
+
+    refreshElevesList();
+    refreshSelects();
+    refreshContraintesList();
+    refreshPreview();
+
+    toast(`Exemple chargé depuis l'API — ${eleves.length} élèves, ${contraintes.length} contraintes ✓`);
+
+  } catch(err) {
+    toast(`Erreur chargement exemple : ${err.message}`);
+  }
 }
 
 /* ─── GENERATOR ────────────────────────────────────────── */
 async function generer() {
+  await checkApi();
   if(!eleves.length||generating)return;
   generating=true;
   const btn=document.getElementById('btn-generate');
@@ -277,4 +297,4 @@ function dlJson() {
 }
 
 /* ─── INIT ─────────────────────────────────────────────── */
-chargerExemple();
+initEleve();

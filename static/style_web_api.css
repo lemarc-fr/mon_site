@@ -63,7 +63,25 @@ header{
 button{cursor:pointer;border:none;font-family:'Instrument Sans',sans-serif;font-weight:600;transition:all .15s}
 
 /* ── EDITOR ──────────────────────────────────── */
-.editor-grid{max-width:1100px;margin:0 auto;padding:32px 28px 80px;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.editor-grid{
+  max-width:1100px;
+  margin:0 auto;
+  padding:32px 28px 80px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:26px;
+}
+
+.col-left{
+  display:flex;
+  flex-direction:column;
+  gap:26px;
+}
+
+.col-right{
+  display:flex;
+  flex-direction:column;
+}
 .export-col{grid-column:1/-1}
 .eleves-add{display:flex;gap:8px;margin-bottom:14px}
 .eleves-add input{
@@ -135,7 +153,67 @@ select:focus{border-color:var(--ink-soft)}
 .stat-divider{width:1px;background:var(--border);align-self:stretch}
 .empty-state{text-align:center;padding:26px 16px;color:var(--ink-faint);font-family:'DM Mono',monospace;font-size:.79rem}
 .empty-state svg{display:block;margin:0 auto 10px;opacity:.3}
+/* -- Panneau flottant --------------------------*/
+.floating-export{
+  position:fixed;
+  bottom:24px;
+  right:24px;
 
+  background:var(--ink);
+  color:white;
+
+  padding:16px 18px;
+  border-radius:12px;
+
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  z-index:300;
+}
+
+.floating-stats{
+  display:flex;
+  gap:16px;
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;
+}
+
+.floating-stats strong{
+  font-size:1.1rem;
+  display:block;
+}
+
+.floating-export button{
+  background:var(--accent);
+  color:white;
+  border:none;
+  border-radius:8px;
+  padding:8px 14px;
+  font-size:.8rem;
+}
+
+.floating-export button.gen{
+  background:var(--accent-2);
+}
+.floating-export .stat-num{
+  font-size:1.2rem;
+  color:white;
+}
+
+.floating-export .stat-label{
+  color:#bbb;
+}
+.floating-stats{
+  display:flex;
+  gap:18px;
+  margin-bottom:6px;
+}
+
+.floating-stats .stat{
+  text-align:center;
+}
 /* ── GENERATOR ───────────────────────────────── */
 .generator-layout{display:grid;grid-template-columns:294px 1fr;height:calc(100vh - 56px);overflow:hidden}
 .gen-panel{background:var(--paper-card);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}

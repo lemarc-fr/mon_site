@@ -34,106 +34,112 @@
 <div class="tab-panel active" id="panel-editor">
 <div class="editor-grid">
 
-  <!-- Élèves -->
-  <div><div class="card">
-    <div class="section-head">
-      <h2>Élèves</h2>
-      <span class="badge" id="badge-eleves">0</span>
-      <span class="badge" style="background:#666;margin-left:auto;font-size:.64rem">max 32</span>
-    </div>
-    <div class="eleves-add">
-      <input type="text" id="input-eleve" placeholder="NOM Prénom" autocomplete="off"
-             onkeydown="if(event.key==='Enter')ajouterEleve()">
-      <button class="btn-add" onclick="ajouterEleve()">+ Ajouter</button>
-    </div>
-    <div class="eleves-list" id="eleves-list"></div>
-    <p class="eleves-hint">Format conseillé : NOM Prénom &nbsp;·&nbsp; ex : MARTIN Alice</p>
-  </div></div>
+  <!-- COLONNE GAUCHE -->
+  <div class="col-left">
 
-  <!-- Contraintes -->
-  <div><div class="card">
-    <div class="section-head">
-      <h2>Contraintes</h2>
-      <span class="badge green" id="badge-contraintes">0</span>
+    <!-- Élèves -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Élèves</h2>
+        <span class="badge" id="badge-eleves">0</span>
+        <span class="badge" style="background:#666;margin-left:auto;font-size:.64rem">max 32</span>
+      </div>
+
+      <div class="eleves-add">
+        <input type="text" id="input-eleve" placeholder="NOM Prénom"
+          onkeydown="if(event.key==='Enter')ajouterEleve()">
+        <button class="btn-add" onclick="ajouterEleve()">+ Ajouter</button>
+      </div>
+
+      <div class="eleves-list" id="eleves-list"></div>
+
+      <p class="eleves-hint">Format conseillé : NOM Prénom · ex : MARTIN Alice</p>
     </div>
-    <div class="contrainte-form">
-      <div>
-        <label>Élève concerné</label>
-        <select id="sel-eleve"><option value="">— Choisir un élève —</option></select>
+
+    <!-- Liste contraintes -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Contraintes définies</h2>
+        <span class="badge green" id="badge-contraintes">0</span>
       </div>
-      <div>
-        <label>Ne doit pas être à côté de</label>
-        <select id="sel-pas-cote" class="multi-select" multiple size="3"></select>
-        <p class="hint-text">Ctrl+clic pour sélection multiple</p>
-      </div>
-      <div>
-        <label>Ne doit pas être dans la même colonne que</label>
-        <select id="sel-pas-ensemble" class="multi-select" multiple size="3"></select>
-      </div>
-      <div>
-        <label>Intervalle de rangs</label>
-        <div class="rang-row">
-          <div><label style="font-size:.67rem">Rang min</label><input type="number" id="rang-min" min="1" max="6" placeholder="1"></div>
-          <div><label style="font-size:.67rem">Rang max</label><input type="number" id="rang-max" min="1" max="6" placeholder="6"></div>
+
+      <div id="contraintes-list">
+        <div class="empty-state">
+          Aucune contrainte définie
         </div>
       </div>
-      <div>
-        <label>Double-colonne imposée</label>
-        <div class="radio-group">
-          <div class="radio-pill"><input type="radio" name="col" id="col-none" value="" checked><label for="col-none">Libre</label></div>
-          <div class="radio-pill"><input type="radio" name="col" id="col-1" value="1"><label for="col-1">Col. 1</label></div>
-          <div class="radio-pill"><input type="radio" name="col" id="col-2" value="2"><label for="col-2">Col. 2</label></div>
-          <div class="radio-pill"><input type="radio" name="col" id="col-3" value="3"><label for="col-3">Col. 3</label></div>
-        </div>
-      </div>
-      <button class="btn-ajouter" onclick="ajouterContrainte()">Ajouter la contrainte</button>
     </div>
-    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
-    <div id="contraintes-list">
-      <div class="empty-state">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-        Aucune contrainte définie
-      </div>
-    </div>
-  </div></div>
 
-  <!-- Export JSON -->
-  <div class="export-col"><div class="card">
-    <div class="section-head">
-      <h2>Aperçu JSON</h2>
-      <span class="badge" style="background:var(--accent)">eleves.json</span>
-    </div>
-    <div class="stats-bar">
-      <div class="stat"><div class="stat-num" id="stat-eleves">0</div><div class="stat-label">Élèves</div></div>
-      <div class="stat-divider"></div>
-      <div class="stat"><div class="stat-num">32</div><div class="stat-label">Places dispo</div></div>
-      <div class="stat-divider"></div>
-      <div class="stat"><div class="stat-num" id="stat-contraintes">0</div><div class="stat-label">Contraintes</div></div>
-      <div class="stat-divider"></div>
-      <div class="stat"><div class="stat-num" id="stat-libres">32</div><div class="stat-label">Places libres</div></div>
-    </div>
-    <div class="export-zone">
-<!--      <pre class="json-preview" id="json-preview">{\n  "eleves": [],\n  "contraintes": []\n}</pre>
-    -->  <div class="export-actions">
-        <button class="btn-export" onclick="exporterJSON()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Télécharger JSON
+  </div>
+
+
+  <!-- COLONNE DROITE -->
+  <div class="col-right">
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Ajouter une contrainte</h2>
+      </div>
+
+      <div class="contrainte-form">
+
+        <div>
+          <label>Élève concerné</label>
+          <select id="sel-eleve"></select>
+        </div>
+
+        <div>
+          <label>Ne doit pas être à côté de</label>
+          <select id="sel-pas-cote" class="multi-select" multiple></select>
+        </div>
+
+        <div>
+          <label>Ne doit pas être dans la même colonne</label>
+          <select id="sel-pas-ensemble" class="multi-select" multiple></select>
+        </div>
+
+        <div>
+          <label>Intervalle de rangs</label>
+          <div class="rang-row">
+            <input type="number" id="rang-min" min="1" max="6" placeholder="min">
+            <input type="number" id="rang-max" min="1" max="6" placeholder="max">
+          </div>
+        </div>
+
+        <div>
+          <label>Double colonne</label>
+          <div class="radio-group">
+            <div class="radio-pill"><input type="radio" name="col" value="" checked><label>Libre</label></div>
+            <div class="radio-pill"><input type="radio" name="col" value="1"><label>Col 1</label></div>
+            <div class="radio-pill"><input type="radio" name="col" value="2"><label>Col 2</label></div>
+            <div class="radio-pill"><input type="radio" name="col" value="3"><label>Col 3</label></div>
+          </div>
+        </div>
+
+        <button class="btn-ajouter" onclick="ajouterContrainte()">
+          Ajouter la contrainte
         </button>
-        <button class="btn-export" onclick="copierJSON()" style="background:#4a5568">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-          Copier
-        </button>
-        <button class="btn-export" onclick="allerGenerer()" style="background:var(--accent-2)">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Générer le plan →
-        </button>
-        <button class="btn-reset" onclick="toutReinitialiser()">↺ Réinitialiser</button>
-        <button class="btn-export" onclick="chargerExemple()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px">
-          Charger exemple
-        </button>
+
       </div>
     </div>
-  </div></div>
+
+  </div>
+
+</div>
+<div class="floating-export">
+
+  <div class="floating-stats">
+    <div class="stat"><div class="stat-num" id="stat-eleves">0</div><div class="stat-label">Élèves</div></div>
+    <div class="stat"><div class="stat-num" id="stat-contraintes">0</div><div class="stat-label">Contraintes</div></div>
+  </div>
+
+  <button class="gen" onclick="allerGenerer()">
+    Générer le plan
+  </button>
+  <button onclick="exporterJSON()">Télécharger JSON</button>
+  <button class="btn-reset" onclick="toutReinitialiser()">↺ Réinitialiser</button>
+  <button class="btn-export" onclick="chargerExemple()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px"> Charger exemple </button>
+
 
 </div>
 </div>
