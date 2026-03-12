@@ -5,8 +5,7 @@ constraints.py — Chargement et évaluation des contraintes.
 import json
 from typing import Dict, List, Tuple
 
-from layout import sont_cote_a_cote, sont_meme_double_colonne, get_double_colonne
-
+from layout import sont_cote_a_cote, sont_meme_double_colonne, get_double_colonne, satisfait_voisinage
 
 def charger_contraintes(chemin: str) -> Tuple[List[str], List[dict]]:
     """Charge le fichier JSON et retourne (élèves, contraintes)."""
@@ -17,8 +16,9 @@ def charger_contraintes(chemin: str) -> Tuple[List[str], List[dict]]:
 
 def construire_index_contraintes(eleves: List[str], contraintes: List[dict]) -> Dict[str, dict]:
     """Construit un dictionnaire {eleve: contrainte} pour accès rapide."""
-    index = {e: {"pas_cote": [], "pas_ensemble": [], "intervalle_rang": None, "colonne": None}
-             for e in eleves}
+    index = {
+        e: {"pas_cote": [], "pas_ensemble": [], "intervalle_rang": None, "colonne": None, "doit_etre_a_cote_de": None}
+        for e in eleves}
     for c in contraintes:
         nom = c["eleve"]
         if nom in index:
@@ -27,6 +27,7 @@ def construire_index_contraintes(eleves: List[str], contraintes: List[dict]) -> 
                 "pas_ensemble": c.get("pas_ensemble", []),
                 "intervalle_rang": c.get("intervalle_rang", None),
                 "colonne": c.get("colonne", None),
+                "doit_etre_a_cote_de": c.get("doit_etre_a_cote_de", None),
             }
     return index
 
@@ -82,6 +83,23 @@ def evaluer_placement(
                     f"{eleve} doit être dans la double-colonne {contrainte['colonne']} "
                     f"(actuellement {dc + 1})"
                 )
+
+        # 5. doit_etre_a_cote_de
+        voisinage = contrainte.get("doit_etre_a_cote_de")
+        if voisinage is not None:
+            autre = voisinage.get("eleve") if isinstance(voisinage, dict) else None
+            type_v = voisinage.get("type", "diagonale") if isinstance(voisinage, dict) else "diagonale"
+            if autre and autre in pos_eleve:
+                pos_autre = pos_eleve[autre]
+                if not satisfait_voisinage(pos, pos_autre, type_v):
+                    type_labels = {
+                        "voisin_table": "voisin de table",
+                        "voisin_devant_derriere": "voisin devant/derrière",
+                        "a_cote": "à côté (couloir)",
+                        "diagonale": "en diagonal",
+                    }
+                    label = type_labels.get(type_v, type_v)
+                    violations.append(f"{eleve} doit être {label} de {autre}")
 
     # Dédupliquer
     violations = list(dict.fromkeys(violations))

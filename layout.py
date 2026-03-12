@@ -20,6 +20,7 @@ DOUBLE_COLONNES = [
 # Nombre total de colonnes
 NB_COLONNES = 6
 
+CORRIDOR_BORDERS = {(1, 2), (2, 1), (3, 4), (4, 3)}
 
 def generer_places() -> List[Tuple[int, int]]:
     """Retourne la liste de toutes les places valides (rang, col)."""
@@ -62,8 +63,7 @@ def sont_cote_a_cote(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
 
     # Double-colonnes voisines, même rang, colonnes de bord (1 et 2, ou 3 et 4)
     if abs(dc1 - dc2) == 1 and rang1 == rang2:
-        bords = {(1, 2), (2, 1), (3, 4), (4, 3)}
-        if (col1, col2) in bords:
+        if (col1, col2) in CORRIDOR_BORDERS:
             return True
 
     return False
@@ -73,6 +73,71 @@ def sont_meme_double_colonne(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bo
     """Retourne True si les deux positions sont dans la même double-colonne."""
     return get_double_colonne(pos1[1]) == get_double_colonne(pos2[1])
 
+# ── Fonctions de voisinage positif ─────────────────────────────────────────
+
+def sont_voisins_table(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
+    """Même double-colonne, même rang, colonnes différentes (voisins de table / binôme)."""
+    rang1, col1 = pos1
+    rang2, col2 = pos2
+    return rang1 == rang2 and col1 != col2 and get_double_colonne(col1) == get_double_colonne(col2)
+
+
+def sont_voisins_devant_derriere(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
+    """Même colonne, rangs adjacents (devant ou derrière)."""
+    rang1, col1 = pos1
+    rang2, col2 = pos2
+    return col1 == col2 and abs(rang1 - rang2) == 1
+
+
+def sont_voisins_cote_couloir(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
+    """Double-colonnes adjacentes, même rang, côté couloir (pas même double-colonne)."""
+    rang1, col1 = pos1
+    rang2, col2 = pos2
+    if rang1 != rang2:
+        return False
+    dc1 = get_double_colonne(col1)
+    dc2 = get_double_colonne(col2)
+    if abs(dc1 - dc2) != 1:
+        return False
+    return (col1, col2) in CORRIDOR_BORDERS
+
+
+def sont_voisins_diagonale(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool:
+    """Positions diagonales : rangs adjacents et colonnes voisines (même DC ou couloir)."""
+    rang1, col1 = pos1
+    rang2, col2 = pos2
+    if abs(rang1 - rang2) != 1:
+        return False
+    dc1 = get_double_colonne(col1)
+    dc2 = get_double_colonne(col2)
+    # Diagonal dans la même double-colonne
+    if dc1 == dc2 and col1 != col2:
+        return True
+    # Diagonal à travers le couloir
+    if abs(dc1 - dc2) == 1 and (col1, col2) in CORRIDOR_BORDERS:
+        return True
+    return False
+
+
+def satisfait_voisinage(pos1: Tuple[int, int], pos2: Tuple[int, int], type_voisinage: str) -> bool:
+    """
+    Vérifie si la contrainte de voisinage est satisfaite, avec hiérarchie de fallback :
+      voisin_table  >  voisin_devant_derriere  >  a_cote  >  diagonale
+    Être plus proche que le type demandé satisfait aussi la contrainte.
+    """
+    if sont_voisins_table(pos1, pos2):
+        return True
+    if type_voisinage == "voisin_table":
+        return False
+    if sont_voisins_devant_derriere(pos1, pos2):
+        return True
+    if type_voisinage == "voisin_devant_derriere":
+        return False
+    if sont_voisins_cote_couloir(pos1, pos2):
+        return True
+    if type_voisinage == "a_cote":
+        return False
+    return sont_voisins_diagonale(pos1, pos2)
 
 PLACES = generer_places()
 NB_PLACES = len(PLACES)
