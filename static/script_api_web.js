@@ -51,6 +51,7 @@ checkApi();
 /* ─── TOAST ────────────────────────────────────────────── */
 let _toastTimer;
 function toast(msg){
+  console.log(`toast called with ${msg}`);
   clearTimeout(_toastTimer);
   const el=document.getElementById('toast');
   el.textContent=msg;el.classList.add('show');
@@ -123,7 +124,6 @@ function syntaxHighlight(json) {
 function refreshPreview() {
   document.getElementById('stat-eleves').textContent=eleves.length;
   document.getElementById('stat-contraintes').textContent=contraintes.length;
-  console.log(`update stats : stat-eleves : ${eleves.length} / stat-contraintes : ${contraintes.length}`);
 }
 
 function syncGenPanel() {
@@ -295,7 +295,7 @@ function afficherResultat(result) {
   const vlist=document.getElementById('gen-viol-list');
   vlist.innerHTML=result.violations.length===0
     ?'<div class="no-violations">✓ Toutes les contraintes sont respectées</div>'
-    :result.violations.map(v=>`<div class="violation-item">• ${v}</div>`).join('');
+    :result.violations.map((v)=> {toast(v);return `<div class="violation-item">• ${v}</div>`}).join('');
   document.getElementById('gen-viol-section').style.display='';
 
   const nb=Object.keys(result.placement).length;
