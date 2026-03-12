@@ -169,7 +169,7 @@ def generer_image(
                            fill=(245, 245, 245), outline=(200, 200, 200), width=1)
             draw.text((x + CELL_W // 2, y + CELL_H // 2), "—",
                       font=font_cell_fine, fill=(200, 200, 200), anchor="mm")
-
+    """
     # ── Score ─────────────────────────────────────────────────────────────────
     y_score = hauteur - MARGIN_BOT + 14
     couleur_score = SCORE_OK_COLOR if score == 5 else SCORE_BAD_COLOR
@@ -190,7 +190,7 @@ def generer_image(
         draw.text((MARGIN_X, y_viol + 6 * 16),
                   f"  … et {len(violations) - 6} autres violations",
                   font=font_viol, fill=VIOLATION_COLOR)
-
+    """
     # ── Sauvegarde ────────────────────────────────────────────────────────────
     os.makedirs(os.path.dirname(chemin_sortie), exist_ok=True)
     img.save(chemin_sortie, "JPEG", quality=95)
