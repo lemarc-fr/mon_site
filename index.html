@@ -90,12 +90,12 @@
 
         <div>
           <label>Ne doit pas être à côté de</label>
-          <select id="sel-pas-cote" class="multi-select" multiple></select>
+          <div class="checkbox-list" id="sel-pas-cote"></div>
         </div>
 
         <div>
           <label>Ne doit pas être dans la même colonne</label>
-          <select id="sel-pas-ensemble" class="multi-select" multiple></select>
+          <div class="checkbox-list" id="sel-pas-ensemble"></div>
         </div>
 
         <div>
@@ -109,10 +109,10 @@
         <div>
           <label>Double colonne</label>
           <div class="radio-group">
-            <div class="radio-pill"><input type="radio" name="col" value="" checked><label>Libre</label></div>
-            <div class="radio-pill"><input type="radio" name="col" value="1"><label>Col 1</label></div>
-            <div class="radio-pill"><input type="radio" name="col" value="2"><label>Col 2</label></div>
-            <div class="radio-pill"><input type="radio" name="col" value="3"><label>Col 3</label></div>
+            <div class="radio-pill"><input type="radio" id="col-none" name="col" value="" checked><label for="col-none">Libre</label></div>
+            <div class="radio-pill"><input type="radio" id="col-1" name="col" value="1"><label for="col-1">Col 1</label></div>
+            <div class="radio-pill"><input type="radio" id="col-2" name="col" value="2"><label for="col-2">Col 2</label></div>
+            <div class="radio-pill"><input type="radio" id="col-3" name="col" value="3"><label for="col-3">Col 3</label></div>
           </div>
         </div>
 
@@ -126,10 +126,10 @@
         <div id="voisinage-type-row" style="display:none">
           <label>Type de voisinage</label>
           <div class="radio-group" id="voisinage-type-group">
-            <div class="radio-pill"><input type="radio" name="voisinage" value="voisin_table" checked><label>Table</label></div>
-            <div class="radio-pill"><input type="radio" name="voisinage" value="voisin_devant_derriere"><label>Devant/Derrière</label></div>
-            <div class="radio-pill"><input type="radio" name="voisinage" value="a_cote"><label>À côté</label></div>
-            <div class="radio-pill"><input type="radio" name="voisinage" value="diagonale"><label>Diagonale</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-table" name="voisinage" value="voisin_table" checked><label for="vois-table">Table</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-dd" name="voisinage" value="voisin_devant_derriere"><label for="vois-dd">Devant/Derrière</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-cote" name="voisinage" value="a_cote"><label for="vois-cote">À côté</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-diag" name="voisinage" value="diagonale"><label for="vois-diag">Diagonale</label></div>
           </div>
         </div>
 
@@ -228,7 +228,7 @@
 </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div id="toast-container"></div>
 
 <script src="/static/script_api_web.js"></script>
 </body>
