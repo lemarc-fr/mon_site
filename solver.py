@@ -269,16 +269,6 @@ def optimiser(
     Pour rester compatible avec l'ancien code :
         placement, score, violations, _ = optimiser(...)
     """
-    # ── Étape 1 : détection d'incompatibilités ──
-    avertissements = detecter_incompatibilites(eleves, index_contraintes)
-    if avertissements:
-        print("\n" + "=" * 60)
-        print("AVERTISSEMENT — Contraintes potentiellement incompatibles :")
-        for msg in avertissements:
-            print(" ", msg)
-        print("L'optimisation continue ; certaines violations resteront.")
-        print("=" * 60 + "\n")
-
     # ── Cooling adaptatif selon densité de contraintes ──
     nb_contraintes_actives = sum(
         1 for c in index_contraintes.values()
@@ -315,4 +305,4 @@ def optimiser(
         if meilleur_score == 5:
             break  # Solution parfaite trouvée
 
-    return meilleur_placement, meilleur_score, meilleures_violations, avertissements
+    return meilleur_placement, meilleur_score, meilleures_violations

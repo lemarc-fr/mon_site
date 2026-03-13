@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from constraints import construire_index_contraintes
-from solver import optimiser
+from solver import detecter_incompatibilites, optimiser
 from renderer import generer_image
 from layout import NB_PLACES
 
@@ -65,6 +65,12 @@ class PlacementResult(BaseModel):
     placement: Dict[str, str]   # "[rang, col]" → "Prénom NOM"
     image_base64: str            # JPEG encodé en base64
 
+class Incompatibilites(BaseModel):
+    incompatibilites: List[str]
+
+class IncompatibiliteInput(BaseModel):
+    eleves: List[str]
+    contraintes: List[ContrainteInput] = []
 
 # ── Routes ───────────────────────────────────────────────────────────────────
 @app.get("/api/health")
@@ -82,6 +88,13 @@ def get_example():
     with open(chemin, encoding="utf-8") as f:
         return JSONResponse(json.load(f))
 
+@app.post("/api/incompatibilites", response_model=Incompatibilites)
+def incompatibilites(req: IncompatibiliteInput):
+    eleves = req.eleves
+    contraintes = [c.model_dump() for c in req.contraintes]
+    index = construire_index_contraintes(eleves, contraintes)
+    incompatibilites = detecter_incompatibilites(eleves, index)
+    return Incompatibilites(incompatibilites=incompatibilites)
 
 @app.post("/api/generate", response_model=PlacementResult)
 def generate(req: GenerateRequest):
@@ -99,7 +112,7 @@ def generate(req: GenerateRequest):
     contraintes_raw = [c.model_dump() for c in req.contraintes]
     index = construire_index_contraintes(eleves, contraintes_raw)
 
-    placement, score, violations, _ = optimiser(
+    placement, score, violations = optimiser(
         eleves,
         index,
         nb_redemarrages=req.nb_redemarrages,

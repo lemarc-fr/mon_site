@@ -15,7 +15,7 @@ import sys
 import os
 
 from constraints import charger_contraintes, construire_index_contraintes
-from solver import optimiser
+from solver import detecter_incompatibilites, optimiser
 from renderer import generer_image
 from exporter import exporter_json
 from layout import NB_PLACES
@@ -38,10 +38,19 @@ def main(chemin_entree: str = "eleves.json") -> None:
         eleves = eleves[:NB_PLACES]
 
     index = construire_index_contraintes(eleves, contraintes_raw)
+    
+    #-- Incompatibilités
+    incombatibilite = detecter_incompatibilites(eleves, index)
+    if incombatibilite:
+        print(f"\n⚠  AVERTISSEMENT : {len(incombatibilite)} incompatibilité(s) détectée(s) :")
+        for i in incombatibilite:
+            print(f"  • {i}")
+    else:
+        print("\n✓ Aucune incompatibilité détectée !")
 
     # ── Optimisation ──────────────────────────────────────────
     print("\n► Optimisation du placement...")
-    placement, score, violations, _ = optimiser(
+    placement, score, violations = optimiser(
         eleves,
         index,
         nb_redemarrages=30,
