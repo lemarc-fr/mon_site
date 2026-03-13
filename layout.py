@@ -113,9 +113,6 @@ def sont_voisins_diagonale(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> bool
     # Diagonal dans la même double-colonne
     if dc1 == dc2 and col1 != col2:
         return True
-    # Diagonal à travers le couloir
-    if abs(dc1 - dc2) == 1 and (col1, col2) in CORRIDOR_BORDERS:
-        return True
     return False
 
 
