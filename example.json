@@ -36,23 +36,34 @@
   "contraintes": [
     {
       "eleve": "BELLO Yi Nuo",
-      "pas_cote": ["BERTHIER Hector", "BICLET Guillaume"],
-      "pas_ensemble": [],
+      "pas_cote": ["BERTHIER Hector", "BICLET Guillaume", "YANG Winston"],
+      "pas_ensemble": ["BICLET Guillaume"],
+      "intervalle_rang": [2, 5],
+      "colonne": null,
+      "doit_etre_a_cote_de": {
+        "eleve": "LEE Naeun",
+        "type": "diagonale"
+      }
+    },
+    {
+      "eleve": "BERTHIER Hector",
+      "pas_cote": ["BELLO Yi Nuo", "CLEMENTIN César", "MOURROUX Clément"],
+      "pas_ensemble": ["BOUQUET Cléophée", "BICLET Guillaume"],
       "intervalle_rang": null,
       "colonne": null,
       "doit_etre_a_cote_de": null
     },
     {
-      "eleve": "BERTHIER Hector",
-      "pas_cote": ["BELLO Yi Nuo"],
-      "pas_ensemble": ["BOUQUET Cléophée"],
+      "eleve": "BICLET Guillaume",
+      "pas_cote": ["BELLO Yi Nuo", "GREGET Abel"],
+      "pas_ensemble": ["BERTHIER Hector", "BELLO Yi Nuo"],
       "intervalle_rang": null,
-      "colonne": null,
+      "colonne": 3,
       "doit_etre_a_cote_de": null
     },
     {
       "eleve": "BOUQUET Cléophée",
-      "pas_cote": [],
+      "pas_cote": ["RAMBEAU Apolline"],
       "pas_ensemble": ["BERTHIER Hector"],
       "intervalle_rang": [1, 2],
       "colonne": null,
@@ -60,7 +71,7 @@
     },
     {
       "eleve": "BRUNET Marc",
-      "pas_cote": ["BRUNET Alice"],
+      "pas_cote": [],
       "pas_ensemble": [],
       "intervalle_rang": null,
       "colonne": 1,
@@ -70,10 +81,207 @@
       }
     },
     {
-      "eleve": "LAGIER Maximilien",
-      "pas_cote": ["LASBLEIZ Colombe"],
+      "eleve": "BRUNET Alice",
+      "pas_cote": [],
       "pas_ensemble": [],
       "intervalle_rang": null,
+      "colonne": 1,
+      "doit_etre_a_cote_de": {
+        "eleve": "BRUNET Marc",
+        "type": "voisin_table"
+      }
+    },
+    {
+      "eleve": "CLEMENTIN César",
+      "pas_cote": ["BERTHIER Hector", "MOURROUX Clément"],
+      "pas_ensemble": [],
+      "intervalle_rang": [1, 3],
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "DEUCHER Hortense",
+      "pas_cote": [],
+      "pas_ensemble": ["RICARD Ombline"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": {
+        "eleve": "VAILLANT Camille",
+        "type": "voisin_devant_derriere"
+      }
+    },
+    {
+      "eleve": "ESCOFFIER Pierre",
+      "pas_cote": ["HAJJAR Sébastien", "GREGET Abel"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "GREGET Abel",
+      "pas_cote": ["BICLET Guillaume", "ESCOFFIER Pierre"],
+      "pas_ensemble": [],
+      "intervalle_rang": [3, 6],
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "HAJJAR Sébastien",
+      "pas_cote": ["ESCOFFIER Pierre", "SERANE Arnaud"],
+      "pas_ensemble": ["LACHAT Gauthier"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "DE LA FOUCHARDIERE Louise",
+      "pas_cote": [],
+      "pas_ensemble": [],
+      "intervalle_rang": [1, 2],
+      "colonne": 2,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "LACHAT Gauthier",
+      "pas_cote": [],
+      "pas_ensemble": ["HAJJAR Sébastien"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": {
+        "eleve": "LEGRIS Grégoire",
+        "type": "a_cote"
+      }
+    },
+    {
+      "eleve": "LAGIER Maximilien",
+      "pas_cote": ["LASBLEIZ Colombe", "VALÉRY Enguerrand"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "LASBLEIZ Colombe",
+      "pas_cote": ["LAGIER Maximilien"],
+      "pas_ensemble": ["LEGRIS Grégoire"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "LEE Naeun",
+      "pas_cote": [],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": {
+        "eleve": "BELLO Yi Nuo",
+        "type": "diagonale"
+      }
+    },
+    {
+      "eleve": "LEGRIS Grégoire",
+      "pas_cote": [],
+      "pas_ensemble": ["LASBLEIZ Colombe"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": {
+        "eleve": "LACHAT Gauthier",
+        "type": "a_cote"
+      }
+    },
+    {
+      "eleve": "MOURROUX Clément",
+      "pas_cote": ["BERTHIER Hector", "CLEMENTIN César", "VALÉRY Enguerrand"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "DE PIREY Aubin",
+      "pas_cote": ["SERANE Arnaud"],
+      "pas_ensemble": [],
+      "intervalle_rang": [1, 4],
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "POINT-MULON Aliénor",
+      "pas_cote": [],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": 2,
+      "doit_etre_a_cote_de": {
+        "eleve": "RAMBEAU Apolline",
+        "type": "voisin_table"
+      }
+    },
+    {
+      "eleve": "RAMBEAU Apolline",
+      "pas_cote": ["BOUQUET Cléophée"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": 2,
+      "doit_etre_a_cote_de": {
+        "eleve": "POINT-MULON Aliénor",
+        "type": "voisin_table"
+      }
+    },
+    {
+      "eleve": "REGNIER Lucie",
+      "pas_cote": ["RIPOLL-GRANJOUX Astrid"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "RICARD Ombline",
+      "pas_cote": [],
+      "pas_ensemble": ["DEUCHER Hortense"],
+      "intervalle_rang": [1, 3],
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "RIPOLL-GRANJOUX Astrid",
+      "pas_cote": ["REGNIER Lucie"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "SERANE Arnaud",
+      "pas_cote": ["HAJJAR Sébastien", "DE PIREY Aubin"],
+      "pas_ensemble": [],
+      "intervalle_rang": [3, 6],
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "VALÉRY Enguerrand",
+      "pas_cote": ["LAGIER Maximilien", "MOURROUX Clément"],
+      "pas_ensemble": [],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "VETILLART Louise",
+      "pas_cote": [],
+      "pas_ensemble": ["PAILLARD Louise"],
+      "intervalle_rang": null,
+      "colonne": null,
+      "doit_etre_a_cote_de": null
+    },
+    {
+      "eleve": "YANG Winston",
+      "pas_cote": ["BELLO Yi Nuo"],
+      "pas_ensemble": [],
+      "intervalle_rang": [1, 3],
       "colonne": null,
       "doit_etre_a_cote_de": null
     }
