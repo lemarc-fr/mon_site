@@ -375,5 +375,37 @@ function dlJson() {
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`plan_de_classe_${lastResult.score}.json`;a.click();
 }
 
+async function checkerIncompatibilites() {
+  if(!eleves.length){toast("Ajoutez des élèves d'abord");return}
+  try {
+    const r=await fetch(`${API}/api/incompatibilites`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        eleves,
+        contraintes: contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],
+          pas_ensemble:c.pas_ensemble||[],
+          intervalle_rang:c.intervalle_rang??null,
+          colonne:c.colonne??null, 
+          doit_etre_a_cote_de:c.doit_etre_a_cote_de??null})),
+      })
+    });
+    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.detail||`HTTP ${r.status}`)}
+    const data = await r.json();
+    return data.incompatibilites;
+  } catch(err) {
+    toast(`Erreur : ${err.message}`);
+    return;
+  }
+}
+async function showIncompatibilites() {
+  const liste = await checkerIncompatibilites();
+  if(liste === undefined) return; // erreur réseau déjà toastée
+  if(!liste.length){
+    toast("✓ Aucune incompatibilité détectée");
+    return;
+  }
+  liste.forEach((msg, i) => setTimeout(() => toast(msg), i * 400));
+}
+
 /* ─── INIT ─────────────────────────────────────────────── */
 initEleve();
