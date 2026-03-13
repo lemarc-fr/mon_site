@@ -41,7 +41,7 @@ def main(chemin_entree: str = "eleves.json") -> None:
 
     # ── Optimisation ──────────────────────────────────────────
     print("\n► Optimisation du placement...")
-    placement, score, violations = optimiser(
+    placement, score, violations, _ = optimiser(
         eleves,
         index,
         nb_redemarrages=30,

@@ -71,6 +71,7 @@ class PlacementResult(BaseModel):
 def get_health():
     """Retourne un message de statut."""
     return {"status": "ok"}
+
 @app.get("/api/example")
 def get_example():
     """Retourne le fichier eleves.json d'exemple."""
@@ -98,7 +99,7 @@ def generate(req: GenerateRequest):
     contraintes_raw = [c.model_dump() for c in req.contraintes]
     index = construire_index_contraintes(eleves, contraintes_raw)
 
-    placement, score, violations = optimiser(
+    placement, score, violations, _ = optimiser(
         eleves,
         index,
         nb_redemarrages=req.nb_redemarrages,
