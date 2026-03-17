@@ -133,8 +133,8 @@ def create_app(test_config=None):
 
     # Ne pas démarrer les threads en mode test
     if not app.config.get("TESTING"):
-        thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
-        thread_nasa.start()
+        #thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
+        #thread_nasa.start()
         thread_sat = threading.Thread(target=sat_periodic_fetch, args=(app,), daemon=True)
         thread_sat.start()
 

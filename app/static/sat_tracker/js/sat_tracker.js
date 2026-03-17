@@ -1,7 +1,7 @@
 /* global L, satellite */
 (function() {
   const API_URL = window.SAT_API_TLE_URL;
-  const map = L.map('map', { worldCopyJump: true }).setView([0, 0], 2);
+  const map = L.map('map', { worldCopyJump: false }).setView([0, 0], 2);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 8,
     attribution: '&copy; OpenStreetMap contributors'
