@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Zone de drop -->
+<div id="dropZone" class="border border-dashed rounded p-5 text-center mb-4"
+     style="cursor:pointer; border-color: var(--bs-secondary);">
+  <p class="mb-1">📂 Glisse ton fichier CSV ici</p>
+  <small class="text-muted">ou <label for="csvInput" style="cursor:pointer; color:var(--bs-primary)">parcourir</label></small>
+  <input type="file" id="csvInput" accept=".csv" class="d-none">
+</div>
+
+<!-- Aperçu tableau + stats -->
+<div id="dataSection" class="d-none">
+
+  <!-- Stats rapides -->
+  <div id="quickStats" class="row g-3 mb-4"></div>
+
+  <!-- Sélecteur de graphique -->
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <select id="chartType" class="form-select">
+        <option value="bar">Barres</option>
+        <option value="line">Lignes</option>
+        <option value="pie">Camembert</option>
+        <option value="scatter">Scatter</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select id="colX" class="form-select"><option>— Axe X —</option></select>
+    </div>
+    <div class="col-md-4">
+      <select id="colY" class="form-select"><option>— Axe Y —</option></select>
+    </div>
+  </div>
+
+  <canvas id="myChart" class="mb-4"></canvas>
+  <button class="btn btn-outline-secondary mb-4" onclick="exportChart()">📥 Exporter PNG</button>
+
+  <!-- Tableau aperçu -->
+  <div class="table-responsive">
+    <table id="previewTable" class="table table-striped table-hover table-sm"></table>
+  </div>
+
+</div>
+
+<!-- PapaParse + Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let parsedData = [];
+let chartInstance = null;
+
+// --- DRAG & DROP + INPUT ---
+const dropZone = document.getElementById("dropZone");
+const csvInput = document.getElementById("csvInput");
+
+dropZone.addEventListener("click", () => csvInput.click());
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("border-primary"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("border-primary"));
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("border-primary");
+  handleFile(e.dataTransfer.files[0]);
+});
+csvInput.addEventListener("change", e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+  if (!file) return;
+  Papa.parse(file, {
+    header: true,
+    dynamicTyping: true,  // détecte automatiquement nombres vs texte
+    skipEmptyLines: true,
+    complete: ({ data, meta }) => {
+      parsedData = data;
+      renderAll(meta.fields);
+    }
+  });
+}
+
+// --- RENDU PRINCIPAL ---
+function renderAll(fields) {
+  document.getElementById("dataSection").classList.remove("d-none");
+  renderStats(fields);
+  populateSelectors(fields);
+  renderTable(fields);
+  renderChart();
+}
+
+// --- STATS RAPIDES ---
+function renderStats(fields) {
+  const container = document.getElementById("quickStats");
+  const numericFields = fields.filter(f => typeof parsedData[0][f] === "number");
+
+  const cards = [
+    { label: "Lignes", value: parsedData.length },
+    { label: "Colonnes", value: fields.length },
+    { label: "Colonnes numériques", value: numericFields.length },
+    { label: "Valeurs manquantes", value: parsedData.reduce((acc, row) =>
+        acc + Object.values(row).filter(v => v === null || v === "").length, 0) }
+  ];
+
+  container.innerHTML = cards.map(c => `
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-2 fw-bold">${c.value}</div>
+        <div class="text-muted small">${c.label}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+// --- SÉLECTEURS ---
+function populateSelectors(fields) {
+  ["colX", "colY"].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = fields.map(f => `<option value="${f}">${f}</option>`).join("");
+  });
+  // Par défaut : X = col 0, Y = première colonne numérique
+  const numericField = fields.find(f => typeof parsedData[0][f] === "number");
+  if (numericField) document.getElementById("colY").value = numericField;
+
+  ["colX", "colY", "chartType"].forEach(id =>
+    document.getElementById(id).addEventListener("change", renderChart)
+  );
+}
+
+// --- GRAPHIQUE ---
+function renderChart() {
+  const type = document.getElementById("chartType").value;
+  const colX = document.getElementById("colX").value;
+  const colY = document.getElementById("colY").value;
+
+  const labels = parsedData.map(r => r[colX]);
+  const values = parsedData.map(r => r[colY]);
+
+  // Agréger si X est catégoriel (ex: barres avec doublons)
+  const aggregated = {};
+  labels.forEach((l, i) => {
+    aggregated[l] = (aggregated[l] || 0) + (values[i] || 0);
+  });
+  const finalLabels = Object.keys(aggregated);
+  const finalValues = Object.values(aggregated);
+
+  if (chartInstance) chartInstance.destroy();
+
+  const ctx = document.getElementById("myChart").getContext("2d");
+  chartInstance = new Chart(ctx, {
+    type: type === "scatter" ? "scatter" : type,
+    data: {
+      labels: type === "scatter" ? undefined : finalLabels,
+      datasets: [{
+        label: `${colY} par ${colX}`,
+        data: type === "scatter"
+          ? parsedData.map(r => ({ x: r[colX], y: r[colY] }))
+          : finalValues,
+        backgroundColor: "rgba(99, 102, 241, 0.6)",
+        borderColor: "rgba(99, 102, 241, 1)",
+        borderWidth: 1,
+        fill: type === "line" ? false : undefined
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: true } } }
+  });
+}
+
+// --- TABLEAU APERÇU (50 premières lignes) ---
+function renderTable(fields) {
+  const preview = parsedData.slice(0, 50);
+  const table = document.getElementById("previewTable");
+  table.innerHTML = `
+    <thead><tr>${fields.map(f => `<th>${f}</th>`).join("")}</tr></thead>
+    <tbody>${preview.map(row =>
+      `<tr>${fields.map(f => `<td>${row[f] ?? ""}</td>`).join("")}</tr>`
+    ).join("")}</tbody>
+  `;
+}
+
+// --- EXPORT PNG ---
+function exportChart() {
+  const a = document.createElement("a");
+  a.href = document.getElementById("myChart").toDataURL("image/png");
+  a.download = "csvision_chart.png";
+  a.click();
+}
+</script>
+{% endblock %}
