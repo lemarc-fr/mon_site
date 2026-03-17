@@ -1,59 +1,391 @@
 {% extends "base.html" %}
+{% block title %}Analyser une discussion WhatsApp{% endblock %}
+
 {% block content %}
-<h1>Importer une discussion WhatsApp</h1>
-<h5>Export depuis Android uniquement pour l'instant</h5>
-<form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data">
-    <label>Votre nom</label><br>
-    <input type="text" name="author" required><br><br>
-	
-	<label>Nom de la discussion</label><br>
-    <input type="text" name="chat_name" required><br><br>
+<div class="wa-page">
 
-    <label>Date de début :</label><br>
-    <input type="date" name="start_date" required><br><br>
+  <div class="wa-hero">
+    <div class="wa-hero-icon">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    </div>
+    <div>
+      <h1 class="wa-title">Analyser une discussion</h1>
+      <p class="wa-subtitle">Importez votre export WhatsApp pour générer des statistiques détaillées</p>
+    </div>
+  </div>
 
-    <label>Creer un Mot de passe (pour acceder au stats):</label><br>
-    <input type="password" name="password" required><br><br>
-	
-	<label class="form-label">Type de téléphone :</label><br>
-	<div class="form-check form-check-inline">
-	  <input class="form-check-input" type="radio" name="os" id="android" value="android" checked required>
-	  <label class="form-check-label" for="android">Android</label>
-	</div>
-	<div class="form-check form-check-inline">
-	  <input class="form-check-input" type="radio" name="os" id="apple" value="apple">
-	  <label class="form-check-label" for="apple">Apple</label>
-	</div><br><br>
+  {% if error %}
+  <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+    <i class="fa fa-circle-exclamation"></i>
+    <span>{{ error }}</span>
+  </div>
+  {% endif %}
 
+  <div class="wa-card">
 
-    <label>Fichier ZIP :</label><br>
-    <input type="file" name="zipfile" accept=".zip" required><br><br>
+    <!-- Étape 1 -->
+    <div class="wa-section">
+      <div class="wa-section-label">
+        <span class="wa-step">1</span>
+        Identification
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label wa-label" for="author">Votre nom</label>
+          <input type="text" class="form-control wa-input" id="author" name="author"
+                 placeholder="ex : Marc" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label wa-label" for="chat_name">Nom de la discussion</label>
+          <input type="text" class="form-control wa-input" id="chat_name" name="chat_name"
+                 placeholder="ex : Groupe des amis" required>
+        </div>
+      </div>
+    </div>
 
-	<!-- Message d'erreur -->
-	<div id="error-message" class="text-danger mt-2" style="display:none;">
-		Le traitement des exports Apple n’est pas encore disponible.
-	</div>
+    <!-- Étape 2 -->
+    <div class="wa-section">
+      <div class="wa-section-label">
+        <span class="wa-step">2</span>
+        Paramètres d'analyse
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label wa-label" for="start_date">
+            Date de début
+            <span class="wa-hint" data-bs-toggle="tooltip" title="Les messages antérieurs à cette date seront ignorés">
+              <i class="fa fa-circle-info"></i>
+            </span>
+          </label>
+          <input type="date" class="form-control wa-input" id="start_date" name="start_date" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label wa-label" for="password">
+            Mot de passe des statistiques
+          </label>
+          <div class="wa-password-wrapper">
+            <input type="password" class="form-control wa-input" id="password" name="password"
+                   placeholder="Protège l'accès à vos résultats" required>
+            <button type="button" class="wa-eye-btn" id="toggle-password" aria-label="Afficher/Masquer">
+              <i class="fa fa-eye" id="eye-icon"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-    <button type="submit" id="submit-button">Analyser</button>
-</form>
+    <!-- Étape 3 -->
+    <form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data" id="wa-form">
+      <!-- champs cachés pour valeurs déjà saisies (ré-émis via JS) -->
+      <input type="hidden" name="author" id="h-author">
+      <input type="hidden" name="chat_name" id="h-chat_name">
+      <input type="hidden" name="start_date" id="h-start_date">
+      <input type="hidden" name="password" id="h-password">
 
+      <div class="wa-section">
+        <div class="wa-section-label">
+          <span class="wa-step">3</span>
+          Export WhatsApp
+        </div>
 
-{% if error %}
-  <p style="color:red;">{{ error }}</p>
-{% endif %}
+        <div class="wa-os-select mb-4">
+          <label class="wa-os-option" id="label-android">
+            <input type="radio" name="os" value="android" checked hidden>
+            <div class="wa-os-card active" id="card-android">
+              <i class="fa-brands fa-android wa-os-icon"></i>
+              <span>Android</span>
+              <i class="fa fa-check wa-os-check"></i>
+            </div>
+          </label>
+          <label class="wa-os-option" id="label-apple">
+            <input type="radio" name="os" value="apple" hidden>
+            <div class="wa-os-card" id="card-apple">
+              <i class="fa-brands fa-apple wa-os-icon"></i>
+              <span>Apple</span>
+              <i class="fa fa-check wa-os-check"></i>
+            </div>
+          </label>
+        </div>
+
+        <div id="apple-warning" class="alert alert-warning d-none d-flex align-items-center gap-2" role="alert">
+          <i class="fa fa-triangle-exclamation"></i>
+          <span>Le traitement des exports Apple n'est pas encore disponible.</span>
+        </div>
+
+        <div class="wa-dropzone" id="dropzone">
+          <input type="file" name="zipfile" id="zipfile" accept=".zip" required class="wa-file-input">
+          <div class="wa-dropzone-content" id="dropzone-content">
+            <i class="fa fa-file-zipper wa-dropzone-icon"></i>
+            <p class="wa-dropzone-text">Glissez votre fichier <strong>.zip</strong> ici</p>
+            <p class="wa-dropzone-sub">ou <span class="wa-link">parcourir</span></p>
+          </div>
+          <div class="wa-dropzone-selected d-none" id="dropzone-selected">
+            <i class="fa fa-circle-check text-success me-2"></i>
+            <span id="file-name-display"></span>
+            <button type="button" class="wa-remove-file ms-2" id="remove-file" aria-label="Supprimer">
+              <i class="fa fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wa-footer">
+        <button type="submit" class="btn wa-submit-btn" id="submit-button">
+          <i class="fa fa-magnifying-glass-chart me-2"></i>
+          Lancer l'analyse
+        </button>
+        <p class="wa-footer-note">
+          <i class="fa fa-lock me-1"></i>
+          Vos données restent sur le serveur et ne sont pas partagées.
+        </p>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Guide d'export -->
+  <details class="wa-guide mt-4">
+    <summary class="wa-guide-summary">
+      <i class="fa fa-circle-question me-2"></i>Comment exporter ma discussion WhatsApp ?
+    </summary>
+    <div class="wa-guide-body">
+      <ol>
+        <li>Ouvrez la discussion dans WhatsApp</li>
+        <li>Appuyez sur les <strong>⋮</strong> (3 points) en haut à droite</li>
+        <li>Sélectionnez <strong>Plus</strong> → <strong>Exporter la discussion</strong></li>
+        <li>Choisissez <strong>Sans médias</strong> pour un fichier plus léger</li>
+        <li>Envoyez-vous le fichier ZIP et importez-le ici</li>
+      </ol>
+    </div>
+  </details>
+
+</div>
+
+<style>
+.wa-page { max-width: 700px; margin: 0 auto; padding-bottom: 3rem; }
+
+.wa-hero {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 2rem; padding: 1.5rem;
+  background: linear-gradient(135deg, #25d36608 0%, #128c7e08 100%);
+  border-left: 4px solid #25d366;
+  border-radius: 0 12px 12px 0;
+}
+.wa-hero-icon {
+  width: 64px; height: 64px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #25d366; color: white;
+  border-radius: 16px;
+}
+.wa-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
+.wa-subtitle { color: var(--bs-secondary-color); margin: 0; font-size: .9rem; }
+
+.wa-card {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(0,0,0,.06);
+}
+
+.wa-section {
+  padding: 1.75rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.wa-section:last-child { border-bottom: none; }
+
+.wa-section-label {
+  display: flex; align-items: center; gap: .6rem;
+  font-weight: 600; font-size: .85rem;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--bs-secondary-color);
+  margin-bottom: 1.25rem;
+}
+.wa-step {
+  width: 22px; height: 22px;
+  background: #25d366; color: white;
+  border-radius: 50%; font-size: .75rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.wa-label { font-weight: 500; font-size: .9rem; margin-bottom: .4rem; }
+.wa-hint { color: var(--bs-secondary-color); cursor: help; font-size: .85rem; }
+.wa-input { border-radius: 10px; border-color: var(--bs-border-color); }
+.wa-input:focus { border-color: #25d366; box-shadow: 0 0 0 3px #25d36620; }
+
+.wa-password-wrapper { position: relative; }
+.wa-password-wrapper .wa-input { padding-right: 2.5rem; }
+.wa-eye-btn {
+  position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--bs-secondary-color);
+  cursor: pointer; padding: 0; line-height: 1;
+}
+.wa-eye-btn:hover { color: var(--bs-body-color); }
+
+/* OS selector */
+.wa-os-select { display: flex; gap: .75rem; }
+.wa-os-option { cursor: pointer; flex: 1; }
+.wa-os-card {
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .75rem 1rem; border-radius: 10px;
+  border: 2px solid var(--bs-border-color);
+  transition: all .2s ease; font-weight: 500;
+  user-select: none;
+}
+.wa-os-card:hover { border-color: #25d366; }
+.wa-os-card.active { border-color: #25d366; background: #25d36610; color: #25d366; }
+.wa-os-icon { font-size: 1.2rem; }
+.wa-os-check { margin-left: auto; opacity: 0; transition: opacity .2s; }
+.wa-os-card.active .wa-os-check { opacity: 1; }
+
+/* Dropzone */
+.wa-dropzone {
+  border: 2px dashed var(--bs-border-color);
+  border-radius: 12px;
+  transition: all .2s ease;
+  cursor: pointer; position: relative; overflow: hidden;
+}
+.wa-dropzone:hover, .wa-dropzone.drag-over { border-color: #25d366; background: #25d36608; }
+.wa-dropzone-content {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 2.5rem 1rem; text-align: center;
+}
+.wa-dropzone-icon { font-size: 2.5rem; color: #25d366; margin-bottom: .75rem; }
+.wa-dropzone-text { margin-bottom: .25rem; font-size: .95rem; }
+.wa-dropzone-sub { font-size: .85rem; color: var(--bs-secondary-color); margin: 0; }
+.wa-link { color: #25d366; text-decoration: underline; cursor: pointer; }
+.wa-file-input {
+  position: absolute; inset: 0; opacity: 0;
+  cursor: pointer; width: 100%; height: 100%;
+}
+.wa-dropzone-selected {
+  display: flex; align-items: center;
+  padding: 1.25rem 1.5rem;
+  font-size: .9rem; font-weight: 500;
+}
+.wa-remove-file {
+  background: none; border: none;
+  color: var(--bs-secondary-color); cursor: pointer; padding: 0;
+  font-size: .85rem; line-height: 1;
+}
+.wa-remove-file:hover { color: var(--bs-danger); }
+
+/* Footer */
+.wa-footer {
+  padding: 1.75rem;
+  display: flex; flex-direction: column; align-items: flex-start; gap: .75rem;
+}
+.wa-submit-btn {
+  background: #25d366; color: white;
+  border-radius: 10px; font-weight: 600;
+  padding: .65rem 1.75rem;
+  transition: all .2s;
+}
+.wa-submit-btn:hover { background: #128c7e; color: white; transform: translateY(-1px); box-shadow: 0 4px 12px #25d36640; }
+.wa-submit-btn:active { transform: translateY(0); }
+.wa-submit-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.wa-footer-note { font-size: .8rem; color: var(--bs-secondary-color); margin: 0; }
+
+/* Guide */
+.wa-guide {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px; overflow: hidden;
+}
+.wa-guide-summary {
+  padding: 1rem 1.25rem;
+  font-weight: 500; cursor: pointer;
+  color: var(--bs-secondary-color);
+  user-select: none;
+  list-style: none;
+}
+.wa-guide-summary:hover { color: var(--bs-body-color); }
+.wa-guide-body {
+  padding: 0 1.25rem 1.25rem;
+  font-size: .9rem;
+}
+.wa-guide-body ol { padding-left: 1.25rem; margin: 0; }
+.wa-guide-body li { margin-bottom: .4rem; }
+</style>
 
 <script>
-document.getElementById('submit-button').addEventListener('click', function (e) {
-    const isApple = document.getElementById('apple').checked;
-    const errorMsg = document.getElementById('error-message');
+(function(){
+  // Sync hidden fields before submit
+  const form = document.getElementById('wa-form');
+  document.getElementById('submit-button').addEventListener('click', function(){
+    document.getElementById('h-author').value = document.getElementById('author').value;
+    document.getElementById('h-chat_name').value = document.getElementById('chat_name').value;
+    document.getElementById('h-start_date').value = document.getElementById('start_date').value;
+    document.getElementById('h-password').value = document.getElementById('password').value;
+  });
 
-    if (isApple) {
-        e.preventDefault();  // Empêche l’envoi du formulaire
-        errorMsg.style.display = 'block';  // Affiche le message d’erreur
+  // OS cards toggle
+  document.querySelectorAll('.wa-os-option').forEach(label => {
+    label.addEventListener('click', function(){
+      document.querySelectorAll('.wa-os-card').forEach(c => c.classList.remove('active'));
+      this.querySelector('.wa-os-card').classList.add('active');
+      const val = this.querySelector('input').value;
+      document.getElementById('apple-warning').classList.toggle('d-none', val !== 'apple');
+      document.getElementById('submit-button').disabled = val === 'apple';
+    });
+  });
+
+  // Password toggle
+  document.getElementById('toggle-password').addEventListener('click', function(){
+    const inp = document.getElementById('password');
+    const icon = document.getElementById('eye-icon');
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      icon.className = 'fa fa-eye-slash';
     } else {
-        errorMsg.style.display = 'none';  // Cache l’erreur si Android est sélectionné
+      inp.type = 'password';
+      icon.className = 'fa fa-eye';
     }
-});
-</script>
+  });
 
+  // Dropzone
+  const dz = document.getElementById('dropzone');
+  const fileInput = document.getElementById('zipfile');
+  const dzContent = document.getElementById('dropzone-content');
+  const dzSelected = document.getElementById('dropzone-selected');
+  const fileNameDisplay = document.getElementById('file-name-display');
+  const removeBtn = document.getElementById('remove-file');
+
+  function showFile(name){
+    dzContent.classList.add('d-none');
+    dzSelected.classList.remove('d-none');
+    fileNameDisplay.textContent = name;
+  }
+  function clearFile(){
+    dzContent.classList.remove('d-none');
+    dzSelected.classList.add('d-none');
+    fileInput.value = '';
+  }
+
+  fileInput.addEventListener('change', function(){
+    if (this.files[0]) showFile(this.files[0].name);
+  });
+  removeBtn.addEventListener('click', function(e){
+    e.stopPropagation(); clearFile();
+  });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', function(e){
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.toLowerCase().endsWith('.zip')){
+      // DataTransfer → file input
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      fileInput.files = dt.files;
+      showFile(f.name);
+    }
+  });
+
+  // Tooltips Bootstrap
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+    new bootstrap.Tooltip(el);
+  });
+})();
+</script>
 {% endblock %}
