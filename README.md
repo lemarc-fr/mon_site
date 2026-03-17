@@ -1,0 +1,276 @@
+# Mon Site
+
+Site web personnel de Marc Brunet, développé avec Flask. Il regroupe plusieurs fonctionnalités : galerie d'images NASA, suivi de satellites en temps réel, explorateur de fichiers, analyse de conversations WhatsApp, sondages, et gestion des utilisateurs avec authentification OAuth.
+
+---
+
+## Table des matières
+
+- [Architecture](#architecture)
+- [Fonctionnalités](#fonctionnalités)
+- [Installation](#installation)
+- [Déploiement](#déploiement)
+- [Tests](#tests)
+- [Structure des fichiers](#structure-des-fichiers)
+
+---
+
+## Architecture
+
+```
+mon_site/
+├── app/                        # Application Flask principale
+│   ├── __init__.py             # Factory applicative (blueprints, DB, logs, threads)
+│   ├── config.py               # Clés API, URIs de base de données, IDs satellites
+│   ├── models/                 # Modèles SQLAlchemy
+│   │   ├── __init__.py
+│   │   ├── user.py
+│   │   ├── roles.py
+│   │   └── whatsapp_model.py
+│   ├── routes/                 # Blueprints Flask (une feature = un blueprint)
+│   │   ├── __init__.py
+│   │   ├── auth.py
+│   │   ├── admin.py
+│   │   ├── base.py
+│   │   ├── drive.py
+│   │   ├── external.py
+│   │   ├── main.py
+│   │   ├── nasa_image_viewer.py
+│   │   ├── resultats_sondage.py
+│   │   ├── sat_tracker.py
+│   │   └── whatsapp.py
+│   ├── static/                 # Assets statiques (CSS, JS, images)
+│   │   ├── style.css
+│   │   ├── favicon.ico
+│   │   ├── opengraph.jpg
+│   │   ├── main/about.md
+│   │   ├── nasa_image_viewer/images/
+│   │   ├── sat_tracker/js/sat_tracker.js
+│   │   └── resultats_sondage/
+│   └── templates/              # Templates Jinja2
+│       ├── base.html
+│       ├── base/
+│       ├── main/
+│       ├── auth/
+│       ├── admin/
+│       ├── nasa_image_viewer/
+│       ├── sat_tracker/
+│       ├── drive/
+│       ├── whatsapp/
+│       └── resultats_sondage/
+├── tests/                      # Suite de tests pytest
+│   ├── conftest.py
+│   └── blueprints/
+├── dev_utils/                  # Outils de développement
+├── systemd/                    # Config serveur (Gunicorn + Nginx)
+├── .github/workflows/          # CI/CD GitHub Actions
+├── wgsi.py                     # Point d'entrée WSGI
+├── requirements.txt
+├── ruff.toml
+└── pytest.ini
+```
+
+### Fonctionnement global
+
+- **Flask** sert les pages HTML via des blueprints indépendants.
+- **SQLAlchemy + SQLite** gèrent la persistance (utilisateurs, rôles, historique WhatsApp).
+- **Flask-Login** et **Authlib** (Google OAuth) gèrent l'authentification.
+- Deux **threads de fond** (démarrés au lancement) téléchargent périodiquement les images NASA (APOD + Earth) et les données TLE satellites.
+- Le **thème clair/sombre** est géré côté client via `localStorage` + classe CSS `dark-mode` + attribut Bootstrap `data-bs-theme`.
+
+---
+
+## Fonctionnalités
+
+### 🏠 Page d'accueil (`/`)
+Affiche les derniers commits Git du dépôt (via `subprocess`) et le calendrier GitHub de l'auteur.
+
+### 👤 Authentification (`/login`, `/register`, `/logout`)
+- Connexion locale avec mot de passe haché (bcrypt).
+- Connexion via **Google OAuth** (Authlib) avec création automatique de compte.
+- Système de rôles (`admin` / `user`) géré via une table d'association.
+
+### 🔭 Galerie NASA (`/nasa`)
+- Téléchargement automatique toutes les 30 minutes :
+  - **APOD** (Astronomy Picture of the Day) via l'API NASA.
+  - **Earth Imagery** (vue satellite de Paris) via l'API NASA.
+- Galerie avec lightbox, recherche par nom, filtre APOD/Earth, rechargement dynamique (fetch API).
+- Thème clair/sombre pleinement pris en charge.
+
+### 🛰️ Suivi de satellites (`/sat`)
+- Suivi en temps réel de l'ISS et de Hubble.
+- Données **TLE** récupérées depuis CelesTrak, avec TLE de secours embarqués.
+- Carte interactive **Leaflet.js** avec trajectoires passées/futures et terminateur jour/nuit.
+- Propagation orbitale côté client via **satellite.js** (SGP4).
+
+### 📁 Explorateur de fichiers (`/drive`)
+- Navigation dans les fichiers du serveur avec protection contre le path traversal.
+- Prévisualisation : texte, images, PDF.
+- Téléchargement unitaire ou en bulk (ZIP).
+
+### 💬 Analyse WhatsApp (`/whatsapp`)
+- Import d'une archive ZIP d'exportation WhatsApp.
+- Analyse statistique (messages par auteur, fréquence, nuage de mots…) via pandas/matplotlib.
+- Protection par mot de passe des statistiques générées.
+
+### 📊 Résultats de sondage (`/sondage`)
+Affichage de graphiques PNG prégénérés issus d'un sondage.
+
+### 🛠️ Administration (`/admin`)
+- Tableau de bord avec compteurs (utilisateurs, images).
+- Visualisation des logs applicatifs (100 Ko max par fichier).
+- Accès restreint aux administrateurs.
+
+---
+
+## Installation
+
+```bash
+# Cloner le dépôt
+git clone https://github.com/marcbrunet92/mon_site.git
+cd mon_site
+
+# Créer un environnement virtuel et installer les dépendances
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Lancer en développement
+python wgsi.py
+```
+
+### Variables d'environnement / configuration
+
+Éditer `app/config.py` (ou définir des variables d'environnement) :
+
+| Variable | Description |
+|---|---|
+| `NASA_API_KEY` | Clé API NASA (APOD + Earth Imagery) |
+| `GOOGLE_CLIENT_ID` | ID client Google OAuth |
+| `GOOGLE_CLIENT_SECRET` | Secret client Google OAuth |
+| `SECRET_KEY` | Clé secrète Flask (sessions) |
+| `DATABASE_URI` | URI SQLAlchemy (SQLite par défaut) |
+
+---
+
+## Déploiement
+
+Le site est déployé sur un **Raspberry Pi** via GitHub Actions (déclenchement manuel `.github/workflows/deploy.yml`) :
+
+1. Connexion SSH au serveur.
+2. Pull du code, synchronisation des dépendances pip.
+3. Redémarrage du service systemd `mon_site`.
+4. Vérification de santé HTTP.
+
+**Serveur** : Gunicorn (4 workers, port 5000) derrière **Nginx** (HTTPS/TLS 1.2+, reverse proxy).
+
+---
+
+## Tests
+
+```bash
+pytest
+```
+
+Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé (fixtures dans `tests/conftest.py`).
+
+---
+
+## Structure des fichiers
+
+### Application principale
+
+| Fichier | Description |
+|---|---|
+| `wgsi.py` | Point d'entrée WSGI Gunicorn ; lance Flask sur `0.0.0.0:5000` en mode dev. |
+| `app/__init__.py` | Factory Flask : initialise DB, login manager, blueprints, logs et threads de fond. |
+| `app/config.py` | Configuration centralisée : clés API, URIs, IDs satellites ISS et Hubble. |
+
+### Modèles
+
+| Fichier | Description |
+|---|---|
+| `app/models/__init__.py` | Initialisation SQLAlchemy et ré-export des modèles. |
+| `app/models/user.py` | Modèle utilisateur avec bcrypt, Flask-Login, OAuth (email/sub) et rôles. |
+| `app/models/roles.py` | Modèle `Role` et table d'association `user_roles` pour le contrôle d'accès. |
+| `app/models/whatsapp_model.py` | Modèle `WhatsappUpload` stockant les métadonnées des analyses WhatsApp. |
+
+### Routes (Blueprints)
+
+| Fichier | Description |
+|---|---|
+| `app/routes/__init__.py` | Exports de tous les blueprints et des fonctions de fetch périodique. |
+| `app/routes/base.py` | Filtres Jinja2 (markdown, icônes), gestionnaires d'erreurs 401/404 et génération du menu navbar. |
+| `app/routes/main.py` | Page d'accueil (derniers commits git) et page À propos. |
+| `app/routes/auth.py` | Authentification locale (bcrypt) et Google OAuth avec création automatique d'utilisateur. |
+| `app/routes/admin.py` | Dashboard admin (compteurs) et visionneuse de logs avec limite 100 Ko. |
+| `app/routes/nasa_image_viewer.py` | Récupération APOD/Earth NASA, stockage local, routes galerie et API JSON. |
+| `app/routes/sat_tracker.py` | Données TLE CelesTrak pour ISS et Hubble avec TLE de secours embarqués. |
+| `app/routes/drive.py` | Explorateur de fichiers sécurisé (anti path traversal), prévisualisation et téléchargement ZIP. |
+| `app/routes/whatsapp.py` | Import ZIP WhatsApp, analyse statistique et affichage protégé par mot de passe. |
+| `app/routes/resultats_sondage.py` | Affichage des images PNG de résultats de sondage depuis le dossier static. |
+| `app/routes/external.py` | Redirections vers des URLs externes (site de Damien, cours Python). |
+
+### Templates
+
+| Fichier | Description |
+|---|---|
+| `app/templates/base.html` | Template de base principal avec navbar, bouton thème clair/sombre et persistance localStorage. |
+| `app/templates/nasa_image_viewer/base_nasa.html` | Template de base de la galerie NASA, avec le même système de thème que `base.html`. |
+| `app/templates/nasa_image_viewer/index_nasa.html` | Galerie NASA : grille d'images, lightbox, recherche, filtre APOD/Earth, rechargement API. |
+| `app/templates/main/index.html` | Page d'accueil avec derniers commits et calendrier GitHub. |
+| `app/templates/main/about.html` | Page À propos rendue depuis un fichier Markdown. |
+| `app/templates/auth/login.html` | Formulaire de connexion (local + bouton Google OAuth). |
+| `app/templates/auth/register.html` | Formulaire d'inscription. |
+| `app/templates/admin/dashboard.html` | Tableau de bord admin avec cartes de statistiques. |
+| `app/templates/admin/logs.html` | Visionneuse de fichiers de logs applicatifs. |
+| `app/templates/sat_tracker/index_sat.html` | Carte Leaflet avec suivi temps réel ISS/Hubble et légende. |
+| `app/templates/drive/drive.html` | Interface d'exploration de fichiers avec prévisualisation et téléchargement. |
+| `app/templates/whatsapp/whatsapp.html` | Formulaire d'import d'archive WhatsApp. |
+| `app/templates/whatsapp/whatsapp_stats.html` | Affichage des statistiques d'analyse de conversation WhatsApp. |
+| `app/templates/whatsapp/whatsapp_password.html` | Formulaire de protection par mot de passe des statistiques. |
+| `app/templates/resultats_sondage/resultats_sondage.html` | Galerie des graphiques de résultats de sondage. |
+| `app/templates/base/401.html` | Page d'erreur 401 (accès non autorisé). |
+| `app/templates/base/404.html` | Page d'erreur 404 (page introuvable). |
+
+### Styles et JavaScript
+
+| Fichier | Description |
+|---|---|
+| `app/static/style.css` | Feuille de styles globale : variables CSS, mode sombre (`body.dark-mode`), transitions. |
+| `app/static/sat_tracker/js/sat_tracker.js` | Suivi satellite côté client : TLE, propagation SGP4, marqueurs Leaflet, terminateur jour/nuit. |
+| `app/static/main/about.md` | Contenu Markdown de la page À propos. |
+
+### Tests
+
+| Fichier | Description |
+|---|---|
+| `tests/conftest.py` | Fixtures pytest : app Flask de test avec SQLite temporaire et répertoire de logs isolé. |
+| `tests/blueprints/test_main.py` | Tests pages d'accueil et À propos avec mock subprocess git. |
+| `tests/blueprints/test_auth.py` | Tests connexion, déconnexion, inscription, rôles et détection des doublons. |
+| `tests/blueprints/test_nasa.py` | Tests endpoint API images NASA et page galerie avec répertoire isolé. |
+| `tests/blueprints/test_sat.py` | Tests page tracker satellite et validation de la structure des TLE (ISS/HST). |
+| `tests/blueprints/test_drive.py` | Tests explorateur (liste, download, ZIP bulk), sécurité path traversal et prévisualisation. |
+| `tests/blueprints/test_oauth.py` | Tests flux Google OAuth avec mock userinfo et accès route protégée après callback. |
+
+### CI/CD et déploiement
+
+| Fichier | Description |
+|---|---|
+| `.github/workflows/lint.yml` | Workflow GitHub Actions : lint Ruff sur Python 3.12 à chaque push/PR. |
+| `.github/workflows/tests.yml` | Workflow GitHub Actions : pytest sur Python 3.12 avec cache pip. |
+| `.github/workflows/deploy.yml` | Déploiement manuel SSH sur Raspberry Pi (pull, pip sync, redémarrage systemd). |
+| `systemd/mon_site.service` | Service systemd Gunicorn (4 workers, port 5000, hardening sécurité). |
+| `systemd/nginx.conf.part` | Configuration Nginx : reverse proxy HTTPS (TLS 1.2+) vers localhost:5000. |
+
+### Outils de développement
+
+| Fichier | Description |
+|---|---|
+| `dev_utils/arborescence.py` | Génère un arbre de répertoires ASCII dans un fichier (documentation). |
+| `dev_utils/concatener.py` | Concatène les fichiers source par extension en un seul fichier (aide au contexte LLM). |
+| `dev_utils/marc.ps1` | Script PowerShell de développement local. |
+| `dev_utils/marc2.ps1` | Script PowerShell de développement local (variante). |
+| `ruff.toml` | Configuration du linter Ruff (Python 3.11+, longueur de ligne 100, règles E/W/F/I/UP/B). |
+| `pytest.ini` | Configuration pytest avec `pythonpath` local. |
+| `requirements.txt` | Dépendances Python (Flask, SQLAlchemy, Authlib, pandas, matplotlib, wordcloud…). |
