@@ -1,7 +1,16 @@
 import os
 from pathlib import Path
 
-from flask import Blueprint, current_app, render_template, request, abort, send_from_directory, url_for, redirect
+from flask import (
+    Blueprint,
+    current_app,
+    render_template,
+    request,
+    abort,
+    send_from_directory,
+    url_for,
+    redirect,
+)
 from flask_login import login_required
 
 from app.models.user import User
@@ -22,7 +31,9 @@ def dashboard():
     img_dir = Path("app/static/nasa_image_viewer/images")
     images_count = 0
     if img_dir.exists():
-        images_count = len([p for p in img_dir.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".gif"}])
+        images_count = len(
+            [p for p in img_dir.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".gif"}]
+        )
 
     stats = {
         "users_count": users_count,

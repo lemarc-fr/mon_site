@@ -157,6 +157,7 @@ def get_tles() -> Dict[str, dict]:
 
 # Background refresher similar to nasa_image_viewer.periodic_fetch but minimal
 
+
 def sat_periodic_fetch(app):
     with app.app_context():
         while True:

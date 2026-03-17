@@ -3,12 +3,13 @@ def test_sat_index_page(client):
     assert r.status_code == 200
     # Should include map container and references
     assert b"Suivi en temps r\xc3\xa9el" in r.data
-    assert b"id=\"map\"" in r.data
+    assert b'id="map"' in r.data
 
 
 def test_sat_api_tle_structure(client, monkeypatch):
     # Force empty cache to use fallback within the request context
     import app.routes.sat_tracker as st
+
     st._TLE_CACHE["satellites"] = {}
     st._TLE_CACHE["last_updated"] = None
 

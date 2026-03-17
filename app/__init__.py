@@ -87,7 +87,11 @@ def create_app(test_config=None):
 
     loggers = ["app", "drive", "whatsapp", "nasa", "auth"]
     for logger in loggers:
-        setattr(app, f"{logger}_logger", setup_logger(logger, os.path.join(app.config['LOG_DIR'], f"{logger}.log")))
+        setattr(
+            app,
+            f"{logger}_logger",
+            setup_logger(logger, os.path.join(app.config["LOG_DIR"], f"{logger}.log")),
+        )
 
     from app.routes import (
         admin_bp,
@@ -133,8 +137,8 @@ def create_app(test_config=None):
 
     # Ne pas démarrer les threads en mode test
     if not app.config.get("TESTING"):
-        #thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
-        #thread_nasa.start()
+        # thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
+        # thread_nasa.start()
         thread_sat = threading.Thread(target=sat_periodic_fetch, args=(app,), daemon=True)
         thread_sat.start()
 
