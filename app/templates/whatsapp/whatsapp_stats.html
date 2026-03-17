@@ -1,32 +1,335 @@
 {% extends "base.html" %}
+{% block title %}Statistiques – {{ project_name }}{% endblock %}
 
 {% block content %}
-  <div class="container">
-    <h2>Statistiques WhatsApp – Projet ID {{ project_name }}</h2>
+<div class="was-page">
 
-    {% if image_urls %}
-      <h3>Images générées</h3>
-      <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-        {% for img in image_urls %}
-            <div style="flex: 1 1 300px;">
-                <img src="{{ url_for('static', filename='whatsapp/whatsapp_export/' ~ upload_id ~ '/sortie/' ~ img) }}" alt="Stat image" style="max-width: 100%; height: auto;" />
-            </div>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p>Aucune image générée.</p>
-    {% endif %}
-
-    {% if textes %}
-      <h3>Rapports Textuels</h3>
-      {% for filename, texte in textes %}
-        <div style="margin-top: 20px;">
-          <h4>{{ filename }}</h4>
-          <pre style="background: #f5f5f5; padding: 1em; border-radius: 5px;">{{ texte }}</pre>
-        </div>
-      {% endfor %}
-    {% else %}
-      <p>Aucun rapport texte trouvé.</p>
-    {% endif %}
+  <!-- Header -->
+  <div class="was-header">
+    <div class="was-header-left">
+      <a href="{{ url_for('whatsapp.whatsapp_form') }}" class="was-back">
+        <i class="fa fa-arrow-left me-2"></i>Nouvelle analyse
+      </a>
+      <h1 class="was-title">{{ project_name }}</h1>
+      <p class="was-subtitle">Rapport généré à partir de votre export WhatsApp</p>
+    </div>
+    <div class="was-header-actions">
+      <!-- Bouton copier le lien (partage avec MDP) -->
+      <button class="btn was-btn-outline" id="copy-link-btn" title="Copier le lien">
+        <i class="fa fa-link me-1"></i>Lien
+      </button>
+    </div>
   </div>
+
+  <!-- Stats textuelles -->
+  {% if textes %}
+  <div class="was-stats-grid">
+    {% for filename, texte in textes %}
+    {% set lines = texte.splitlines() %}
+    {% for line in lines %}
+      {% if '💬 Total messages' in line %}
+      <div class="was-stat-card">
+        <div class="was-stat-icon"><i class="fa fa-message"></i></div>
+        <div class="was-stat-value">{{ line.split(':')[-1].strip() }}</div>
+        <div class="was-stat-label">Messages</div>
+      </div>
+      {% elif '🧠 Total caractères' in line %}
+      <div class="was-stat-card">
+        <div class="was-stat-icon"><i class="fa fa-font"></i></div>
+        <div class="was-stat-value">{{ line.split(':')[-1].strip() }}</div>
+        <div class="was-stat-label">Caractères</div>
+      </div>
+      {% elif '📈 Moyenne messages/jour' in line %}
+      <div class="was-stat-card">
+        <div class="was-stat-icon"><i class="fa fa-chart-line"></i></div>
+        <div class="was-stat-value">{{ line.split(':')[-1].strip() }}</div>
+        <div class="was-stat-label">Messages/jour</div>
+      </div>
+      {% elif '🧑‍🤝‍🧑 Nombre d' in line %}
+      <div class="was-stat-card">
+        <div class="was-stat-icon"><i class="fa fa-users"></i></div>
+        <div class="was-stat-value">{{ line.split(':')[-1].strip() }}</div>
+        <div class="was-stat-label">Participants</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Images -->
+  {% if image_urls %}
+  <section class="was-section">
+    <h2 class="was-section-title">
+      <i class="fa fa-chart-bar me-2"></i>Graphiques
+    </h2>
+    <div class="was-gallery">
+      {% for img in image_urls %}
+      <div class="was-gallery-item" data-src="{{ url_for('static', filename='whatsapp/whatsapp_export/' ~ upload_id ~ '/sortie/' ~ img) }}">
+        <img src="{{ url_for('static', filename='whatsapp/whatsapp_export/' ~ upload_id ~ '/sortie/' ~ img) }}"
+             alt="Graphique statistique"
+             loading="lazy">
+        <div class="was-gallery-overlay">
+          <i class="fa fa-expand"></i>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Rapport texte complet -->
+  {% if textes %}
+  <section class="was-section">
+    <h2 class="was-section-title">
+      <i class="fa fa-file-lines me-2"></i>Rapport détaillé
+    </h2>
+    {% for filename, texte in textes %}
+    <div class="was-report">
+      <div class="was-report-header">
+        <i class="fa fa-file-alt me-2"></i>{{ filename }}
+        <button class="was-copy-btn ms-auto" data-target="report-{{ loop.index }}" title="Copier">
+          <i class="fa fa-copy"></i>
+        </button>
+      </div>
+      <pre class="was-report-body" id="report-{{ loop.index }}">{{ texte }}</pre>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if not image_urls and not textes %}
+  <div class="was-empty">
+    <i class="fa fa-circle-xmark was-empty-icon"></i>
+    <p>Aucun résultat trouvé pour cette analyse.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Lightbox -->
+<div class="was-lightbox" id="lightbox">
+  <button class="was-lb-close" id="lb-close"><i class="fa fa-xmark"></i></button>
+  <button class="was-lb-nav was-lb-prev" id="lb-prev"><i class="fa fa-chevron-left"></i></button>
+  <img class="was-lb-img" id="lb-img" src="" alt="">
+  <button class="was-lb-nav was-lb-next" id="lb-next"><i class="fa fa-chevron-right"></i></button>
+</div>
+
+<!-- Toast -->
+<div class="was-toast" id="toast"></div>
+
+<style>
+.was-page { max-width: 960px; margin: 0 auto; padding-bottom: 4rem; }
+
+/* Header */
+.was-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;
+}
+.was-back {
+  font-size: .85rem; color: var(--bs-secondary-color);
+  text-decoration: none; display: inline-flex; align-items: center;
+  margin-bottom: .5rem;
+}
+.was-back:hover { color: #25d366; }
+.was-title { font-size: 1.6rem; font-weight: 700; margin: 0 0 .25rem; }
+.was-subtitle { font-size: .875rem; color: var(--bs-secondary-color); margin: 0; }
+.was-header-actions { display: flex; gap: .5rem; flex-shrink: 0; padding-top: 1.75rem; }
+.was-btn-outline {
+  border: 1px solid var(--bs-border-color);
+  background: none; border-radius: 8px;
+  font-size: .85rem; padding: .4rem .9rem;
+  color: var(--bs-body-color);
+  transition: all .2s;
+}
+.was-btn-outline:hover { border-color: #25d366; color: #25d366; }
+
+/* Stat cards */
+.was-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1rem; margin-bottom: 2rem;
+}
+.was-stat-card {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px; padding: 1.25rem;
+  text-align: center;
+  transition: box-shadow .2s;
+}
+.was-stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.was-stat-icon {
+  width: 40px; height: 40px; margin: 0 auto .75rem;
+  background: #25d36615; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #25d366; font-size: 1rem;
+}
+.was-stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1; margin-bottom: .35rem; }
+.was-stat-label { font-size: .8rem; color: var(--bs-secondary-color); }
+
+/* Section */
+.was-section { margin-bottom: 2.5rem; }
+.was-section-title {
+  font-size: 1.1rem; font-weight: 600;
+  margin-bottom: 1rem;
+  padding-bottom: .6rem;
+  border-bottom: 2px solid #25d36630;
+  display: flex; align-items: center;
+  color: var(--bs-body-color);
+}
+
+/* Gallery */
+.was-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+.was-gallery-item {
+  position: relative; cursor: pointer;
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  aspect-ratio: 16/9;
+  background: var(--bs-secondary-bg);
+}
+.was-gallery-item img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform .3s ease;
+  display: block;
+}
+.was-gallery-item:hover img { transform: scale(1.03); }
+.was-gallery-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.35);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 1.4rem;
+  opacity: 0; transition: opacity .2s;
+}
+.was-gallery-item:hover .was-gallery-overlay { opacity: 1; }
+
+/* Report */
+.was-report {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px; overflow: hidden;
+  margin-bottom: 1rem;
+}
+.was-report-header {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .75rem 1rem;
+  background: var(--bs-secondary-bg);
+  font-size: .85rem; font-weight: 600;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.was-copy-btn {
+  background: none; border: 1px solid var(--bs-border-color);
+  border-radius: 6px; padding: .25rem .5rem;
+  cursor: pointer; font-size: .8rem;
+  color: var(--bs-secondary-color);
+  transition: all .2s;
+}
+.was-copy-btn:hover { border-color: #25d366; color: #25d366; }
+.was-report-body {
+  padding: 1.25rem;
+  font-size: .82rem; line-height: 1.7;
+  max-height: 400px; overflow-y: auto;
+  background: var(--bs-body-bg);
+  margin: 0; white-space: pre-wrap; word-break: break-word;
+}
+
+/* Empty */
+.was-empty { text-align: center; padding: 4rem 1rem; color: var(--bs-secondary-color); }
+.was-empty-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+
+/* Lightbox */
+.was-lightbox {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.92);
+  align-items: center; justify-content: center;
+}
+.was-lightbox.open { display: flex; }
+.was-lb-img { max-width: 90vw; max-height: 85vh; object-fit: contain; border-radius: 8px; }
+.was-lb-close {
+  position: absolute; top: 1rem; right: 1rem;
+  background: rgba(255,255,255,.15); border: none;
+  color: white; font-size: 1.25rem;
+  width: 40px; height: 40px; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.was-lb-close:hover { background: rgba(255,255,255,.3); }
+.was-lb-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: rgba(255,255,255,.15); border: none;
+  color: white; font-size: 1.1rem;
+  width: 44px; height: 44px; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.was-lb-nav:hover { background: rgba(255,255,255,.3); }
+.was-lb-prev { left: 1.25rem; }
+.was-lb-next { right: 1.25rem; }
+
+/* Toast */
+.was-toast {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(6px);
+  background: #25d366; color: white;
+  padding: .6rem 1.25rem; border-radius: 20px;
+  font-size: .875rem; font-weight: 500;
+  opacity: 0; transition: opacity .25s, transform .25s;
+  pointer-events: none; z-index: 9999; white-space: nowrap;
+}
+.was-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+
+<script>
+(function(){
+  // Lightbox
+  const items = document.querySelectorAll('.was-gallery-item');
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lb-img');
+  const lbClose = document.getElementById('lb-close');
+  const lbPrev = document.getElementById('lb-prev');
+  const lbNext = document.getElementById('lb-next');
+  let current = 0;
+  const srcs = Array.from(items).map(i => i.dataset.src);
+
+  function open(idx){
+    current = idx; lbImg.src = srcs[idx];
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function close(){ lb.classList.remove('open'); document.body.style.overflow = ''; }
+
+  items.forEach((item, i) => item.addEventListener('click', () => open(i)));
+  lbClose.addEventListener('click', close);
+  lb.addEventListener('click', e => { if(e.target === lb) close(); });
+  lbPrev.addEventListener('click', () => open((current - 1 + srcs.length) % srcs.length));
+  lbNext.addEventListener('click', () => open((current + 1) % srcs.length));
+  document.addEventListener('keydown', e => {
+    if(!lb.classList.contains('open')) return;
+    if(e.key === 'Escape') close();
+    if(e.key === 'ArrowLeft') open((current - 1 + srcs.length) % srcs.length);
+    if(e.key === 'ArrowRight') open((current + 1) % srcs.length);
+  });
+
+  // Toast helper
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // Copy report
+  document.querySelectorAll('.was-copy-btn').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const pre = document.getElementById(this.dataset.target);
+      navigator.clipboard.writeText(pre.textContent).then(() => toast('Rapport copié !'));
+    });
+  });
+
+  // Copy link
+  document.getElementById('copy-link-btn').addEventListener('click', function(){
+    navigator.clipboard.writeText(window.location.href).then(() => toast('Lien copié !'));
+  });
+})();
+</script>
 {% endblock %}
