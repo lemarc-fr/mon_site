@@ -1,7 +1,4 @@
 {
-  "name": "myfourierepicycles.com",
-  "version": "1.0.0",
-  "description": "Draw your own fourier epicycles.",
   "main": "index.js",
   "dependencies": {
     "compression": "^1.7.4",
@@ -43,15 +40,5 @@
     "html": "cp src/indexSrc.html dist/index.html",
     "dev": "npm run webpack && npm run css",
     "build": "npm run webpack-prod && npm run css"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/trozler/myFourierEpicycles.git"
-  },
-  "author": "Tony Rosler",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/trozler/myFourierEpicycles/issues"
-  },
-  "homepage": "https://github.com/trozler/myFourierEpicycles#readme"
+  }
 }

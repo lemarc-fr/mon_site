@@ -2,7 +2,6 @@ import { imageHandlerCache } from "./baseCacheHandler.js";
 import { imageHandler, BASE } from "./baseHandler.js";
 import { mainPathFinder } from "./mainSketcher.js";
 import { addScrollEvenListener, optimiseSvg, cacheHasItem, getFromStorage } from "./util.js";
-import { typewriter } from "./typewriter.js";
 import * as Dropzone from "DropzoneMin/dropzone.min.js";
 
 //Styling
@@ -42,7 +41,6 @@ window.addEventListener(
   (e) => {
     e.preventDefault();
     handleCache("deer");
-    typewriter();
   },
   { once: true },
 );
