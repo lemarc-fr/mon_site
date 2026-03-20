@@ -4,61 +4,96 @@
 {% block content %}
 <div class="container my-5">
 
-    <h1 class="text-center mb-5">Bienvenue sur mon site</h1>
+    <!-- Hero Section -->
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-home me-2"></i>Bienvenue sur mon site
+        </h1>
+        <p class="lead text-muted">
+            Découvrez mes projets, visualisations et explorations créatives
+        </p>
+    </div>
 
-    <div class="row">
-
+    <!-- Commits Section -->
+    <div class="row mb-5">
         <!-- Commit principal -->
         <div class="col-md-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    Dernier commit du site
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white d-flex align-items-center">
+                    <i class="fas fa-code-branch me-2"></i>
+                    <strong>Dernier commit du site</strong>
                 </div>
                 <div class="card-body">
-                    <p><strong>Date :</strong> {{ last_commit.date }}</p>
-                    <p><strong>Message :</strong> {{ last_commit.message }}</p>
+                    <p class="mb-2">
+                        <i class="far fa-calendar me-2"></i>
+                        <strong>Date :</strong> {{ last_commit.date }}
+                    </p>
+                    <p class="mb-0">
+                        <i class="far fa-comment-dots me-2"></i>
+                        <strong>Message :</strong> {{ last_commit.message }}
+                    </p>
                 </div>
             </div>
         </div>
 
         <!-- Commit submodule drive -->
         <div class="col-md-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white">
-                    Dernier commit du submodule "drive"
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-success text-white d-flex align-items-center">
+                    <i class="fas fa-folder-open me-2"></i>
+                    <strong>Dernier commit du submodule "drive"</strong>
                 </div>
                 <div class="card-body">
-                    <p><strong>Date :</strong> {{ last_drive_commit.date }}</p>
-                    <p><strong>Message :</strong> {{ last_drive_commit.message }}</p>
+                    <p class="mb-2">
+                        <i class="far fa-calendar me-2"></i>
+                        <strong>Date :</strong> {{ last_drive_commit.date }}
+                    </p>
+                    <p class="mb-0">
+                        <i class="far fa-comment-dots me-2"></i>
+                        <strong>Message :</strong> {{ last_drive_commit.message }}
+                    </p>
                 </div>
             </div>
         </div>
-<script
-  src="https://unpkg.com/github-calendar@latest/dist/github-calendar.min.js">
-</script>
+    </div>
 
-<!-- Optionally, include the theme (if you don't want to struggle to write the CSS) -->
-<link
-  rel="stylesheet"
-  href="https://unpkg.com/github-calendar@latest/dist/github-calendar-responsive.css"
-/>
+    <!-- GitHub Activity Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex align-items-center">
+                    <i class="fab fa-github me-2"></i>
+                    <strong>Activité GitHub</strong>
+                </div>
+                <div class="card-body">
+                    <div class="calendar text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Chargement de l'activité GitHub...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<!-- Prepare a container for your calendar. -->
-<div class="calendar">
-    <!-- Loading stuff -->
-    Loading the data just for you.
 </div>
+
+<!-- GitHub Calendar Scripts -->
+<link rel="stylesheet" href="https://unpkg.com/github-calendar@latest/dist/github-calendar-responsive.css"/>
+<script src="https://unpkg.com/github-calendar@latest/dist/github-calendar.min.js"></script>
 
 <script>
     GitHubCalendar(".calendar", "marcbrunet92");
 </script>
-    </div>
-</div>
 
 <style>
     svg {
         max-width: 100%;
         height: auto;
+    }
+    .calendar {
+        min-height: 150px;
     }
 </style>
 
