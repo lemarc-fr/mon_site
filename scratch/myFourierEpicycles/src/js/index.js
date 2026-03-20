@@ -2,12 +2,6 @@ import { imageHandlerCache } from "./baseCacheHandler.js";
 import { imageHandler, BASE } from "./baseHandler.js";
 import { mainPathFinder } from "./mainSketcher.js";
 import { addScrollEvenListener, optimiseSvg, cacheHasItem, getFromStorage } from "./util.js";
-import * as Dropzone from "DropzoneMin/dropzone.min.js";
-
-//Styling
-// import "../css/style.css";
-// import "../css/dropzone.css"; //Doesnt work some reason.
-
 //Images
 import Deer from "../images/Deer.svg";
 import Tux from "../images/tux.svg";

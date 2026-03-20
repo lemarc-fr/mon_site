@@ -8,6 +8,5 @@
       }
     ]
   ],
-  //Due to svgoCustom.
   "sourceType": "unambiguous"
 }
