@@ -1,7 +1,6 @@
 const path = require("path");
 const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 
-
 module.exports = {
   entry: "./src/index.js",
   output: {
@@ -10,9 +9,7 @@ module.exports = {
     clean: true,
     publicPath: "",
   },
-  stats: {
-    colors: true,
-  },
+  stats: { colors: true },
   mode: "production",
   devtool: "source-map",
   optimization: {
@@ -21,9 +18,7 @@ module.exports = {
       filename: "vendors.bundle_[chunkhash].js",
     },
   },
-  plugins: [
-    new WebpackManifestPlugin(),
-  ],
+  plugins: [new WebpackManifestPlugin()],
   module: {
     rules: [
       {
@@ -36,9 +31,16 @@ module.exports = {
           },
         },
       },
+      /* Leaflet imports its own CSS and images — handle them */
+      {
+        test: /\.css$/,
+        use: ["style-loader", "css-loader"],
+      },
+      {
+        test: /\.(png|gif|jpe?g|svg)$/i,
+        type: "asset/inline",
+      },
     ],
   },
-  resolve: {
-    extensions: [".js"],
-  },
+  resolve: { extensions: [".js"] },
 };
