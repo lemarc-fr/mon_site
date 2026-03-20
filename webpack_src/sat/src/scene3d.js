@@ -12,6 +12,7 @@ const COLORS  = { iss: 0x00e5ff, hst: 0xc084fc };
 
 // ── Module state ─────────────────────────────────────────
 let renderer, camera, scene, animId;
+let earthGroup;                          // single group that rotates
 let earth, graticule, atmosphere, starsMesh;
 let continentLines = null;
 let resizeObserver = null;
@@ -172,7 +173,7 @@ async function buildContinentLines() {
     opacity:     0.85,
   });
   continentLines = new THREE.LineSegments(geo, mat);
-  scene.add(continentLines);
+  earthGroup.add(continentLines);   // child of earthGroup → rotates with it
 }
 
 // ── Graticule ─────────────────────────────────────────────
@@ -225,7 +226,7 @@ function buildMarker(key) {
     new THREE.MeshBasicMaterial({ color: COLORS[key], transparent: true, opacity: 0.35, side: THREE.DoubleSide })
   );
   grp.add(sphere, ring);
-  scene.add(grp);
+  earthGroup.add(grp);      // child of earthGroup → rotates with earth
   markers[key] = grp;
 }
 
@@ -239,7 +240,7 @@ function buildNadir(key) {
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
     new THREE.LineBasicMaterial({ color: COLORS[key], transparent: true, opacity: 0.25 })
   );
-  scene.add(dot, line);
+  earthGroup.add(dot, line);  // child of earthGroup
   nadir[key] = { dot, line };
 }
 
@@ -260,14 +261,18 @@ export function initScene3D(canvasId) {
   starsMesh = buildStars();
   scene.add(starsMesh);
 
+  // ── Single group for everything that rotates with the earth ──
+  earthGroup = new THREE.Group();
+  scene.add(earthGroup);
+
   earth = new THREE.Mesh(
     new THREE.SphereGeometry(EARTH_R, 64, 64),
     makeEarthMat()
   );
-  scene.add(earth);
+  earthGroup.add(earth);
 
   graticule = buildGraticule();
-  scene.add(graticule);
+  earthGroup.add(graticule);
 
   // Fetch and draw real continent outlines asynchronously
   buildContinentLines();
@@ -276,7 +281,7 @@ export function initScene3D(canvasId) {
     new THREE.SphereGeometry(EARTH_R * 1.04, 32, 32),
     new THREE.MeshPhongMaterial({ color: 0x4488ff, transparent: true, opacity: 0.12, side: THREE.FrontSide, depthWrite: false })
   );
-  scene.add(atmosphere);
+  earthGroup.add(atmosphere);
 
   scene.add(new THREE.AmbientLight(0x223344, 0.8));
   const sun = new THREE.DirectionalLight(0xfff8ee, 1.4);
@@ -318,11 +323,26 @@ export function destroyScene3D() {
 function renderLoop() {
   animId = requestAnimationFrame(renderLoop);
   if (autoRotate && !isDragging) rotY += 0.001;
-  [earth, graticule, atmosphere, continentLines].forEach((m) => {
+
+  // Single rotation applied to the whole earth group
+  if (earthGroup) {
+    earthGroup.rotation.x = rotX;
+    earthGroup.rotation.y = rotY;
+  }
+
+  // Orbit lines also rotate with earth
+  Object.values(orbitMeshes).forEach((m) => {
     if (m) { m.rotation.x = rotX; m.rotation.y = rotY; }
   });
-  Object.values(orbitMeshes).forEach((m) => { if (m) { m.rotation.x = rotX; m.rotation.y = rotY; } });
-  Object.values(markers).forEach((g) => { if (g?.children[1]) g.children[1].lookAt(camera.position); });
+
+  // Ring markers face the camera — convert camera pos to earthGroup local space
+  if (earthGroup) {
+    const localCam = earthGroup.worldToLocal(camera.position.clone());
+    Object.values(markers).forEach((g) => {
+      if (g?.children[1]) g.children[1].lookAt(localCam);
+    });
+  }
+
   if (renderer && scene && camera) renderer.render(scene, camera);
 }
 
@@ -333,14 +353,16 @@ export function updateSat3D(key, tleEntry) {
   if (!pos) return null;
 
   const { lat, lon, alt, velocity } = pos;
-  const q   = new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, 0));
-  const wv  = llh2v3(lat, lon, alt).applyQuaternion(q);
-  const gv  = llh2v3(lat, lon, 0).applyQuaternion(q);
 
-  if (markers[key]) markers[key].position.copy(wv);
+  // Raw positions in earth-local space — no quaternion needed,
+  // earthGroup.rotation handles the visual rotation automatically.
+  const satPos    = llh2v3(lat, lon, alt);
+  const groundPos = llh2v3(lat, lon, 0);
+
+  if (markers[key]) markers[key].position.copy(satPos);
   if (nadir[key]) {
-    nadir[key].dot.position.copy(gv);
-    nadir[key].line.geometry.setFromPoints([wv, gv]);
+    nadir[key].dot.position.copy(groundPos);
+    nadir[key].line.geometry.setFromPoints([satPos, groundPos]);
     nadir[key].line.geometry.needsUpdate = true;
   }
   return { lat, lon, alt, velocity };
