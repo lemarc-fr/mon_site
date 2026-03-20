@@ -13,6 +13,7 @@ const COLORS  = { iss: 0x00e5ff, hst: 0xc084fc };
 // ── Module state ─────────────────────────────────────────
 let renderer, camera, scene, animId;
 let earth, graticule, atmosphere, starsMesh;
+let continentLines = null;
 let resizeObserver = null;
 
 const markers     = {};
@@ -36,28 +37,142 @@ function llh2v3(lat, lon, altKm) {
   );
 }
 
-// ── Earth canvas texture ──────────────────────────────────
-function makeEarthTex() {
-  const sz = 1024, c = document.createElement("canvas");
-  c.width = sz; c.height = sz / 2;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#0e2240";
-  ctx.fillRect(0, 0, sz, sz / 2);
-  ctx.fillStyle = "#1e4a2a";
-  [
-    [0.18, 0.30, 0.09, 0.14],
-    [0.22, 0.58, 0.06, 0.12],
-    [0.49, 0.28, 0.04, 0.06],
-    [0.50, 0.48, 0.06, 0.14],
-    [0.62, 0.30, 0.16, 0.12],
-    [0.77, 0.60, 0.06, 0.06],
-    [0.50, 0.92, 0.35, 0.06],
-  ].forEach(([x, y, rx, ry]) => {
-    ctx.beginPath();
-    ctx.ellipse(x * sz, y * sz * 2, rx * sz, ry * sz * 2, 0, 0, Math.PI * 2);
-    ctx.fill();
+// ── Earth base material (solid deep ocean, no fake texture) ──
+function makeEarthMat() {
+  return new THREE.MeshPhongMaterial({
+    color:     0x0d2137,
+    emissive:  0x060f1a,
+    specular:  0x1a3a5c,
+    shininess: 40,
   });
-  return new THREE.CanvasTexture(c);
+}
+
+// ── Convert GeoJSON geometry → 3D line points on globe surface ──
+// Returns an array of THREE.Vector3 arrays (one per ring/segment).
+function geoRingsToVec3(geometry, R) {
+  const rings = [];
+
+  function processRing(coords) {
+    if (!coords || coords.length < 2) return;
+    const pts = coords.map(([lon, lat]) => {
+      const phi   = THREE.MathUtils.degToRad(lat);
+      const theta = THREE.MathUtils.degToRad(lon);
+      return new THREE.Vector3(
+        R * Math.cos(phi) * Math.sin(theta),
+        R * Math.sin(phi),
+        R * Math.cos(phi) * Math.cos(theta)
+      );
+    });
+    rings.push(pts);
+  }
+
+  if (geometry.type === "Polygon") {
+    geometry.coordinates.forEach(processRing);
+  } else if (geometry.type === "MultiPolygon") {
+    geometry.coordinates.forEach((poly) => poly.forEach(processRing));
+  } else if (geometry.type === "LineString") {
+    processRing(geometry.coordinates);
+  } else if (geometry.type === "MultiLineString") {
+    geometry.coordinates.forEach(processRing);
+  }
+  return rings;
+}
+
+// ── Fetch Natural Earth GeoJSON and build continent outline mesh ──
+// Uses the lightweight 110m land dataset (~60 KB).
+async function buildContinentLines() {
+  if (!scene) return;
+
+  const R   = EARTH_R + 0.003; // just above surface
+  const URL = "https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json";
+
+  let topo;
+  try {
+    const res = await fetch(URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    topo = await res.json();
+  } catch (e) {
+    console.warn("Could not load continent data:", e);
+    return;
+  }
+
+  // world-atlas uses TopoJSON — we need to convert the arcs manually.
+  // TopoJSON arcs are delta-encoded [lon, lat] in quantized form.
+  const { arcs, transform } = topo;
+  const { scale, translate } = transform;
+
+  // Decode quantized arcs into geographic coordinates
+  const decodedArcs = arcs.map((arc) => {
+    let x = 0, y = 0;
+    return arc.map(([dx, dy]) => {
+      x += dx; y += dy;
+      return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
+    });
+  });
+
+  // Resolve TopoJSON arc indices (negative = reversed)
+  function resolveArc(idx) {
+    if (idx >= 0) return decodedArcs[idx];
+    const rev = decodedArcs[~idx].slice().reverse();
+    return rev;
+  }
+
+  // Get the land geometry (object name in world-atlas is "land")
+  const landObj = topo.objects.land;
+  const allPts  = []; // flat list of Vector3 pairs for LineSegments
+
+  function processGeom(geom) {
+    if (!geom) return;
+    if (geom.type === "Polygon") {
+      geom.arcs.forEach((ring) => {
+        const coords = ring.flatMap(resolveArc);
+        const verts  = coords.map(([lon, lat]) => {
+          const phi   = THREE.MathUtils.degToRad(lat);
+          const theta = THREE.MathUtils.degToRad(lon);
+          return new THREE.Vector3(
+            R * Math.cos(phi) * Math.sin(theta),
+            R * Math.sin(phi),
+            R * Math.cos(phi) * Math.cos(theta)
+          );
+        });
+        // Build line segments (pairs) — avoids cross-polygon artefacts
+        for (let i = 0; i < verts.length - 1; i++) {
+          allPts.push(verts[i], verts[i + 1]);
+        }
+      });
+    } else if (geom.type === "MultiPolygon") {
+      geom.arcs.forEach((poly) => poly.forEach((ring) => {
+        const coords = ring.flatMap(resolveArc);
+        const verts  = coords.map(([lon, lat]) => {
+          const phi   = THREE.MathUtils.degToRad(lat);
+          const theta = THREE.MathUtils.degToRad(lon);
+          return new THREE.Vector3(
+            R * Math.cos(phi) * Math.sin(theta),
+            R * Math.sin(phi),
+            R * Math.cos(phi) * Math.cos(theta)
+          );
+        });
+        for (let i = 0; i < verts.length - 1; i++) {
+          allPts.push(verts[i], verts[i + 1]);
+        }
+      }));
+    } else if (geom.type === "GeometryCollection") {
+      geom.geometries.forEach(processGeom);
+    }
+  }
+
+  processGeom(landObj);
+
+  if (!allPts.length || !scene) return;
+
+  const geo = new THREE.BufferGeometry().setFromPoints(allPts);
+  const mat = new THREE.LineBasicMaterial({
+    color:       0x2a6e3f,
+    transparent: true,
+    opacity:     0.85,
+  });
+  continentLines = new THREE.LineSegments(geo, mat);
+  scene.add(continentLines);
 }
 
 // ── Graticule ─────────────────────────────────────────────
@@ -147,15 +262,15 @@ export function initScene3D(canvasId) {
 
   earth = new THREE.Mesh(
     new THREE.SphereGeometry(EARTH_R, 64, 64),
-    new THREE.MeshPhongMaterial({
-      color: 0x1a3a5c, emissive: 0x0a1a2e, specular: 0x224466, shininess: 60,
-      map: makeEarthTex(),
-    })
+    makeEarthMat()
   );
   scene.add(earth);
 
   graticule = buildGraticule();
   scene.add(graticule);
+
+  // Fetch and draw real continent outlines asynchronously
+  buildContinentLines();
 
   atmosphere = new THREE.Mesh(
     new THREE.SphereGeometry(EARTH_R * 1.04, 32, 32),
@@ -192,7 +307,7 @@ export function destroyScene3D() {
   if (animId) cancelAnimationFrame(animId);
   animId = null;
   if (renderer) { renderer.dispose(); renderer = null; }
-  scene = camera = earth = graticule = atmosphere = starsMesh = null;
+  scene = camera = earth = graticule = atmosphere = starsMesh = continentLines = null;
   Object.keys(markers).forEach((k) => delete markers[k]);
   Object.keys(orbitMeshes).forEach((k) => delete orbitMeshes[k]);
   Object.keys(nadir).forEach((k) => delete nadir[k]);
@@ -203,7 +318,9 @@ export function destroyScene3D() {
 function renderLoop() {
   animId = requestAnimationFrame(renderLoop);
   if (autoRotate && !isDragging) rotY += 0.001;
-  [earth, graticule, atmosphere].forEach((m) => { if (m) { m.rotation.x = rotX; m.rotation.y = rotY; } });
+  [earth, graticule, atmosphere, continentLines].forEach((m) => {
+    if (m) { m.rotation.x = rotX; m.rotation.y = rotY; }
+  });
   Object.values(orbitMeshes).forEach((m) => { if (m) { m.rotation.x = rotX; m.rotation.y = rotY; } });
   Object.values(markers).forEach((g) => { if (g?.children[1]) g.children[1].lookAt(camera.position); });
   if (renderer && scene && camera) renderer.render(scene, camera);
