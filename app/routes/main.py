@@ -1,5 +1,3 @@
-import subprocess
-
 import markdown
 from flask import Blueprint, render_template
 
@@ -8,36 +6,13 @@ main_bp = Blueprint(
 )
 
 # ---------------------------------------------------
-# Utils Git
-# ---------------------------------------------------
-
-
-def get_last_commit(path="."):
-    out = subprocess.check_output(
-        ["git", "-C", path, "log", "-1", "--pretty=format:%h|%ad|%s", "--date=short"], text=True
-    )
-    sha, date, msg = out.split("|")
-    return {"sha": sha, "date": date, "message": msg}
-
-
-def get_submodule_last_commit():
-    return get_last_commit("app/static/drive/drive")
-
-
-# ---------------------------------------------------
 # Routes
 # ---------------------------------------------------
 
 
 @main_bp.route("/")
 def index():
-    last_commit = get_last_commit()
-    last_drive_commit = get_submodule_last_commit()
-    return render_template(
-        "index.html",
-        last_commit=last_commit,
-        last_drive_commit=last_drive_commit,
-    )
+    return render_template("index.html")
 
 
 @main_bp.route("/about")
