@@ -25,7 +25,8 @@
     "style-loader": "^1.2.1",
     "svg-url-loader": "^6.0.0",
     "webpack": "^4.44.1",
-    "webpack-cli": "^3.3.12"
+    "webpack-cli": "^3.3.12",
+    "webpack-manifest-plugin": "^3.1.1"
   },
   "watch": {
     "webpack": "src/js/**/*.js",

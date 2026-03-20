@@ -1,10 +1,10 @@
 var path = require("path");
-const HtmlWebpackPlugin = require("html-webpack-plugin");
+const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 
 module.exports = {
   entry: "./src/js/index.js",
   output: {
-    path: path.resolve(__dirname, "dist"),
+  path: path.resolve(__dirname, "../../app/static/main/fourier"),
     filename: "main.bundle_[chunkhash].js",
   },
   stats: {
@@ -24,10 +24,7 @@ module.exports = {
     },
   },
   plugins: [
-    new HtmlWebpackPlugin({
-      filename: "index.html",
-      template: "src/indexSrc.html",
-    }),
+    new WebpackManifestPlugin(),
   ],
   module: {
     rules: [

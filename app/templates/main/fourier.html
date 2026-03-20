@@ -4,7 +4,7 @@
 Épicycles de Fourier
 {% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='main/fourrier_style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='main/fourier_style.css') }}">
 {% endblock %}
 {% block content %}
 <main>
@@ -86,9 +86,8 @@
         </p>
     </div>
     <div id="draw-yourself"></div>
-
     <!-- Scripts -->
-    <script src="{{ url_for('static', filename='main/vendors.bundle_f1b6b2ed36d791cd4672.js') }}"> </script>
-    <script src="{{ url_for('static', filename='main/main.bundle_0fd0ff7591d2f3dc8496.js') }}"></script>
+    <script src="{{ url_for('static', filename='main/fourier/' + manifest_fourier['main.js']) }}"></script>
+    <script src="{{ url_for('static', filename='main/fourier/' + manifest_fourier['vendors~main.js']) }}"></script>
 </main>
 {% endblock %}

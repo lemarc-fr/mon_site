@@ -176,7 +176,7 @@ table {
   width: 100%;
 }
 
-/* Dark mode support for Fourrier page */
+/* Dark mode support for Fourier page */
 body.dark-mode canvas {
   background-color: #2a2a2a;
   border-color: rgba(255, 255, 255, 0.2);
