@@ -35,6 +35,9 @@ jobs:
           echo "match requirements"
           source .venv/bin/activate
           pip-sync requirements.txt
+
+          echo "Building webpack assets..."
+          bash bin/build-webpack.sh
           
           echo "Restarting systemd service..."
           sudo systemctl start mon_site
