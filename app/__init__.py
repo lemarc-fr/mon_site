@@ -3,7 +3,6 @@ import datetime
 import logging
 import os
 import shutil
-import threading
 from logging.handlers import RotatingFileHandler
 
 import markdown
@@ -103,7 +102,6 @@ def create_app(test_config=None):
         nasa_bp,
         periodic_fetch,
         sat_bp,
-        sat_periodic_fetch,
         whatsapp_bp,
     )
 
@@ -139,8 +137,7 @@ def create_app(test_config=None):
     if not app.config.get("TESTING"):
         # thread_nasa = threading.Thread(target=periodic_fetch, args=(app,), daemon=True)
         # thread_nasa.start()
-        thread_sat = threading.Thread(target=sat_periodic_fetch, args=(app,), daemon=True)
-        thread_sat.start()
+        print("no thread")
 
     app.app_logger.info(
         f"\n--- Démarrage de l'application à {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n"

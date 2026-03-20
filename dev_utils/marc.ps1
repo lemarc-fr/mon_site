@@ -1,6 +1,7 @@
-﻿$racine = "C:\Users\marcb\Developpement\mon_site\app"
-$dossierSortie = "C:\Users\marcb\Developpement\mon_site\dev_utils"
+﻿$racine = "C:\Users\marcb\PycharmProjects\mon_site"
+$dossierSortie = "C:\Users\marcb\PycharmProjects\mon_site\dev_utils"
 $profondeur = -1   # -1 = pas de limite, 1 = un seul niveau
+$dossiersIgnores = @("node_modules", ".git", "__pycache__", ".venv", 'dev_utils', '.idea', '.ruff_cache')
 
 function Generate-Tree {
     param (
@@ -15,8 +16,7 @@ function Generate-Tree {
     }
 
     $treeOutput = ""
-    $entries = Get-ChildItem -LiteralPath $Path | Sort-Object Name
-
+    $entries = Get-ChildItem -LiteralPath $Path | Where-Object { $dossiersIgnores -notcontains $_.Name } | Sort-Object Name
     for ($i = 0; $i -lt $entries.Count; $i++) {
         $entry = $entries[$i]
         $isLast = ($i -eq $entries.Count - 1)
@@ -50,7 +50,7 @@ function Generate-Concatenation {
         [int]$MaxDepth = -1
     )
     $extensionsAutorisees = @(
-       ".py"
+       ".pyazeazeaz"
     )
 
     if (-not (Test-Path $RootPath)) {
@@ -75,6 +75,9 @@ function Generate-Concatenation {
         if ($MaxDepth -eq -1) { return $true }
         $fileDepth = ($_.FullName -split '\\').Count
         return ($fileDepth - $rootDepth) -le $MaxDepth
+    } | Where-Object {
+    $parts = $_.FullName -split '\\'
+    -not ($parts | Where-Object { $dossiersIgnores -contains $_ })
     }
 
     if ($fichiers.Count -eq 0) {

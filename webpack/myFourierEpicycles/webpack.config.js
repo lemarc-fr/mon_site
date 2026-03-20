@@ -4,7 +4,7 @@ const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 module.exports = {
   entry: "./src/js/index.js",
   output: {
-  path: path.resolve(__dirname, "../../app/static/main/fourier"),
+  path: path.resolve(__dirname, "../../app/static/main/webpack"),
     filename: "main.bundle_[chunkhash].js",
   },
   stats: {

@@ -43,6 +43,8 @@ sous_dossiers_exclus = [
     r"/home/Marc/Developpement/Web/site_scout/.idea",
     r"/home/Marc/Developpement/Web/site_scout/__pycache__",
     r"/home/Marc/Developpement/Web/site_scout/Utils_all_project",
+    r"C:\Users\marcb\PycharmProjects\mon_site\webpack\myFourierEpicycles\node_modules",
+    r""
 ]
 concatener_fichiers(
     dossiers_a_parcourir, extensions_autorisees, fichier_sortie, sous_dossiers_exclus

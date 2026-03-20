@@ -2,7 +2,7 @@ import json
 import os
 
 import markdown
-from flask import Blueprint, render_template, current_app
+from flask import Blueprint, render_template
 
 main_bp = Blueprint(
     "main", __name__, template_folder="../templates/main", static_folder="../static/main"
@@ -35,7 +35,7 @@ def asciiart():
     return render_template("ascii_art.html")
 
 def load_fourier_manifest():
-    manifest_path = os.path.join(current_app.static_folder, 'main/fourier/manifest.json')
+    manifest_path = os.path.join(main_bp.static_folder, 'webpack/manifest.json')
     with open(manifest_path) as f:
         return json.load(f)
 
