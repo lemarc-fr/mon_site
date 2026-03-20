@@ -1,67 +1,46 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orbital Tracker</title>
+{% extends "base.html" %}
 
+{% block title %}Orbital Tracker{% endblock %}
+
+{% block head %}
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
-      --bg:        #060c14;
-      --panel:     #0b1420;
-      --border:    #1a2a3a;
+      --sat-bg:        #060c14;
+      --sat-panel:     #0b1420;
+      --sat-border:    #1a2a3a;
       --accent-iss:    #00e5ff;
       --accent-hst:    #c084fc;
       --accent-gps:    #4ade80;
-      --text:      #cdd9e5;
-      --muted:     #4a6180;
+      --sat-text:      #cdd9e5;
+      --sat-muted:     #4a6180;
       --font-mono: 'Space Mono', monospace;
       --font-ui:   'Syne', sans-serif;
     }
 
-    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); overflow: hidden; }
+    /* Override base container for full-screen layout */
+    body { overflow: hidden; }
+    .container.mt-4 { margin: 0 !important; padding: 0 !important; max-width: 100% !important; width: 100% !important; }
 
     /* ── Layout ────────────────────────────────── */
-    #app { display: grid; grid-template-rows: 52px 1fr; grid-template-columns: 300px 1fr; height: 100vh; }
-
-    /* ── Header ────────────────────────────────── */
-    header {
-      grid-column: 1 / -1;
-      display: flex; align-items: center; gap: 16px;
-      padding: 0 20px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .logo {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--accent-iss);
-    }
-
-    .logo span { color: var(--muted); }
-
-    .utc-clock {
-      margin-left: auto;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
+    #sat-app {
+      display: grid;
+      grid-template-rows: 1fr;
+      grid-template-columns: 300px 1fr;
+      height: calc(100vh - 56px); /* Account for navbar */
+      background: var(--sat-bg);
+      color: var(--sat-text);
+      font-family: var(--font-ui);
     }
 
     /* ── Sidebar ───────────────────────────────── */
     #sidebar {
-      background: var(--panel);
-      border-right: 1px solid var(--border);
+      background: var(--sat-panel);
+      border-right: 1px solid var(--sat-border);
       overflow-y: auto;
       padding: 16px;
       display: flex;
@@ -74,13 +53,13 @@
       font-size: 9px;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: var(--sat-muted);
       margin-bottom: 6px;
     }
 
     /* Sat card */
     .sat-card {
-      border: 1px solid var(--border);
+      border: 1px solid var(--sat-border);
       border-radius: 6px;
       padding: 12px 14px;
       cursor: pointer;
@@ -119,8 +98,8 @@
 
     .sat-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
     .stat { }
-    .stat-key { font-family: var(--font-mono); font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
-    .stat-val { font-family: var(--font-mono); font-size: 12px; color: var(--text); margin-top: 1px; }
+    .stat-key { font-family: var(--font-mono); font-size: 9px; color: var(--sat-muted); letter-spacing: 0.1em; text-transform: uppercase; }
+    .stat-val { font-family: var(--font-mono); font-size: 12px; color: var(--sat-text); margin-top: 1px; }
 
     /* GPS list */
     .gps-grid {
@@ -132,17 +111,17 @@
       aspect-ratio: 1;
       border-radius: 4px;
       background: #0f1e2e;
-      border: 1px solid var(--border);
+      border: 1px solid var(--sat-border);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       font-family: var(--font-mono);
       font-size: 8px;
-      color: var(--muted);
+      color: var(--sat-muted);
       gap: 2px;
       transition: border-color 0.2s;
     }
     .gps-dot.active { border-color: var(--accent-gps); color: var(--accent-gps); }
-    .gps-dot-led { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
+    .gps-dot-led { width: 5px; height: 5px; border-radius: 50%; background: var(--sat-border); }
     .gps-dot.active .gps-dot-led { background: var(--accent-gps); box-shadow: 0 0 4px var(--accent-gps); }
 
     /* Status bar */
@@ -154,18 +133,18 @@
     }
     .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gps); animation: pulse 2s infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    #status-msg { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+    #status-msg { font-family: var(--font-mono); font-size: 10px; color: var(--sat-muted); }
 
     /* ── Map ───────────────────────────────────── */
-    #map { width: 100%; height: 100%; background: var(--bg); }
+    #map { width: 100%; height: 100%; background: var(--sat-bg); }
 
     /* Leaflet dark overrides */
     .leaflet-container { background: #040a10 !important; }
     .leaflet-control-attribution { display: none !important; }
     .leaflet-control-zoom a {
-      background: var(--panel) !important;
-      color: var(--text) !important;
-      border-color: var(--border) !important;
+      background: var(--sat-panel) !important;
+      color: var(--sat-text) !important;
+      border-color: var(--sat-border) !important;
     }
 
     /* Custom markers */
@@ -183,32 +162,26 @@
 
     /* Tooltip */
     .sat-tooltip {
-      background: var(--panel) !important;
-      border: 1px solid var(--border) !important;
-      color: var(--text) !important;
+      background: var(--sat-panel) !important;
+      border: 1px solid var(--sat-border) !important;
+      color: var(--sat-text) !important;
       font-family: var(--font-mono) !important;
       font-size: 11px !important;
       border-radius: 4px !important;
       padding: 4px 8px !important;
       box-shadow: 0 4px 12px #00000080 !important;
     }
-    .leaflet-tooltip-top::before { border-top-color: var(--border) !important; }
+    .leaflet-tooltip-top::before { border-top-color: var(--sat-border) !important; }
 
     /* Scrollbar */
     #sidebar::-webkit-scrollbar { width: 4px; }
     #sidebar::-webkit-scrollbar-track { background: transparent; }
-    #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    #sidebar::-webkit-scrollbar-thumb { background: var(--sat-border); border-radius: 2px; }
   </style>
-</head>
-<body>
-<div id="app">
-  <header>
-    <div class="logo">ORBT<span>/</span>TRACK</div>
-    <div style="width:1px;height:20px;background:var(--border)"></div>
-    <span style="font-size:12px;color:var(--muted)">Real-time satellite position tracker</span>
-    <div class="utc-clock" id="utc-clock">UTC --:--:--</div>
-  </header>
+{% endblock %}
 
+{% block content %}
+<div id="sat-app">
   <aside id="sidebar">
     <div>
       <div class="section-label">Tracked objects</div>
@@ -262,7 +235,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <!-- Webpack bundle (built output) -->
-    <script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['main.js']) }}"></script>
-    <script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['vendors.bundle_js']) }}"></script>
-</body>
-</html>
+<script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['main.js']) }}"></script>
+<script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['vendors.bundle_js']) }}"></script>
+{% endblock %}
