@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}
+Fourrier
+{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='main/fourrier_style.css') }}">
+{% endblock %}
+{% block content %}
+<main>
+    <div id="startup">
+      <table>
+        <tr>
+          <td>
+            <a href="">
+              <img src="" alt="deer image missing." class="base_img" id="deer" />
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a href="">
+              <img src="" alt="epl image missing." class="base_img" id="epl" />
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a href="">
+              <img src="" alt="tux image missing." class="base_img" id="tux" />
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <a href="">
+              <img src="" alt="dragon image missing." class="base_img" id="dragon" />
+            </a>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <h3>Draw your own below!</h3>
+    <div id="draw-yourself"></div>
+    <script src="{{ url_for('static', filename='main/vendors.bundle_f1b6b2ed36d791cd4672.js') }}"> </script>
+<script src="{{ url_for('static', filename='main/main.bundle_0fd0ff7591d2f3dc8496.js') }}"></script>
+  </main>
+{% endblock %}

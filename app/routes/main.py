@@ -55,3 +55,7 @@ def csvision():
 @main_bp.route("/ascii_art")
 def asciiart():
     return render_template("ascii_art.html")
+
+@main_bp.route("/Art_Fourrier")
+def fourrier():
+    return render_template("fourrier.html")
