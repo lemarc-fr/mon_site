@@ -1,48 +1,94 @@
 {% extends "base.html" %}
 
 {% block title %}
-Fourrier
+Épicycles de Fourier
 {% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='main/fourrier_style.css') }}">
 {% endblock %}
 {% block content %}
 <main>
+    <!-- Hero Section -->
+    <div class="container text-center my-4">
+        <h1 class="display-5 fw-bold mb-3">
+            <i class="fas fa-circle-notch me-2"></i>Épicycles de Fourier
+        </h1>
+        <p class="lead text-muted mb-4">
+            Visualisation interactive de transformées de Fourier : découvrez comment des cercles en rotation peuvent dessiner n'importe quelle forme !
+        </p>
+    </div>
+
+    <!-- Instructions Section -->
+    <div class="container mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Comment ça marche ?</strong>
+            </div>
+            <div class="card-body">
+                <ol class="mb-0">
+                    <li><strong>Choisissez une image ci-dessous</strong> pour voir sa transformation en épicycles de Fourier</li>
+                    <li><strong>Ou dessinez votre propre forme</strong> dans le canvas interactif en bas de page</li>
+                    <li>Les cercles en rotation vont dessiner votre forme en temps réel !</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sample Images Section -->
+    <div class="container">
+        <h3 class="text-center mb-4">
+            <i class="fas fa-images me-2"></i>Exemples prédéfinis
+        </h3>
+        <p class="text-center text-muted mb-4">Cliquez sur une image pour voir sa transformation</p>
+    </div>
+
     <div id="startup">
       <table>
         <tr>
           <td>
-            <a href="">
-              <img src="" alt="deer image missing." class="base_img" id="deer" />
+            <a href="" title="Cerf">
+              <img src="" alt="Image de cerf" class="base_img" id="deer" />
             </a>
           </td>
         </tr>
         <tr>
           <td>
-            <a href="">
-              <img src="" alt="epl image missing." class="base_img" id="epl" />
+            <a href="" title="EPL">
+              <img src="" alt="Image EPL" class="base_img" id="epl" />
             </a>
           </td>
         </tr>
         <tr>
           <td>
-            <a href="">
-              <img src="" alt="tux image missing." class="base_img" id="tux" />
+            <a href="" title="Tux">
+              <img src="" alt="Image de Tux" class="base_img" id="tux" />
             </a>
           </td>
         </tr>
         <tr>
           <td>
-            <a href="">
-              <img src="" alt="dragon image missing." class="base_img" id="dragon" />
+            <a href="" title="Dragon">
+              <img src="" alt="Image de dragon" class="base_img" id="dragon" />
             </a>
           </td>
         </tr>
       </table>
     </div>
-    <h3>Draw your own below!</h3>
+
+    <!-- User Drawing Section -->
+    <div class="container text-center my-5">
+        <h3 class="mb-3">
+            <i class="fas fa-pencil-alt me-2"></i>Dessinez votre propre forme !
+        </h3>
+        <p class="text-muted mb-4">
+            Utilisez votre souris ou votre doigt pour dessiner dans le canvas ci-dessous
+        </p>
+    </div>
     <div id="draw-yourself"></div>
+
+    <!-- Scripts -->
     <script src="{{ url_for('static', filename='main/vendors.bundle_f1b6b2ed36d791cd4672.js') }}"> </script>
-<script src="{{ url_for('static', filename='main/main.bundle_0fd0ff7591d2f3dc8496.js') }}"></script>
-  </main>
+    <script src="{{ url_for('static', filename='main/main.bundle_0fd0ff7591d2f3dc8496.js') }}"></script>
+</main>
 {% endblock %}
