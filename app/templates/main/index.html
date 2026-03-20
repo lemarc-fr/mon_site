@@ -4,42 +4,206 @@
 {% block content %}
 <div class="container my-5">
 
-    <h1 class="text-center mb-5">Bienvenue sur mon site</h1>
+    <!-- Hero Section -->
+    <div class="text-center mb-5">
+        <h1 class="display-3 fw-bold mb-3">
+            <i class="fas fa-rocket me-3"></i>Bienvenue sur mon site
+        </h1>
+        <p class="lead text-muted mb-4">
+            Découvrez mes projets, visualisations et explorations créatives
+        </p>
+        <hr class="w-50 mx-auto">
+    </div>
 
-    <div class="row">
+    <!-- Subsections Cards -->
+    <div class="row g-4">
 
-        <!-- Commit principal -->
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    Dernier commit du site
-                </div>
-                <div class="card-body">
-                    <p><strong>Date :</strong> {{ last_commit.date }}</p>
-                    <p><strong>Message :</strong> {{ last_commit.message }}</p>
+        <!-- Fourrier Epicycles Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-circle-notch fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">Épicycles de Fourier</h3>
+                    <p class="card-text text-muted">
+                        Visualisation interactive des transformées de Fourier. Dessinez et observez comment des cercles en rotation créent des formes complexes.
+                    </p>
+                    <a href="/Art_Fourrier" class="btn btn-primary mt-3">
+                        Explorer <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
                 </div>
             </div>
         </div>
 
-        <!-- Commit submodule drive -->
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white">
-                    Dernier commit du submodule "drive"
-                </div>
-                <div class="card-body">
-                    <p><strong>Date :</strong> {{ last_drive_commit.date }}</p>
-                    <p><strong>Message :</strong> {{ last_drive_commit.message }}</p>
+        <!-- CSV Vision Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-line fa-3x text-success"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">CSV Vision</h3>
+                    <p class="card-text text-muted">
+                        Analysez et visualisez vos données CSV de manière interactive. Créez des graphiques et explorez vos données facilement.
+                    </p>
+                    <a href="/csvision" class="btn btn-success mt-3">
+                        Analyser <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
                 </div>
             </div>
         </div>
+
+        <!-- ASCII Art Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-font fa-3x text-info"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">ASCII Art</h3>
+                    <p class="card-text text-muted">
+                        Convertissez vos images en art ASCII. Transformez des photos en représentations textuelles artistiques.
+                    </p>
+                    <a href="/ascii_art" class="btn btn-info mt-3">
+                        Créer <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drive Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-folder-open fa-3x text-warning"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">Drive</h3>
+                    <p class="card-text text-muted">
+                        Accédez à mes fichiers partagés. Parcourez et téléchargez des documents, images et autres ressources.
+                    </p>
+                    <a href="/drive" class="btn btn-warning mt-3">
+                        Parcourir <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- NASA Images Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-space-shuttle fa-3x text-dark"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">NASA Images</h3>
+                    <p class="card-text text-muted">
+                        Explorez l'univers avec les images spectaculaires de la NASA. Découvrez l'astronomie et l'espace.
+                    </p>
+                    <a href="/nasa" class="btn btn-dark mt-3">
+                        Découvrir <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Satellite Tracker Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-satellite fa-3x text-danger"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">Suivi de Satellites</h3>
+                    <p class="card-text text-muted">
+                        Suivez les satellites en temps réel. Visualisez leur position et leur trajectoire au-dessus de la Terre.
+                    </p>
+                    <a href="/sat" class="btn btn-danger mt-3">
+                        Suivre <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- About Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-info-circle fa-3x text-secondary"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">À propos</h3>
+                    <p class="card-text text-muted">
+                        En savoir plus sur ce site, ses objectifs et les technologies utilisées pour le créer.
+                    </p>
+                    <a href="/about" class="btn btn-secondary mt-3">
+                        En savoir plus <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- WhatsApp Stats Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fab fa-whatsapp fa-3x text-success"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">WhatsApp Stats</h3>
+                    <p class="card-text text-muted">
+                        Analysez vos conversations WhatsApp. Obtenez des statistiques détaillées sur vos échanges.
+                    </p>
+                    <a href="/whatsapp" class="btn btn-success mt-3">
+                        Analyser <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Poll Results Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-poll fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title h4 mb-3">Résultats Sondage</h3>
+                    <p class="card-text text-muted">
+                        Consultez les résultats des sondages et enquêtes. Visualisez les données collectées.
+                    </p>
+                    <a href="/resultats_sondage" class="btn btn-primary mt-3">
+                        Voir <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 
 <style>
-    svg {
-        max-width: 100%;
-        height: auto;
+    .hover-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: none;
+    }
+
+    .hover-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .feature-icon {
+        transition: transform 0.3s ease;
+    }
+
+    .hover-card:hover .feature-icon {
+        transform: scale(1.1);
+    }
+
+    .btn {
+        transition: all 0.3s ease;
     }
 </style>
 
