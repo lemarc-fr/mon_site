@@ -1,7 +1,6 @@
 import { pathfinderImage, pathfinderSVG } from "./findPath.js";
 import { dft } from "./fourier.js";
 import { epiCycles } from "./epicycles.js";
-import { wave_circle_sketch } from "./waveCircle.js";
 import { userSketch } from "./userSketch.js";
 import { removeCanvas, addScrollEvenListener } from "./util.js";
 import pFiveSketch from "./pFiveSketch.js";
@@ -12,7 +11,6 @@ const factor = 3;
 var n_uploads = 0;
 
 const LOGO = new pFiveSketch();
-const WAVE = new pFiveSketch();
 const USER = new pFiveSketch();
 
 export function mainPathFinder(image, svgBool) {
@@ -149,8 +147,6 @@ function myhandler(arr) {
 }
 
 USER.sketchP5 = new p5(userSketch);
-WAVE.sketchP5 = new p5(wave_circle_sketch);
 
 //Adding scroll event listners.
-addScrollEvenListener(WAVE);
 addScrollEvenListener(USER);
