@@ -1,4 +1,4 @@
-﻿$racine = "C:\Users\marcb\PycharmProjects\mon_site"
+﻿$racine = "C:\Users\marcb\PycharmProjects\mon_site\webpack_src\sat"
 $dossierSortie = "C:\Users\marcb\PycharmProjects\mon_site\dev_utils"
 $profondeur = -1   # -1 = pas de limite, 1 = un seul niveau
 $dossiersIgnores = @("node_modules", ".git", "__pycache__", ".venv", 'dev_utils', '.idea', '.ruff_cache')
@@ -50,7 +50,7 @@ function Generate-Concatenation {
         [int]$MaxDepth = -1
     )
     $extensionsAutorisees = @(
-       ".pyazeazeaz"
+       ".pyazeazeaz", ".js", ".json"
     )
 
     if (-not (Test-Path $RootPath)) {

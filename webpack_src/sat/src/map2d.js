@@ -1,40 +1,34 @@
 /**
  * map2d.js – Leaflet 2D mode
- * Self-contained: init / destroy / update.
+ * Drives every key in SAT_CONFIG generically.
  */
 
 import L from "leaflet";
 import { propagateNow, groundTrackPoints } from "./propagate.js";
+import { SAT_CONFIG } from "./satellites.js";
 
-const TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+const TILE_URL =
+  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 
-const COLORS = { iss: "#00e5ff", hst: "#c084fc", gps: "#4ade80" };
-const ICONS  = { iss: "🛸", hst: "🔭", gps: "📡" };
+// Emoji icons for single objects; constellations use circleMarkers
+const SINGLE_ICONS = { iss: "🛸", hst: "🔭" };
 
-let map     = null;
-const markers = {};
-const tracks  = {};
+let map = null;
+const markers = {};  // flat key → Leaflet layer
+const tracks  = {};  // key → [Leaflet polylines]
 
-// ── Init ─────────────────────────────────────────────────
+// ── Init ──────────────────────────────────────────────────
 export function initMap2D(containerId) {
   if (map) return;
-
   map = L.map(containerId, {
-    center: [20, 0],
-    zoom: 2,
-    minZoom: 2,
-    maxZoom: 8,
-    zoomControl: true,
+    center: [20, 0], zoom: 2, minZoom: 2, maxZoom: 8, zoomControl: true,
   });
-
   L.tileLayer(TILE_URL, {
-    attribution: "© CartoDB",
-    subdomains: "abcd",
-    maxZoom: 19,
+    attribution: "© CartoDB", subdomains: "abcd", maxZoom: 19,
   }).addTo(map);
 }
 
-// ── Destroy (called when switching to 3D) ────────────────
+// ── Destroy ───────────────────────────────────────────────
 export function destroyMap2D() {
   if (!map) return;
   map.remove();
@@ -43,32 +37,30 @@ export function destroyMap2D() {
   Object.keys(tracks).forEach((k)  => delete tracks[k]);
 }
 
-// ── Marker icon ──────────────────────────────────────────
-function makeIcon(type) {
+// ── Single-sat marker ─────────────────────────────────────
+function makeSingleIcon(key) {
+  const emoji = SINGLE_ICONS[key] || "●";
   return L.divIcon({
     className: "",
-    html: `<div class="sat-marker ${type}">${ICONS[type] || "●"}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    html: `<div class="sat-marker ${key}">${emoji}</div>`,
+    iconSize: [28, 28], iconAnchor: [14, 14],
   });
 }
 
-// ── Update single satellite ──────────────────────────────
 export function updateSat2D(key, tleEntry) {
   if (!map) return null;
   const pos = propagateNow(tleEntry.tle1, tleEntry.tle2);
   if (!pos) return null;
-
   const { lat, lon, alt, velocity } = pos;
 
   if (!markers[key]) {
-    markers[key] = L.marker([lat, lon], { icon: makeIcon(key), zIndexOffset: 1000 })
+    markers[key] = L.marker([lat, lon], {
+      icon: makeSingleIcon(key), zIndexOffset: 1000,
+    })
       .addTo(map)
       .bindTooltip("", {
-        permanent: false,
-        direction: "top",
-        offset: [0, -16],
-        className: "sat-tooltip",
+        permanent: false, direction: "top",
+        offset: [0, -16], className: "sat-tooltip",
       });
   } else {
     markers[key].setLatLng([lat, lon]);
@@ -76,21 +68,19 @@ export function updateSat2D(key, tleEntry) {
   markers[key].setTooltipContent(
     `${tleEntry.name.trim()}<br>Alt ${alt.toFixed(0)} km | ${velocity.toFixed(2)} km/s`
   );
-
   return { lat, lon, alt, velocity };
 }
 
-// ── Draw ground track ─────────────────────────────────────
+// ── Ground track (single sats) ────────────────────────────
 export function drawGroundTrack2D(key, tleEntry) {
   if (!map) return;
+  const cfg = SAT_CONFIG[key];
   if (tracks[key]) tracks[key].forEach((l) => map.removeLayer(l));
 
   const pts = groundTrackPoints(tleEntry.tle1, tleEntry.tle2, {
-    minutesAhead: key === "gps" ? 120 : 90,
-    stepSec:      key === "gps" ? 120 : 30,
+    minutesAhead: 90, stepSec: 30,
   });
 
-  // Split on null separators (anti-meridian)
   const segments = [];
   let current = [];
   pts.forEach((p) => {
@@ -101,54 +91,161 @@ export function drawGroundTrack2D(key, tleEntry) {
 
   tracks[key] = segments.map((seg) =>
     L.polyline(seg, {
-      color:     COLORS[key],
-      weight:    key === "gps" ? 0.8 : 1.5,
-      opacity:   key === "gps" ? 0.25 : 0.5,
-      dashArray: key === "gps" ? "3 6" : null,
+      color: cfg?.cssColor || "#ffffff", weight: 1.5, opacity: 0.5,
     }).addTo(map)
   );
 }
 
-// ── GPS constellation ────────────────────────────────────
-export function updateGPS2D(gpsTLEs) {
+// ── Constellation dots on map ─────────────────────────────
+export function updateConstellation2D(key, tleList) {
   if (!map) return;
-  gpsTLEs.forEach((tle, i) => {
-    const key = `gps_${i}`;
-    const pos = propagateNow(tle.tle1, tle.tle2);
+  const cfg   = SAT_CONFIG[key];
+  const color = cfg?.cssColor || "#4ade80";
+
+  tleList.forEach((tle, i) => {
+    const mkey = `${key}_${i}`;
+    const pos  = propagateNow(tle.tle1, tle.tle2);
     if (!pos) return;
 
-    if (!markers[key]) {
-      markers[key] = L.circleMarker([pos.lat, pos.lon], {
-        radius: 3, color: COLORS.gps, fillColor: COLORS.gps,
-        fillOpacity: 0.7, weight: 0.5, opacity: 0.5,
+    if (!markers[mkey]) {
+      markers[mkey] = L.circleMarker([pos.lat, pos.lon], {
+        radius: 3, color, fillColor: color,
+        fillOpacity: 0.75, weight: 0.5, opacity: 0.6,
       })
         .addTo(map)
         .bindTooltip(tle.name.trim(), { className: "sat-tooltip", direction: "top" });
     } else {
-      markers[key].setLatLng([pos.lat, pos.lon]);
+      markers[mkey].setLatLng([pos.lat, pos.lon]);
     }
   });
 }
 
-// ── Focus ────────────────────────────────────────────────
+// ── Focus ─────────────────────────────────────────────────
 export function focusSat2D(key) {
-  if (map && markers[key]) map.flyTo(markers[key].getLatLng(), 4, { duration: 1.2 });
+  if (map && markers[key])
+    map.flyTo(markers[key].getLatLng(), 4, { duration: 1.2 });
 }
 
-// ── Build GPS grid sidebar ───────────────────────────────
-export function buildGPSGrid(gpsTLEs) {
-  const grid = document.getElementById("gps-grid");
-  if (!grid) return;
-  grid.innerHTML = "";
-  gpsTLEs.slice(0, 32).forEach((tle, i) => {
-    const svn = tle.name
-      .replace("GPS BIIR", "R").replace("GPS BIIRM", "RM")
-      .replace("GPS BIIF", "F").replace("GPS III", "G3")
-      .trim().slice(0, 5);
-    const div = document.createElement("div");
-    div.className = "gps-dot active";
-    div.id = `gps-dot-${i}`;
-    div.innerHTML = `<div class="gps-dot-led"></div><span>${svn}</span>`;
-    grid.appendChild(div);
+// ─────────────────────────────────────────────────────────
+//  Constellation sidebar — compact grouped cards
+// ─────────────────────────────────────────────────────────
+
+/**
+ * Build the full constellation panel from tleData.
+ * One "card" per constellation key in SAT_CONFIG.
+ */
+export function buildConstellationPanel(tleData) {
+  const container = document.getElementById("constellation-panel");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const constKeys = Object.keys(SAT_CONFIG).filter(
+    (k) => SAT_CONFIG[k].type === "constellation"
+  );
+  if (!constKeys.length) return;
+
+  constKeys.forEach((key) => {
+    const cfg  = SAT_CONFIG[key];
+    const sats = tleData[key] || [];
+
+    // ── Card shell ─────────────────────────────────────
+    const card = document.createElement("div");
+    card.className  = "const-card";
+    card.id         = `const-card-${key}`;
+    card.style.setProperty("--cc", cfg.cssColor);
+
+    // ── Card header ────────────────────────────────────
+    const hdr = document.createElement("div");
+    hdr.className = "const-card-hdr";
+    hdr.innerHTML = `
+      <div class="const-card-left">
+        <span class="const-led" id="const-led-${key}"></span>
+        <span class="const-card-name">${cfg.label}</span>
+      </div>
+      <div class="const-card-right">
+        <span class="const-card-count" id="const-count-${key}">
+          <span id="const-active-${key}">0</span>/${sats.length}
+        </span>
+        <span class="const-card-toggle" id="const-toggle-${key}" title="Toggle dots">▾</span>
+      </div>
+    `;
+    card.appendChild(hdr);
+
+    // ── Collapsible dot grid ───────────────────────────
+    const body = document.createElement("div");
+    body.className = "const-card-body";
+    body.id        = `const-body-${key}`;
+
+    sats.forEach((sat, i) => {
+      const short = _shortName(key, sat.name);
+      const dot   = document.createElement("div");
+      dot.className = "const-dot";
+      dot.id        = `const-dot-${key}-${i}`;
+      dot.title     = sat.name.trim();
+      dot.innerHTML = `
+        <div class="const-dot-led"></div>
+        <span class="const-dot-lbl">${short}</span>
+      `;
+      body.appendChild(dot);
+    });
+
+    card.appendChild(body);
+    container.appendChild(card);
+
+    // Toggle collapse on header click
+    hdr.addEventListener("click", () => {
+      const open = !body.classList.contains("collapsed");
+      body.classList.toggle("collapsed", open);
+      document.getElementById(`const-toggle-${key}`).textContent = open ? "▸" : "▾";
+    });
   });
+}
+
+/**
+ * Refresh dot states (active/inactive) and active count.
+ * Called every tick.
+ */
+export function refreshConstellationDots(tleData) {
+  const constKeys = Object.keys(SAT_CONFIG).filter(
+    (k) => SAT_CONFIG[k].type === "constellation"
+  );
+  constKeys.forEach((key) => {
+    const sats      = tleData[key] || [];
+    let   activeCount = 0;
+
+    sats.forEach((sat, i) => {
+      const dot = document.getElementById(`const-dot-${key}-${i}`);
+      if (!dot) return;
+      const ok = !!propagateNow(sat.tle1, sat.tle2);
+      dot.classList.toggle("inactive", !ok);
+      if (ok) activeCount++;
+    });
+
+    // Update count label
+    const countEl = document.getElementById(`const-active-${key}`);
+    if (countEl) countEl.textContent = activeCount;
+
+    // LED on card header: green if >0, dim otherwise
+    const led = document.getElementById(`const-led-${key}`);
+    if (led) led.classList.toggle("on", activeCount > 0);
+  });
+}
+
+// ── Name shortener ────────────────────────────────────────
+function _shortName(key, raw) {
+  const s = raw.trim();
+  switch (key) {
+    case "gps":
+      return s.replace(/GPS BIIR-?M?/i, "RM").replace(/GPS BIIF/i, "F")
+               .replace(/GPS III-?F?/i, "3F").replace(/GPS III/i, "G3")
+               .replace(/GPS /i, "").slice(0, 6);
+    case "glonass":
+      return s.replace(/COSMOS-?/i, "").replace(/\s*\(.*\)/, "").slice(0, 6);
+    case "galileo":
+      return s.replace(/GALILEO-?/i, "GAL").replace(/\s/g, "").slice(0, 6);
+    case "beidou":
+      return s.replace(/BEIDOU-?/i, "BDS").replace(/\s/g, "").slice(0, 6);
+    default:
+      return s.slice(0, 6);
+  }
 }

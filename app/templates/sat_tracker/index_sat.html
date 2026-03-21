@@ -3,23 +3,19 @@
 {% block title %}Orbital Tracker{% endblock %}
 
 {% block head %}
-  <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
 
     :root {
-      --sat-bg:        #060c14;
-      --sat-panel:     #0b1420;
-      --sat-border:    #1a2a3a;
-      --accent-iss:    #00e5ff;
-      --accent-hst:    #c084fc;
-      --accent-gps:    #4ade80;
-      --sat-text:      #cdd9e5;
-      --sat-muted:     #4a6180;
-      --font-mono:     'Space Mono', monospace;
-      --font-ui:       'Syne', sans-serif;
+      --sat-bg:     #060c14;
+      --sat-panel:  #0b1420;
+      --sat-border: #1a2a3a;
+      --sat-text:   #cdd9e5;
+      --sat-muted:  #4a6180;
+      --font-mono:  'Space Mono', monospace;
+      --font-ui:    'Syne', sans-serif;
     }
 
     body { overflow: hidden; }
@@ -28,7 +24,7 @@
       max-width: 100% !important; width: 100% !important;
     }
 
-    /* ── App shell ──────────────────────────────────────── */
+    /* ── App shell ───────────────────────────────────────── */
     #sat-app {
       display: grid;
       grid-template-columns: 300px 1fr;
@@ -38,14 +34,13 @@
       font-family: var(--font-ui);
     }
 
-    /* ── Sidebar ────────────────────────────────────────── */
+    /* ── Sidebar ─────────────────────────────────────────── */
     #sidebar {
       background: var(--sat-panel);
       border-right: 1px solid var(--sat-border);
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 0;
     }
     #sidebar::-webkit-scrollbar { width: 3px; }
     #sidebar::-webkit-scrollbar-thumb { background: var(--sat-border); border-radius: 2px; }
@@ -59,14 +54,10 @@
       text-transform: uppercase;
       margin-bottom: 12px;
     }
-    .logo span { color: var(--accent-iss); }
+    .logo span { color: #00e5ff; }
 
-    /* ── View toggle ────────────────────────────────────── */
-    .view-toggle {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
+    /* ── View toggle ─────────────────────────────────────── */
+    .view-toggle { display: flex; gap: 6px; margin-bottom: 14px; }
     .view-toggle button {
       flex: 1;
       font-family: var(--font-mono);
@@ -91,21 +82,14 @@
       background: transparent;
       transition: background .18s;
     }
-    .view-toggle button#btn-2d::after  { background: transparent; }
-    .view-toggle button#btn-3d::after  { background: transparent; }
-    .view-toggle button.active {
-      background: #0f1e2e;
-      border-color: #2a3f55;
-      color: var(--sat-text);
-    }
-    .view-toggle button#btn-2d.active { color: var(--accent-iss); }
-    .view-toggle button#btn-2d.active::after { background: var(--accent-iss); }
-    .view-toggle button#btn-3d.active { color: var(--accent-hst); }
-    .view-toggle button#btn-3d.active::after { background: var(--accent-hst); }
+    .view-toggle button.active           { background:#0f1e2e; border-color:#2a3f55; color:var(--sat-text); }
+    #btn-2d.active                       { color:#00e5ff; }
+    #btn-2d.active::after                { background:#00e5ff; }
+    #btn-3d.active                       { color:#c084fc; }
+    #btn-3d.active::after                { background:#c084fc; }
+    .view-toggle button:hover:not(.active){ background:#0a1520; border-color:#1e3040; color:var(--sat-text); }
 
-    .view-toggle button:hover:not(.active) { background: #0a1520; border-color: #1e3040; color: var(--sat-text); }
-
-    /* ── Section label ──────────────────────────────────── */
+    /* ── Section label ───────────────────────────────────── */
     .section-label {
       font-family: var(--font-mono);
       font-size: 8px;
@@ -115,7 +99,7 @@
       padding: 12px 14px 5px;
     }
 
-    /* ── Satellite cards ─────────────────────────────────── */
+    /* ── Single-object cards ─────────────────────────────── */
     .sat-card {
       margin: 0 10px 8px;
       border: 1px solid var(--sat-border);
@@ -131,74 +115,156 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 2px;
+      background: var(--card-accent, #fff);
     }
-    .sat-card.iss::before { background: var(--accent-iss); }
-    .sat-card.hst::before { background: var(--accent-hst); }
-    .sat-card:hover, .sat-card.active { background: #0f1e2e; border-color: #2a3f55; }
+    .sat-card:hover, .sat-card.active { background:#0f1e2e; border-color:#2a3f55; }
 
-    .sat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .sat-name { font-weight: 600; font-size: 13px; }
-    .sat-name.iss { color: var(--accent-iss); }
-    .sat-name.hst { color: var(--accent-hst); }
-
-    .sat-badge {
-      font-family: var(--font-mono);
-      font-size: 8px;
-      padding: 2px 6px;
-      border-radius: 3px;
-      letter-spacing: .1em;
+    .sat-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .sat-name   { font-weight:600; font-size:13px; }
+    .sat-badge  {
+      font-family:var(--font-mono); font-size:8px;
+      padding:2px 6px; border-radius:3px; letter-spacing:.1em;
     }
-    .sat-badge.iss { background: #00e5ff18; color: var(--accent-iss); border: 1px solid #00e5ff30; }
-    .sat-badge.hst { background: #c084fc18; color: var(--accent-hst); border: 1px solid #c084fc30; }
+    .sat-stats  { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
+    .stat-key   { font-family:var(--font-mono); font-size:8px; color:var(--sat-muted); letter-spacing:.1em; text-transform:uppercase; }
+    .stat-val   { font-family:var(--font-mono); font-size:11px; color:var(--sat-text); margin-top:1px; }
 
-    .sat-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
-    .stat-key { font-family: var(--font-mono); font-size: 8px; color: var(--sat-muted); letter-spacing: .1em; text-transform: uppercase; }
-    .stat-val { font-family: var(--font-mono); font-size: 11px; color: var(--sat-text); margin-top: 1px; }
+    /* ═══════════════════════════════════════════════════════
+       CONSTELLATION CARDS
+       Compact grouped cards, one per constellation.
+       Colors driven by --cc CSS variable set per card.
+    ════════════════════════════════════════════════════════ */
+    #constellation-panel { padding: 0 10px 10px; display:flex; flex-direction:column; gap:6px; }
 
-    /* ── GPS grid (2D only) ──────────────────────────────── */
-    .gps-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      padding: 0 10px;
+    .const-card {
+      border: 1px solid color-mix(in srgb, var(--cc) 20%, var(--sat-border));
+      border-radius: 7px;
+      overflow: hidden;
+      background: color-mix(in srgb, var(--cc) 4%, var(--sat-panel));
+      transition: border-color .2s;
     }
-    .gps-dot {
-      aspect-ratio: 1;
-      border-radius: 4px;
-      background: #0f1e2e;
-      border: 1px solid var(--sat-border);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      font-family: var(--font-mono);
-      font-size: 8px;
-      color: var(--sat-muted);
-      gap: 2px;
+    .const-card:hover {
+      border-color: color-mix(in srgb, var(--cc) 40%, transparent);
     }
-    .gps-dot.active { border-color: var(--accent-gps); color: var(--accent-gps); }
-    .gps-dot-led { width: 5px; height: 5px; border-radius: 50%; background: var(--sat-border); }
-    .gps-dot.active .gps-dot-led { background: var(--accent-gps); box-shadow: 0 0 4px var(--accent-gps); }
 
-    /* ── 3D controls (3D only, hidden by default) ─────────── */
-    #controls-3d { display: none; padding: 0 10px 8px; }
-    .ctrl-row {
+    /* Header row */
+    .const-card-hdr {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 7px;
+      padding: 7px 10px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--cc) 15%, transparent);
     }
-    .ctrl-lbl { font-family: var(--font-mono); font-size: 8px; color: var(--sat-muted); letter-spacing: .1em; text-transform: uppercase; }
-    .toggle-btn {
+    .const-card-left  { display:flex; align-items:center; gap:7px; }
+    .const-card-right { display:flex; align-items:center; gap:8px; }
+
+    /* Status LED in header */
+    .const-led {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--sat-border);
+      transition: background .3s, box-shadow .3s;
+      flex-shrink: 0;
+    }
+    .const-led.on {
+      background: var(--cc);
+      box-shadow: 0 0 6px var(--cc);
+    }
+
+    .const-card-name {
       font-family: var(--font-mono);
       font-size: 9px;
-      padding: 3px 8px;
-      border-radius: 3px;
-      border: 1px solid var(--sat-border);
-      background: transparent;
-      color: var(--sat-muted);
-      cursor: pointer;
-      transition: all .15s;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--cc);
+      font-weight: 700;
     }
-    .toggle-btn.on { background: #0f1e2e; border-color: #2a3f55; color: var(--sat-text); }
+    .const-card-count {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      color: color-mix(in srgb, var(--cc) 70%, var(--sat-muted));
+      letter-spacing: .06em;
+    }
+    .const-card-toggle {
+      font-size: 9px;
+      color: var(--sat-muted);
+      transition: color .15s;
+      line-height: 1;
+      width: 10px;
+      text-align: center;
+    }
+    .const-card-hdr:hover .const-card-toggle { color: var(--cc); }
+
+    /* Dot grid body */
+    .const-card-body {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+      padding: 6px 7px 7px;
+      max-height: 200px;
+      overflow: hidden;
+      transition: max-height .25s ease, padding .25s ease, opacity .2s;
+    }
+    .const-card-body.collapsed {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
+
+    /* Individual dot */
+    .const-dot {
+      background: color-mix(in srgb, var(--cc) 6%, #050d18);
+      border: 1px solid color-mix(in srgb, var(--cc) 18%, var(--sat-border));
+      border-radius: 4px;
+      padding: 4px 2px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: border-color .2s, opacity .2s;
+    }
+    .const-dot.inactive { opacity: .28; }
+    .const-dot:not(.inactive) {
+      border-color: color-mix(in srgb, var(--cc) 35%, transparent);
+    }
+
+    .const-dot-led {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--sat-border);
+      transition: background .2s, box-shadow .2s;
+      flex-shrink: 0;
+    }
+    .const-dot:not(.inactive) .const-dot-led {
+      background: var(--cc);
+      box-shadow: 0 0 4px var(--cc);
+    }
+    .const-dot-lbl {
+      font-family: var(--font-mono);
+      font-size: 6px;
+      color: var(--sat-muted);
+      letter-spacing: .03em;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      max-width: 100%;
+      line-height: 1.1;
+    }
+    .const-dot:not(.inactive) .const-dot-lbl { color: color-mix(in srgb, var(--cc) 80%, var(--sat-text)); }
+
+    /* ── 3D controls ─────────────────────────────────────── */
+    #controls-3d { display:none; padding:0 10px 8px; }
+    .ctrl-row    { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+    .ctrl-lbl    { font-family:var(--font-mono); font-size:8px; color:var(--sat-muted); letter-spacing:.1em; text-transform:uppercase; }
+    .toggle-btn  {
+      font-family:var(--font-mono); font-size:9px;
+      padding:3px 8px; border-radius:3px;
+      border:1px solid var(--sat-border);
+      background:transparent; color:var(--sat-muted);
+      cursor:pointer; transition:all .15s;
+    }
+    .toggle-btn.on { background:#0f1e2e; border-color:#2a3f55; color:var(--sat-text); }
 
     /* ── Status bar ──────────────────────────────────────── */
     #status-bar {
@@ -209,102 +275,79 @@
       margin-top: auto;
       border-top: 1px solid var(--sat-border);
     }
-    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gps); animation: pulse 2s infinite; flex-shrink: 0; }
+    .status-dot {
+      width:6px; height:6px; border-radius:50%;
+      background:#4ade80; animation:pulse 2s infinite; flex-shrink:0;
+    }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
-    #status-msg { font-family: var(--font-mono); font-size: 9px; color: var(--sat-muted); }
+    #status-msg { font-family:var(--font-mono); font-size:9px; color:var(--sat-muted); }
 
-    /* ── Viewer area ─────────────────────────────────────── */
-    #viewer {
-      position: relative;
-      overflow: hidden;
-    }
+    /* ── Viewer ──────────────────────────────────────────── */
+    #viewer   { position:relative; overflow:hidden; }
+    #wrap-2d  { width:100%; height:100%; }
+    #map2d    { width:100%; height:100%; background:#040a10; }
+    #wrap-3d  { display:none; width:100%; height:100%; background:#000; }
+    #canvas3d { display:block; width:100%; height:100%; }
 
-    /* 2D map */
-    #wrap-2d { width: 100%; height: 100%; }
-    #map2d   { width: 100%; height: 100%; background: #040a10; }
-
-    /* 3D canvas */
-    #wrap-3d  { display: none; width: 100%; height: 100%; background: #000; }
-    #canvas3d { display: block; width: 100%; height: 100%; }
-
-    /* Overlays */
     #utc-clock {
-      position: absolute;
-      top: 12px; right: 14px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--sat-muted);
-      letter-spacing: .1em;
-      pointer-events: none;
-      z-index: 500;
+      position:absolute; top:12px; right:14px;
+      font-family:var(--font-mono); font-size:10px;
+      color:var(--sat-muted); letter-spacing:.1em;
+      pointer-events:none; z-index:500;
     }
-    .hint-3d {
-      position: absolute;
-      top: 12px; left: 14px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      color: var(--sat-muted);
-      pointer-events: none;
-      z-index: 500;
-      display: none;
-    }
-    #wrap-3d:not([style*="display: none"]) ~ .hint-3d,
-    #wrap-3d.visible ~ .hint-3d { display: block; }
 
-    /* Leaflet overrides */
-    .leaflet-container { background: #040a10 !important; }
-    .leaflet-control-attribution { display: none !important; }
+    /* ── Leaflet overrides ───────────────────────────────── */
+    .leaflet-container { background:#040a10 !important; }
+    .leaflet-control-attribution { display:none !important; }
     .leaflet-control-zoom a {
-      background: var(--sat-panel) !important;
-      color: var(--sat-text) !important;
-      border-color: var(--sat-border) !important;
+      background:var(--sat-panel) !important;
+      color:var(--sat-text) !important;
+      border-color:var(--sat-border) !important;
     }
     .sat-marker {
-      display: flex; align-items: center; justify-content: center;
-      border-radius: 50%; border: 2px solid;
-      font-size: 14px; width: 28px; height: 28px;
-      backdrop-filter: blur(4px);
+      display:flex; align-items:center; justify-content:center;
+      border-radius:50%; border:2px solid;
+      font-size:14px; width:28px; height:28px;
+      backdrop-filter:blur(4px);
     }
-    .sat-marker.iss { background: #00e5ff18; border-color: var(--accent-iss); box-shadow: 0 0 8px #00e5ff60; }
-    .sat-marker.hst { background: #c084fc18; border-color: var(--accent-hst); box-shadow: 0 0 8px #c084fc60; }
-    .sat-marker.gps { background: #4ade8018; border-color: var(--accent-gps); box-shadow: 0 0 6px #4ade8040; }
+    .sat-marker.iss { background:#00e5ff18; border-color:#00e5ff; box-shadow:0 0 8px #00e5ff60; }
+    .sat-marker.hst { background:#c084fc18; border-color:#c084fc; box-shadow:0 0 8px #c084fc60; }
     .sat-tooltip {
-      background: var(--sat-panel) !important;
-      border: 1px solid var(--sat-border) !important;
-      color: var(--sat-text) !important;
-      font-family: var(--font-mono) !important;
-      font-size: 11px !important;
-      border-radius: 4px !important;
-      padding: 4px 8px !important;
+      background:var(--sat-panel) !important;
+      border:1px solid var(--sat-border) !important;
+      color:var(--sat-text) !important;
+      font-family:var(--font-mono) !important;
+      font-size:11px !important;
+      border-radius:4px !important;
+      padding:4px 8px !important;
     }
-    .leaflet-tooltip-top::before { border-top-color: var(--sat-border) !important; }
+    .leaflet-tooltip-top::before { border-top-color:var(--sat-border) !important; }
   </style>
 {% endblock %}
 
 {% block content %}
 <div id="sat-app">
 
-  <!-- ══════════════════════ SIDEBAR ══════════════════════ -->
+  <!-- ════════════════════ SIDEBAR ═══════════════════════ -->
   <aside id="sidebar">
     <div class="sidebar-top">
 
       <div class="logo"><span>ORBITAL</span> TRACKER</div>
 
-      <!-- ── 2D / 3D Switch ─────────────────────────────── -->
       <div class="view-toggle">
         <button id="btn-2d" class="active">⬡ 2D MAP</button>
         <button id="btn-3d">◎ 3D GLOBE</button>
       </div>
 
-    </div><!-- /sidebar-top -->
+    </div>
 
-    <!-- Sat cards -->
+    <!-- Single objects -->
     <div class="section-label">Tracked objects</div>
 
-    <div class="sat-card iss active" id="card-iss">
+    <div class="sat-card active" id="card-iss" style="--card-accent:#00e5ff">
       <div class="sat-header">
-        <span class="sat-name iss">ISS</span>
-        <span class="sat-badge iss">LEO</span>
+        <span class="sat-name" style="color:#00e5ff">ISS</span>
+        <span class="sat-badge" style="background:#00e5ff12;color:#00e5ff;border:1px solid #00e5ff30">LEO</span>
       </div>
       <div class="sat-stats">
         <div><div class="stat-key">Lat</div><div class="stat-val" id="iss-lat">—</div></div>
@@ -314,10 +357,10 @@
       </div>
     </div>
 
-    <div class="sat-card hst" id="card-hst">
+    <div class="sat-card" id="card-hst" style="--card-accent:#c084fc">
       <div class="sat-header">
-        <span class="sat-name hst">Hubble ST</span>
-        <span class="sat-badge hst">LEO</span>
+        <span class="sat-name" style="color:#c084fc">Hubble ST</span>
+        <span class="sat-badge" style="background:#c084fc12;color:#c084fc;border:1px solid #c084fc30">LEO</span>
       </div>
       <div class="sat-stats">
         <div><div class="stat-key">Lat</div><div class="stat-val" id="hst-lat">—</div></div>
@@ -327,13 +370,15 @@
       </div>
     </div>
 
-    <!-- GPS grid – visible in 2D only -->
-    <div id="gps-section">
-      <div class="section-label">GPS constellation</div>
-      <div class="gps-grid" id="gps-grid"></div>
+    <!-- Constellation cards — populated by JS -->
+    <div id="constellation-section">
+      <div class="section-label">Constellations</div>
+      <div id="constellation-panel">
+        <!-- buildConstellationPanel() fills this -->
+      </div>
     </div>
 
-    <!-- 3D display controls – visible in 3D only -->
+    <!-- 3D display controls (shown only in 3D mode) -->
     <div id="controls-3d">
       <div class="section-label" style="padding-left:0">Display</div>
       <div class="ctrl-row">
@@ -360,27 +405,23 @@
     </div>
   </aside>
 
-  <!-- ══════════════════════ VIEWER ═══════════════════════ -->
+  <!-- ════════════════════ VIEWER ════════════════════════ -->
   <div id="viewer">
 
-    <!-- 2D Leaflet map -->
     <div id="wrap-2d">
       <div id="map2d"></div>
     </div>
 
-    <!-- 3D Three.js canvas -->
     <div id="wrap-3d">
       <canvas id="canvas3d"></canvas>
     </div>
 
-    <!-- Shared overlays -->
     <div id="utc-clock"></div>
 
-  </div><!-- /viewer -->
+  </div>
 
-</div><!-- /sat-app -->
+</div>
 
-<!-- Webpack bundle -->
 <script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['main.js']) }}"></script>
 <script src="{{ url_for('static', filename='sat_tracker/webpack/' + manifest_sat['vendors.bundle_js']) }}"></script>
 {% endblock %}
