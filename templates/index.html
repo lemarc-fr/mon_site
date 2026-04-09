@@ -42,10 +42,18 @@
 <script>
 const CREDS = { user: "username", pass: "motdepasse" };
 
+// Auto-login si déjà authentifié
+if (sessionStorage.getItem("authenticated") === "1") {
+  document.getElementById("auth-wall").hidden = true;
+  document.getElementById("app").hidden = false;
+  loadFilms();
+}
+
 function login() {
   const u = document.getElementById("inp-user").value;
   const p = document.getElementById("inp-pass").value;
   if (u === CREDS.user && p === CREDS.pass) {
+    sessionStorage.setItem("authenticated", "1");
     document.getElementById("auth-wall").hidden = true;
     document.getElementById("app").hidden = false;
     loadFilms();
@@ -55,28 +63,39 @@ function login() {
 }
 
 async function loadFilms() {
-  const res = await fetch("/api/films");
-  const films = await res.json();
-  const tbody = document.getElementById("films-body");
-  if (!films.length) {
-    tbody.innerHTML = "";
-    document.getElementById("empty").hidden = false;
-    return;
+  try {
+    const res = await fetch("/api/films");
+    if (!res.ok) throw new Error("Erreur API");
+    const films = await res.json();
+    const tbody = document.getElementById("films-body");
+    if (!films.length) {
+      tbody.innerHTML = "";
+      document.getElementById("empty").hidden = false;
+      return;
+    }
+    tbody.innerHTML = films.map(f => `
+      <tr>
+        <td>${f.film_slot}</td>
+        <td class="titre">${esc(f.titre)}</td>
+        <td><span class="badge">${esc(f.langue)}</span></td>
+        <td>${f.sous_titres ? "✓" : "—"}</td>
+        <td class="notes">${esc(f.notes)}</td>
+        <td><a class="btn-watch" href="/watch/${f.id}">▶ Regarder</a></td>
+      </tr>
+    `).join("");
+  } catch {
+    document.getElementById("films-body").innerHTML =
+      `<tr><td colspan="6" class="err">Erreur lors du chargement des films.</td></tr>`;
   }
-  tbody.innerHTML = films.map(f => `
-    <tr>
-      <td>${f.film_slot}</td>
-      <td class="titre">${esc(f.titre)}</td>
-      <td><span class="badge">${esc(f.langue)}</span></td>
-      <td>${f.sous_titres ? "✓" : "—"}</td>
-      <td class="notes">${esc(f.notes)}</td>
-      <td><a class="btn-watch" href="/watch/${f.id}">▶ Regarder</a></td>
-    </tr>
-  `).join("");
 }
 
 function esc(s) {
-  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return String(s ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
 }
 
 document.getElementById("inp-pass").addEventListener("keydown", e => {
