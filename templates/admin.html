@@ -138,6 +138,8 @@ function adminLogin() {
 
 // ── Slots / films ─────────────────────────────────────────────────────────
 
+let _refreshTimer = null;
+
 async function loadSlots() {
   try {
     const [slotsRes, filmsRes] = await Promise.all([
@@ -157,6 +159,14 @@ async function loadSlots() {
           <td colspan="4" class="muted">— libre —</td>
           <td></td>
         </tr>`;
+      if (s.status === 'encoding') return `
+        <tr class="slot-encoding">
+          <td>${s.slot}</td>
+          <td colspan="4" class="encoding-label">⏳ ${esc(s.titre)} — encodage en cours…</td>
+          <td>
+            <button class="btn-del" onclick="deleteFilm(${s.id})">✕</button>
+          </td>
+        </tr>`;
       const f = bySlot[s.slot];
       return `
         <tr>
@@ -171,6 +181,19 @@ async function loadSlots() {
           </td>
         </tr>`;
     }).join("");
+
+    // Rafraîchissement automatique tant qu'un encodage est en cours
+    const hasEncoding = slots.some(s => s.status === 'encoding');
+    if (hasEncoding) {
+      if (!_refreshTimer) {
+        _refreshTimer = setInterval(loadSlots, 5000);
+      }
+    } else {
+      if (_refreshTimer) {
+        clearInterval(_refreshTimer);
+        _refreshTimer = null;
+      }
+    }
   } catch (err) {
     setStatus("add-status", "Erreur lors du chargement des slots.", "err");
   }
@@ -213,12 +236,10 @@ async function addFilm() {
     });
     if (!res.ok) throw new Error((await res.json()).error || "Erreur API");
     const data = await res.json();
-    setStatus("add-status", `✓ Encodage démarré (slot ${data.film_slot}) – la liste sera mise à jour dans quelques secondes.`, "ok");
+    setStatus("add-status", `✓ Encodage démarré (slot ${data.film_slot}) – la liste se rafraîchira automatiquement.`, "ok");
     ["f-titre","f-chemin","f-notes"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("f-subs").checked = false;
-    // L'encodage est asynchrone côté serveur ; on attend 5 s avant de rafraîchir
-    // pour laisser le temps au script de démarrer (cf. TODO #1)
-    setTimeout(loadSlots, 5000);
+    loadSlots();
   } catch (err) {
     setStatus("add-status", err.message || "Erreur", "err");
   } finally {

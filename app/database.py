@@ -32,9 +32,16 @@ def init_db(db_path):
             sous_titres INTEGER DEFAULT 0,
             chemin_src  TEXT NOT NULL,
             notes       TEXT DEFAULT '',
+            status      TEXT NOT NULL DEFAULT 'ready',
             created_at  TEXT DEFAULT (datetime('now')),
             updated_at  TEXT DEFAULT (datetime('now'))
         )
     """)
+    # Migration : ajoute la colonne status sur les bases existantes
+    try:
+        conn.execute("ALTER TABLE films ADD COLUMN status TEXT NOT NULL DEFAULT 'ready'")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass  # La colonne existe déjà
     conn.commit()
     conn.close()

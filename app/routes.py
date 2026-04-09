@@ -12,6 +12,9 @@ pages_bp  = Blueprint("pages",  __name__)
 films_bp  = Blueprint("films",  __name__)
 admin_bp  = Blueprint("admin",  __name__)
 
+# Verrou global pour l'attribution des slots (évite les doublons lors d'ajouts simultanés)
+_slot_lock = threading.Lock()
+
 
 # ── Auth middleware ──────────────────────────────────────────────────────────
 
@@ -46,7 +49,7 @@ def admin():
 def list_films():
     db = get_db()
     rows = db.execute(
-        "SELECT id, film_slot, titre, langue, sous_titres, notes FROM films ORDER BY film_slot"
+        "SELECT id, film_slot, titre, langue, sous_titres, notes FROM films WHERE status = 'ready' ORDER BY film_slot"
     ).fetchall()
     return jsonify([dict(r) for r in rows])
 
@@ -67,7 +70,9 @@ def get_film(film_id):
 def add_film():
     """
     Lance l'encodage d'un film.
-    L'insertion en base se fait uniquement si le script réussit.
+    Le slot est réservé immédiatement en base (status='encoding') pour éviter
+    les conflits lors d'ajouts simultanés. Le status passe à 'ready' après
+    l'encodage, ou la ligne est supprimée en cas d'échec.
     Body JSON: { titre, langue, sous_titres, chemin_src, notes }
     """
     data = request.get_json(force=True)
@@ -82,26 +87,46 @@ def add_film():
     if not os.path.isfile(chemin):
         return jsonify({"error": f"Fichier introuvable sur le serveur: {chemin}"}), 400
 
-    db = get_db()
-
-    # Trouver un slot libre
     max_slots = current_app.config.get("MAX_FILMS", 10)
-    used = {r[0] for r in db.execute("SELECT film_slot FROM films").fetchall()}
-    free_slots = [i for i in range(1, max_slots + 1) if i not in used]
-
-    if not free_slots:
-        return jsonify({"error": f"Limite de {max_slots} films atteinte"}), 409
-
-    slot = free_slots[0]
     script = current_app.config.get("CHANGE_FILM_SCRIPT", "")
 
+    # Réservation atomique du slot : le verrou évite qu'un second appel concurrent
+    # lise les mêmes slots libres avant que le premier ait inséré sa ligne.
+    with _slot_lock:
+        db = get_db()
+        # Tous les statuts (encoding + ready) sont comptés : un slot en cours
+        # d'encodage est déjà réservé et ne doit pas être réattribué.
+        used = {r[0] for r in db.execute("SELECT film_slot FROM films").fetchall()}
+        free_slots = [i for i in range(1, max_slots + 1) if i not in used]
+
+        if not free_slots:
+            return jsonify({"error": f"Limite de {max_slots} films atteinte"}), 409
+
+        slot = free_slots[0]
+
+        # Insertion immédiate pour réserver le slot (état transitoire)
+        cur = db.execute(
+            """INSERT INTO films (film_slot, titre, langue, sous_titres, chemin_src, notes, status)
+               VALUES (?, ?, ?, ?, ?, ?, 'encoding')""",
+            (
+                slot,
+                data["titre"],
+                data.get("langue", "fr"),
+                int(data.get("sous_titres", 0)),
+                chemin,
+                data.get("notes", ""),
+            ),
+        )
+        film_id = cur.lastrowid
+        db.commit()
+
     logger.info(
-        "Ajout film demandé: titre=%r, slot=%d, chemin=%r",
-        data["titre"], slot, chemin,
+        "Ajout film demandé: titre=%r, slot=%d, chemin=%r (id=%d)",
+        data["titre"], slot, chemin, film_id,
     )
 
     # Thread d'encodage
-    def encode(app, data, slot, chemin):
+    def encode(app, data, slot, film_id, chemin):
         with app.app_context():
             try:
                 cmd = ["bash", script, str(slot), chemin]
@@ -117,36 +142,42 @@ def add_film():
                 if result.stdout:
                     logger.debug("[change_film] stdout: %s", result.stdout.decode())
 
-                # Insertion en base UNIQUEMENT après succès
+                # Passage à l'état 'ready' après succès
                 db = get_db()
-                cur = db.execute(
-                    """INSERT INTO films (film_slot, titre, langue, sous_titres, chemin_src, notes)
-                       VALUES (?, ?, ?, ?, ?, ?)""",
-                    (
-                        slot,
-                        data["titre"],
-                        data.get("langue", "fr"),
-                        int(data.get("sous_titres", 0)),
-                        chemin,
-                        data.get("notes", ""),
-                    ),
+                cur2 = db.execute(
+                    "UPDATE films SET status = 'ready', updated_at = datetime('now') WHERE id = ?",
+                    (film_id,),
                 )
                 db.commit()
 
-                logger.info(
-                    "[change_film] Film ajouté en base: id=%d, titre=%r, slot=%d",
-                    cur.lastrowid, data["titre"], slot,
-                )
+                if cur2.rowcount:
+                    logger.info(
+                        "[change_film] Film prêt: id=%d, titre=%r, slot=%d",
+                        film_id, data["titre"], slot,
+                    )
+                else:
+                    logger.warning(
+                        "[change_film] Film id=%d supprimé pendant l'encodage (slot %d) – ignoré",
+                        film_id, slot,
+                    )
 
             except subprocess.CalledProcessError as e:
                 logger.error(
                     "[change_film] Erreur encodage slot %d: %s",
                     slot, e.stderr.decode(),
                 )
+                # Suppression de la réservation en cas d'échec
+                try:
+                    db = get_db()
+                    db.execute("DELETE FROM films WHERE id = ?", (film_id,))
+                    db.commit()
+                    logger.info("[change_film] Réservation slot %d annulée (id=%d)", slot, film_id)
+                except Exception as ex:
+                    logger.error("[change_film] Impossible de supprimer la réservation id=%d: %s", film_id, ex)
 
     thread = threading.Thread(
         target=encode,
-        args=(current_app._get_current_object(), data, slot, chemin),
+        args=(current_app._get_current_object(), data, slot, film_id, chemin),
         daemon=True
     )
     thread.start()
@@ -228,13 +259,19 @@ def list_archive():
 @admin_bp.route("/slots", methods=["GET"])
 @require_admin
 def get_slots():
-    """Retourne l'état des slots (libres / occupés)."""
+    """Retourne l'état des slots (libres / en cours d'encodage / prêts)."""
     max_slots = current_app.config.get("MAX_FILMS", 10)
     db = get_db()
-    rows = db.execute("SELECT film_slot, titre FROM films").fetchall()
-    used = {r["film_slot"]: r["titre"] for r in rows}
+    rows = db.execute("SELECT id, film_slot, titre, status FROM films").fetchall()
+    used = {r["film_slot"]: {"id": r["id"], "titre": r["titre"], "status": r["status"]} for r in rows}
     slots = [
-        {"slot": i, "libre": i not in used, "titre": used.get(i)}
+        {
+            "slot": i,
+            "libre": i not in used,
+            "id": used[i]["id"] if i in used else None,
+            "titre": used[i]["titre"] if i in used else None,
+            "status": used[i]["status"] if i in used else None,
+        }
         for i in range(1, max_slots + 1)
     ]
     return jsonify(slots)
