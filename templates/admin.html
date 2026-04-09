@@ -216,6 +216,8 @@ async function addFilm() {
     setStatus("add-status", `✓ Encodage démarré (slot ${data.film_slot}) – la liste sera mise à jour dans quelques secondes.`, "ok");
     ["f-titre","f-chemin","f-notes"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("f-subs").checked = false;
+    // L'encodage est asynchrone côté serveur ; on attend 5 s avant de rafraîchir
+    // pour laisser le temps au script de démarrer (cf. TODO #1)
     setTimeout(loadSlots, 5000);
   } catch (err) {
     setStatus("add-status", err.message || "Erreur", "err");

@@ -42,7 +42,9 @@
 <script>
 const CREDS = { user: "username", pass: "motdepasse" };
 
-// Auto-login si déjà authentifié
+// Auto-login si la session est active (côté client uniquement —
+// les credentials hardcodés ne constituent pas une vraie sécurité ;
+// la session est limitée à l'onglet courant via sessionStorage)
 if (sessionStorage.getItem("authenticated") === "1") {
   document.getElementById("auth-wall").hidden = true;
   document.getElementById("app").hidden = false;
