@@ -9,7 +9,7 @@ WorkingDirectory=/home/Marc/Web/film_stream
 
 # 3 workers = 2×CPU+1 pour un Pi 4 (4 cœurs)
 # timeout 120s pour absorber les requêtes pendant l'encodage ffmpeg
-ExecStart=/usr/local/bin/gunicorn \
+ExecStart=/home/Marc/Web/film_stream/.venv/bin/gunicorn \
     --workers 3 \
     --threads 2 \
     --worker-class gthread \
