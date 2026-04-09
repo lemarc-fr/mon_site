@@ -106,6 +106,7 @@ def add_film():
     script = current_app.config.get("CHANGE_FILM_SCRIPT", "")
     def encode():
         try:
+            print(f"[change_film] Lancement de {script} pour slot {["bash", script, str(slot), chemin]}")
             subprocess.run(
                 ["bash", script, str(slot), chemin],
                 check=True,
