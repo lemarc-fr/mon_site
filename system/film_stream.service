@@ -1,0 +1,16 @@
+[Unit]
+Description=Film Stream API (Flask)
+After=network.target
+
+[Service]
+User=Marc
+Group=Marc
+WorkingDirectory=/home/Marc/Web/film_stream
+ExecStart=/usr/bin/python3 -m flask run --host=127.0.0.1 --port=5020
+Restart=on-failure
+RestartSec=5
+Environment=FLASK_APP=main.py
+Environment=FLASK_ENV=production
+
+[Install]
+WantedBy=multi-user.target
