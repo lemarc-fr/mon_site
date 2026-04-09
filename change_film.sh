@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 set -e
 
 # ---- CONFIG ----
@@ -28,9 +28,11 @@ if [ ! -f "$SRC" ]; then
 fi
 
 BASENAME="$(basename "$SRC")"
+BASENAME_NOEXT="${BASENAME%.*}"
 TMP_COPY="$STREAM_DIR/$BASENAME"
 OUTPUT_MP4="$VIDEO_DIR/film_${FILM_ID}.mp4"
 OUTPUT_VTT="$VIDEO_DIR/film_${FILM_ID}.vtt"
+ARCHIVE_MP4="$ARCHIVE_DIR/${BASENAME_NOEXT}.mp4"
 
 # ---- COPY SOURCE ----
 echo "Copie du fichier source..."
@@ -44,18 +46,30 @@ VIDEO_CODEC=$(ffprobe -v error -select_streams v:0 \
 AUDIO_CODEC=$(ffprobe -v error -select_streams a:0 \
     -show_entries stream=codec_name \
     -of default=nokey=1:noprint_wrappers=1 "$TMP_COPY")
+HAS_SUB=$(ffprobe -v error -select_streams s:0 \
+    -show_entries stream=codec_name \
+    -of default=nokey=1:noprint_wrappers=1 "$TMP_COPY")
 
-echo "Codec vidéo détecté : $VIDEO_CODEC"
-echo "Codec audio détecté : $AUDIO_CODEC"
+echo "Codec vidéo  : $VIDEO_CODEC"
+echo "Codec audio  : $AUDIO_CODEC"
+echo "Sous-titres  : ${HAS_SUB:-aucun (intégré)}"
 
-# ---- VIDEO + AUDIO ----
-echo "Traitement vidéo + audio -> $OUTPUT_MP4"
+SRT_FILE="${SRC%.*}.srt"
+HAS_EXTERNAL_SRT=0
+[ -f "$SRT_FILE" ] && HAS_EXTERNAL_SRT=1
+
+# ================================================================
+# ÉTAPE 1 — Fichier de stream : film_N.mp4 + film_N.vtt pour Nginx
+# ================================================================
+echo ""
+echo "==> Génération du fichier de stream..."
+
 if [[ "$VIDEO_CODEC" == "h264" && "$AUDIO_CODEC" == "aac" ]]; then
-    echo "Source compatible H.264/AAC, copie rapide avec correction timestamps..."
+    echo "    H.264/AAC détecté : copie rapide."
     ffmpeg -y -fflags +genpts -i "$TMP_COPY" \
         -c copy -movflags +faststart "$OUTPUT_MP4"
 else
-    echo "Ré-encodage en H.264/AAC..."
+    echo "    Ré-encodage en H.264/AAC..."
     ffmpeg -y -fflags +genpts -i "$TMP_COPY" \
         -c:v libx264 -preset slow -crf 20 \
         -c:a aac -b:a 128k \
@@ -63,18 +77,16 @@ else
         "$OUTPUT_MP4"
 fi
 
-# ---- SUBTITLES ----
-echo "Gestion des sous-titres..."
-SRT_FILE="${SRC%.*}.srt"
-
-if [ -f "$SRT_FILE" ]; then
-    echo "Fichier SRT externe détecté : $SRT_FILE"
+# VTT externe pour VideoJS
+echo "    Génération du VTT..."
+if [ "$HAS_EXTERNAL_SRT" -eq 1 ]; then
+    echo "    SRT externe trouvé : $SRT_FILE"
     ffmpeg -y -i "$SRT_FILE" "$OUTPUT_VTT"
-elif ffmpeg -i "$TMP_COPY" 2>&1 | grep -q "Subtitle"; then
-    echo "Extraction des sous-titres intégrés..."
+elif [ -n "$HAS_SUB" ]; then
+    echo "    Extraction des sous-titres intégrés -> VTT"
     ffmpeg -y -i "$TMP_COPY" -map 0:s:0 "$OUTPUT_VTT"
 else
-    echo "Aucun sous-titre détecté, génération d'un fichier VTT vierge..."
+    echo "    Aucun sous-titre — VTT vierge."
     cat > "$OUTPUT_VTT" <<EOL
 WEBVTT
 00:00:00.000 --> 00:00:00.001
@@ -82,7 +94,63 @@ WEBVTT
 EOL
 fi
 
-# ---- ARCHIVE ----
-echo "Archivage du fichier original..."
-mv "$TMP_COPY" "$ARCHIVE_DIR/"
-echo "Film $FILM_ID traité avec succès : $OUTPUT_MP4"
+# ================================================================
+# ÉTAPE 2 — Archive : MP4 auto-suffisant (vidéo + audio + subs)
+#   Format cible : H.264 / AAC / mov_text
+#   -> désarchivage = copie rapide garantie (déjà H.264/AAC)
+#   -> sous-titres intégrés en piste mov_text (compatible MP4)
+# ================================================================
+echo ""
+echo "==> Génération de l'archive : $ARCHIVE_MP4"
+
+# Construire les arguments ffmpeg dynamiquement selon la source des subs
+FFMPEG_INPUTS=(-i "$TMP_COPY")
+SUB_MAP=()
+SUB_CODEC=()
+
+if [ "$HAS_EXTERNAL_SRT" -eq 1 ]; then
+    echo "    Intégration du SRT externe dans l'archive..."
+    FFMPEG_INPUTS+=(-i "$SRT_FILE")
+    SUB_MAP=(-map 0:v:0 -map 0:a:0 -map 1:0)
+    SUB_CODEC=(-c:s mov_text)
+elif [ -n "$HAS_SUB" ]; then
+    echo "    Intégration des sous-titres source dans l'archive..."
+    SUB_MAP=(-map 0:v:0 -map 0:a:0 -map 0:s:0)
+    SUB_CODEC=(-c:s mov_text)
+else
+    echo "    Pas de sous-titres à intégrer."
+    SUB_MAP=(-map 0:v:0 -map 0:a:0)
+    SUB_CODEC=()
+fi
+
+if [[ "$VIDEO_CODEC" == "h264" && "$AUDIO_CODEC" == "aac" ]]; then
+    echo "    Source déjà H.264/AAC : copie des streams A/V, encodage subs seulement."
+    ffmpeg -y -fflags +genpts \
+        "${FFMPEG_INPUTS[@]}" \
+        "${SUB_MAP[@]}" \
+        -c:v copy \
+        -c:a copy \
+        "${SUB_CODEC[@]}" \
+        -movflags +faststart \
+        "$ARCHIVE_MP4"
+else
+    echo "    Ré-encodage complet pour l'archive..."
+    ffmpeg -y -fflags +genpts \
+        "${FFMPEG_INPUTS[@]}" \
+        "${SUB_MAP[@]}" \
+        -c:v libx264 -preset slow -crf 18 \
+        -c:a aac -b:a 192k \
+        "${SUB_CODEC[@]}" \
+        -movflags +faststart \
+        "$ARCHIVE_MP4"
+fi
+
+# ---- NETTOYAGE ----
+echo ""
+echo "Suppression de la copie temporaire..."
+rm -f "$TMP_COPY"
+
+echo ""
+echo "✓ Film $FILM_ID terminé."
+echo "  Stream  : $OUTPUT_MP4 + $OUTPUT_VTT"
+echo "  Archive : $ARCHIVE_MP4"
