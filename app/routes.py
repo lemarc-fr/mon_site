@@ -63,10 +63,13 @@ def get_film(film_id):
 @require_admin
 def add_film():
     """
-    Ajoute un film en base ET lance change_film.sh en arrière-plan.
+    Lance l'encodage d'un film.
+    L'insertion en base se fait uniquement si le script réussit.
     Body JSON: { titre, langue, sous_titres, chemin_src, notes }
     """
     data = request.get_json(force=True)
+
+    # Validation
     required = ("titre", "chemin_src")
     for field in required:
         if not data.get(field):
@@ -78,48 +81,64 @@ def add_film():
 
     db = get_db()
 
-    # Trouver un slot libre (1..MAX_FILMS)
+    # Trouver un slot libre
     max_slots = current_app.config.get("MAX_FILMS", 10)
     used = {r[0] for r in db.execute("SELECT film_slot FROM films").fetchall()}
     free_slots = [i for i in range(1, max_slots + 1) if i not in used]
+
     if not free_slots:
         return jsonify({"error": f"Limite de {max_slots} films atteinte"}), 409
 
     slot = free_slots[0]
-
-    cur = db.execute(
-        """INSERT INTO films (film_slot, titre, langue, sous_titres, chemin_src, notes)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (
-            slot,
-            data["titre"],
-            data.get("langue", "fr"),
-            int(data.get("sous_titres", 0)),
-            chemin,
-            data.get("notes", ""),
-        ),
-    )
-    db.commit()
-    film_id = cur.lastrowid
-
-    # Lancer la conversion en tâche de fond
     script = current_app.config.get("CHANGE_FILM_SCRIPT", "")
-    def encode():
-        try:
-            cmd = ["bash", script, str(slot), chemin]
-            print(f"[change_film] Lancement: {cmd}")
-            subprocess.run(
-                ["bash", script, str(slot), chemin],
-                check=True,
-                capture_output=True,
-            )
-        except subprocess.CalledProcessError as e:
-            print(f"[change_film] Erreur slot {slot}: {e.stderr.decode()}")
 
-    thread = threading.Thread(target=encode, daemon=True)
+    # Thread d'encodage
+    def encode(app, data, slot, chemin):
+        with app.app_context():
+            try:
+                cmd = ["bash", script, str(slot), chemin]
+                print(f"[change_film] Lancement: {cmd}")
+
+                subprocess.run(
+                    cmd,
+                    check=True,
+                    capture_output=True,
+                )
+
+                print(f"[change_film] Succès slot {slot}")
+
+                # Insertion en base UNIQUEMENT après succès
+                db = get_db()
+                cur = db.execute(
+                    """INSERT INTO films (film_slot, titre, langue, sous_titres, chemin_src, notes)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (
+                        slot,
+                        data["titre"],
+                        data.get("langue", "fr"),
+                        int(data.get("sous_titres", 0)),
+                        chemin,
+                        data.get("notes", ""),
+                    ),
+                )
+                db.commit()
+
+                print(f"[change_film] Film ajouté en base (id={cur.lastrowid})")
+
+            except subprocess.CalledProcessError as e:
+                print(f"[change_film] Erreur slot {slot}: {e.stderr.decode()}")
+
+    thread = threading.Thread(
+        target=encode,
+        args=(current_app._get_current_object(), data, slot, chemin),
+        daemon=True
+    )
     thread.start()
 
-    return jsonify({"id": film_id, "film_slot": slot, "status": "encoding_started"}), 201
+    return jsonify({
+        "film_slot": slot,
+        "status": "encoding_started"
+    }), 202
 
 
 @admin_bp.route("/films/<int:film_id>", methods=["PUT"])

@@ -4,7 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8146242d-3d5e-46db-aed8-c2d3f811941f" name="Changes" comment="Update paths for static assets in templates (`base.html` and `watch.html`)">
+    <list default="true" id="8146242d-3d5e-46db-aed8-c2d3f811941f" name="Changes" comment="Refactor debug logging for `change_film` script execution in `routes.py`.">
+      <change afterPath="$PROJECT_DIR$/TODO.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/routes.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/routes.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -68,6 +70,7 @@
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
     "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
     "to.speed.mode.migration.done": "true",
     "vue.rearranger.settings.migration": "true"
@@ -89,7 +92,7 @@
       <option name="presentableId" value="Default" />
       <updated>1775764608918</updated>
       <workItem from="1775764610249" duration="100000" />
-      <workItem from="1775765289063" duration="1435000" />
+      <workItem from="1775765289063" duration="2332000" />
     </task>
     <task id="LOCAL-00001" summary="initial commit">
       <option name="closed" value="true" />
@@ -131,7 +134,23 @@
       <option name="project" value="LOCAL" />
       <updated>1775766566346</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="Add debug logging for `change_film` script execution in routes">
+      <option name="closed" value="true" />
+      <created>1775766740898</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1775766740898</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Refactor debug logging for `change_film` script execution in `routes.py`.">
+      <option name="closed" value="true" />
+      <created>1775767008532</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1775767008532</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -143,7 +162,9 @@
     <MESSAGE value="Update admin page: refactor fetch headers, enhance path handling logic, and fix button event binding" />
     <MESSAGE value="Enhance `change_film.sh`: add subtitle detection and flexible archive generation logic" />
     <MESSAGE value="Update paths for static assets in templates (`base.html` and `watch.html`)" />
-    <option name="LAST_COMMIT_MESSAGE" value="Update paths for static assets in templates (`base.html` and `watch.html`)" />
+    <MESSAGE value="Add debug logging for `change_film` script execution in routes" />
+    <MESSAGE value="Refactor debug logging for `change_film` script execution in `routes.py`." />
+    <option name="LAST_COMMIT_MESSAGE" value="Refactor debug logging for `change_film` script execution in `routes.py`." />
   </component>
   <component name="github-copilot-workspace">
     <instructionFileLocations>
