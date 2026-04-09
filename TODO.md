@@ -285,19 +285,6 @@ setStatus("add-status", "✓ Modifications enregistrées", "ok");
 
 * uniformiser côté API (bool)
 
----
+## 20 
 
-## 20. Architecture globale
 
-**Limite actuelle :**
-
-* pas de système de jobs
-* pas de suivi encodage
-
-**Amélioration recommandée :**
-
-* queue (Redis + worker)
-* statut en base (`pending / encoding / done / error`)
-
-```
-```
