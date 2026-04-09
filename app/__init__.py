@@ -8,7 +8,7 @@ def create_app():
 
     app.config.from_pyfile("../config.py", silent=True)
 
-    init_db()
+    init_db(app.config["DATABASE"])
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(films_bp, url_prefix="/api")

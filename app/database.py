@@ -19,8 +19,8 @@ def close_db(e=None):
         db.close()
 
 
-def init_db():
-    db_path = _get_db_path()
+def init_db(db_path):
+    """Appelé depuis create_app() avec le chemin résolu depuis config."""
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("""
@@ -38,13 +38,3 @@ def init_db():
     """)
     conn.commit()
     conn.close()
-
-
-def _get_db_path():
-    """Utilisé avant le contexte app (init_db au démarrage)."""
-    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cfg_path = os.path.join(base, "config.py")
-    cfg = {}
-    with open(cfg_path) as f:
-        exec(f.read(), cfg)
-    return cfg.get("DATABASE", os.path.join(base, "films.db"))
