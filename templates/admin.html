@@ -148,7 +148,7 @@ async function loadSlots() {
 
 async function deleteFilm(id) {
   if (!confirm("Supprimer ce film et ses fichiers vidéo ?")) return;
-  await fetch(`/api/admin/films/${id}`, { method: "DELETE", headers: ah() });
+  await fetch(`/api/admin/films/${id}`, { method: "DELETE", ...ah() });
   loadSlots();
 }
 
@@ -162,7 +162,7 @@ async function addFilm() {
   setStatus("add-status", "Envoi en cours…", "");
   const res = await fetch("/api/admin/films", {
     method: "POST",
-    headers: { ...ah(), "Content-Type": "application/json" },
+    headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
     body: JSON.stringify({
       titre,
       chemin_src:  chemin,
@@ -193,8 +193,12 @@ async function loadArchive() {
     <tr>
       <td>${esc(f.name)}</td>
       <td>${f.size_mb} Mo</td>
-      <td><button class="btn-secondary" onclick="prefillPath('${esc(f.path)}')">→ Utiliser</button></td>
+      <td><button class="btn-secondary use-path" data-path="${esc(f.path)}">→ Utiliser</button></td>
     </tr>`).join("");
+
+  tbody.querySelectorAll(".use-path").forEach(btn => {
+    btn.addEventListener("click", () => prefillPath(btn.dataset.path));
+  });
 }
 
 function prefillPath(path) {
@@ -219,7 +223,7 @@ async function saveEdit() {
   const id = document.getElementById("e-id").value;
   await fetch(`/api/admin/films/${id}`, {
     method: "PUT",
-    headers: { ...ah(), "Content-Type": "application/json" },
+    headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
     body: JSON.stringify({
       titre:       document.getElementById("e-titre").value,
       langue:      document.getElementById("e-langue").value,
