@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 set -e
 
 # ---- CONFIG ----
@@ -29,15 +29,14 @@ fi
 
 BASENAME="$(basename "$SRC")"
 BASENAME_NOEXT="${BASENAME%.*}"
-TMP_COPY="$STREAM_DIR/$BASENAME"
 OUTPUT_MP4="$VIDEO_DIR/film_${FILM_ID}.mp4"
 OUTPUT_VTT="$VIDEO_DIR/film_${FILM_ID}.vtt"
 ARCHIVE_MP4="$ARCHIVE_DIR/${BASENAME_NOEXT}.mp4"
 
 # ---- COPY SOURCE ----
 echo "Copie du fichier source..."
+TMP_COPY=$(mktemp /tmp/film_stream_XXXXXX.mp4)
 cp "$SRC" "$TMP_COPY"
-
 # ---- DETECTION CODEC ----
 echo "Analyse du codec source..."
 VIDEO_CODEC=$(ffprobe -v error -select_streams v:0 \
