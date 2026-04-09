@@ -4,10 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8146242d-3d5e-46db-aed8-c2d3f811941f" name="Changes" comment="Enhance `change_film.sh`: add subtitle detection and flexible archive generation logic">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/base.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/base.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/watch.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/watch.html" afterDir="false" />
+    <list default="true" id="8146242d-3d5e-46db-aed8-c2d3f811941f" name="Changes" comment="Update paths for static assets in templates (`base.html` and `watch.html`)">
+      <change beforePath="$PROJECT_DIR$/app/routes.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/routes.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -91,7 +89,7 @@
       <option name="presentableId" value="Default" />
       <updated>1775764608918</updated>
       <workItem from="1775764610249" duration="100000" />
-      <workItem from="1775765289063" duration="1260000" />
+      <workItem from="1775765289063" duration="1435000" />
     </task>
     <task id="LOCAL-00001" summary="initial commit">
       <option name="closed" value="true" />
@@ -125,7 +123,15 @@
       <option name="project" value="LOCAL" />
       <updated>1775766266875</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="Update paths for static assets in templates (`base.html` and `watch.html`)">
+      <option name="closed" value="true" />
+      <created>1775766566346</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1775766566346</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -136,7 +142,8 @@
     <MESSAGE value="Refactor `init_db` to accept database path as a parameter and update initialization logic in `create_app`." />
     <MESSAGE value="Update admin page: refactor fetch headers, enhance path handling logic, and fix button event binding" />
     <MESSAGE value="Enhance `change_film.sh`: add subtitle detection and flexible archive generation logic" />
-    <option name="LAST_COMMIT_MESSAGE" value="Enhance `change_film.sh`: add subtitle detection and flexible archive generation logic" />
+    <MESSAGE value="Update paths for static assets in templates (`base.html` and `watch.html`)" />
+    <option name="LAST_COMMIT_MESSAGE" value="Update paths for static assets in templates (`base.html` and `watch.html`)" />
   </component>
   <component name="github-copilot-workspace">
     <instructionFileLocations>
