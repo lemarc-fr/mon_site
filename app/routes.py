@@ -1,9 +1,12 @@
+import logging
 import os
 import subprocess
 import threading
 from flask import Blueprint, jsonify, request, abort, render_template, current_app
 from functools import wraps
 from .database import get_db
+
+logger = logging.getLogger(__name__)
 
 pages_bp  = Blueprint("pages",  __name__)
 films_bp  = Blueprint("films",  __name__)
@@ -92,20 +95,27 @@ def add_film():
     slot = free_slots[0]
     script = current_app.config.get("CHANGE_FILM_SCRIPT", "")
 
+    logger.info(
+        "Ajout film demandé: titre=%r, slot=%d, chemin=%r",
+        data["titre"], slot, chemin,
+    )
+
     # Thread d'encodage
     def encode(app, data, slot, chemin):
         with app.app_context():
             try:
                 cmd = ["bash", script, str(slot), chemin]
-                print(f"[change_film] Lancement: {cmd}")
+                logger.info("[change_film] Lancement: %s", cmd)
 
-                subprocess.run(
+                result = subprocess.run(
                     cmd,
                     check=True,
                     capture_output=True,
                 )
 
-                print(f"[change_film] Succès slot {slot}")
+                logger.info("[change_film] Succès slot %d", slot)
+                if result.stdout:
+                    logger.debug("[change_film] stdout: %s", result.stdout.decode())
 
                 # Insertion en base UNIQUEMENT après succès
                 db = get_db()
@@ -123,10 +133,16 @@ def add_film():
                 )
                 db.commit()
 
-                print(f"[change_film] Film ajouté en base (id={cur.lastrowid})")
+                logger.info(
+                    "[change_film] Film ajouté en base: id=%d, titre=%r, slot=%d",
+                    cur.lastrowid, data["titre"], slot,
+                )
 
             except subprocess.CalledProcessError as e:
-                print(f"[change_film] Erreur slot {slot}: {e.stderr.decode()}")
+                logger.error(
+                    "[change_film] Erreur encodage slot %d: %s",
+                    slot, e.stderr.decode(),
+                )
 
     thread = threading.Thread(
         target=encode,
@@ -160,6 +176,7 @@ def update_film(film_id):
         values,
     )
     db.commit()
+    logger.info("Film mis à jour: id=%d, champs=%s", film_id, list(fields.keys()))
     return jsonify({"ok": True})
 
 
@@ -182,6 +199,7 @@ def delete_film(film_id):
 
     db.execute("DELETE FROM films WHERE id = ?", (film_id,))
     db.commit()
+    logger.info("Film supprimé: id=%d, slot=%d", film_id, slot)
     return jsonify({"ok": True})
 
 

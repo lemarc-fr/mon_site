@@ -94,7 +94,30 @@
 
 {% block scripts %}
 <script>
-let ADMIN_TOKEN = "";
+let ADMIN_TOKEN = localStorage.getItem("admin_token") || "";
+
+// Auto-login si token stocké
+if (ADMIN_TOKEN) {
+  fetch("/api/admin/slots", { headers: { "X-Admin-Token": ADMIN_TOKEN } })
+    .then(r => {
+      if (r.ok) {
+        showApp();
+      } else {
+        ADMIN_TOKEN = "";
+        localStorage.removeItem("admin_token");
+      }
+    })
+    .catch(() => {
+      ADMIN_TOKEN = "";
+      localStorage.removeItem("admin_token");
+    });
+}
+
+function showApp() {
+  document.getElementById("auth-wall").hidden = true;
+  document.getElementById("app").hidden = false;
+  loadSlots();
+}
 
 function adminLogin() {
   const t = document.getElementById("inp-token").value.trim();
@@ -104,9 +127,8 @@ function adminLogin() {
   fetch("/api/admin/slots", { headers: { "X-Admin-Token": ADMIN_TOKEN } })
     .then(r => {
       if (r.ok) {
-        document.getElementById("auth-wall").hidden = true;
-        document.getElementById("app").hidden = false;
-        loadSlots();
+        localStorage.setItem("admin_token", ADMIN_TOKEN);
+        showApp();
       } else {
         document.getElementById("auth-err").hidden = false;
         ADMIN_TOKEN = "";
@@ -117,38 +139,53 @@ function adminLogin() {
 // ── Slots / films ─────────────────────────────────────────────────────────
 
 async function loadSlots() {
-  const [slots, films] = await Promise.all([
-    fetch("/api/admin/slots", ah()).then(r => r.json()),
-    fetch("/api/films").then(r => r.json()),
-  ]);
-  const bySlot = Object.fromEntries(films.map(f => [f.film_slot, f]));
-  const tbody = document.getElementById("slots-body");
-  tbody.innerHTML = slots.map(s => {
-    if (s.libre) return `
-      <tr class="slot-libre">
-        <td>${s.slot}</td>
-        <td colspan="4" class="muted">— libre —</td>
-        <td></td>
-      </tr>`;
-    const f = bySlot[s.slot];
-    return `
-      <tr>
-        <td>${s.slot}</td>
-        <td>${esc(f.titre)}</td>
-        <td>${esc(f.langue)}</td>
-        <td>${f.sous_titres ? "✓" : "—"}</td>
-        <td>${esc(f.notes)}</td>
-        <td>
-          <button class="btn-edit" onclick="openEdit(${f.id})">✏</button>
-          <button class="btn-del" onclick="deleteFilm(${f.id})">✕</button>
-        </td>
-      </tr>`;
-  }).join("");
+  try {
+    const [slotsRes, filmsRes] = await Promise.all([
+      fetch("/api/admin/slots", ah()),
+      fetch("/api/films"),
+    ]);
+    if (!slotsRes.ok) throw new Error("Erreur API slots");
+    if (!filmsRes.ok) throw new Error("Erreur API films");
+    const slots = await slotsRes.json();
+    const films = await filmsRes.json();
+    const bySlot = Object.fromEntries(films.map(f => [f.film_slot, f]));
+    const tbody = document.getElementById("slots-body");
+    tbody.innerHTML = slots.map(s => {
+      if (s.libre) return `
+        <tr class="slot-libre">
+          <td>${s.slot}</td>
+          <td colspan="4" class="muted">— libre —</td>
+          <td></td>
+        </tr>`;
+      const f = bySlot[s.slot];
+      return `
+        <tr>
+          <td>${s.slot}</td>
+          <td>${esc(f.titre)}</td>
+          <td>${esc(f.langue)}</td>
+          <td>${f.sous_titres ? "✓" : "—"}</td>
+          <td>${esc(f.notes)}</td>
+          <td>
+            <button class="btn-edit" onclick="openEdit(${f.id})">✏</button>
+            <button class="btn-del" onclick="deleteFilm(${f.id})">✕</button>
+          </td>
+        </tr>`;
+    }).join("");
+  } catch (err) {
+    setStatus("add-status", "Erreur lors du chargement des slots.", "err");
+  }
 }
 
 async function deleteFilm(id) {
   if (!confirm("Supprimer ce film et ses fichiers vidéo ?")) return;
-  await fetch(`/api/admin/films/${id}`, { method: "DELETE", ...ah() });
+  setStatus("add-status", "Suppression…", "");
+  try {
+    const res = await fetch(`/api/admin/films/${id}`, { method: "DELETE", ...ah() });
+    if (!res.ok) throw new Error("Erreur API");
+    setStatus("add-status", "✓ Film supprimé", "ok");
+  } catch {
+    setStatus("add-status", "Erreur lors de la suppression.", "err");
+  }
   loadSlots();
 }
 
@@ -159,46 +196,62 @@ async function addFilm() {
   const chemin = document.getElementById("f-chemin").value.trim();
   if (!titre || !chemin) { setStatus("add-status", "Titre et chemin requis.", "err"); return; }
 
+  const btn = document.querySelector(".btn-primary[onclick='addFilm()']");
+  btn.disabled = true;
   setStatus("add-status", "Envoi en cours…", "");
-  const res = await fetch("/api/admin/films", {
-    method: "POST",
-    headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      titre,
-      chemin_src:  chemin,
-      langue:      document.getElementById("f-langue").value || "fr",
-      sous_titres: document.getElementById("f-subs").checked ? 1 : 0,
-      notes:       document.getElementById("f-notes").value,
-    }),
-  });
-  const data = await res.json();
-  if (res.ok) {
-    setStatus("add-status", `✓ Encodage démarré (slot ${data.film_slot})`, "ok");
+  try {
+    const res = await fetch("/api/admin/films", {
+      method: "POST",
+      headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        titre,
+        chemin_src:  chemin,
+        langue:      document.getElementById("f-langue").value || "fr",
+        sous_titres: document.getElementById("f-subs").checked ? 1 : 0,
+        notes:       document.getElementById("f-notes").value,
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Erreur API");
+    const data = await res.json();
+    setStatus("add-status", `✓ Encodage démarré (slot ${data.film_slot}) – la liste sera mise à jour dans quelques secondes.`, "ok");
     ["f-titre","f-chemin","f-notes"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("f-subs").checked = false;
-    loadSlots();
-  } else {
-    setStatus("add-status", data.error || "Erreur", "err");
+    // L'encodage est asynchrone côté serveur ; on attend 5 s avant de rafraîchir
+    // pour laisser le temps au script de démarrer (cf. TODO #1)
+    setTimeout(loadSlots, 5000);
+  } catch (err) {
+    setStatus("add-status", err.message || "Erreur", "err");
+  } finally {
+    btn.disabled = false;
   }
 }
 
 // ── Archive ───────────────────────────────────────────────────────────────
 
 async function loadArchive() {
-  const res = await fetch("/api/admin/archive", ah());
-  const files = await res.json();
-  const tbody = document.getElementById("archive-body");
-  if (!files.length) { tbody.innerHTML = `<tr><td colspan="3" class="muted">Dossier vide</td></tr>`; return; }
-  tbody.innerHTML = files.map(f => `
-    <tr>
-      <td>${esc(f.name)}</td>
-      <td>${f.size_mb} Mo</td>
-      <td><button class="btn-secondary use-path" data-path="${esc(f.path)}">→ Utiliser</button></td>
-    </tr>`).join("");
+  try {
+    const res = await fetch("/api/admin/archive", ah());
+    if (!res.ok) throw new Error("Erreur API archive");
+    const files = await res.json();
+    const tbody = document.getElementById("archive-body");
+    if (!Array.isArray(files) || !files.length) {
+      tbody.innerHTML = `<tr><td colspan="3" class="muted">Dossier vide</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = files.map(f => `
+      <tr>
+        <td>${esc(f.name)}</td>
+        <td>${f.size_mb} Mo</td>
+        <td><button class="btn-secondary use-path" data-path="${esc(f.path)}">→ Utiliser</button></td>
+      </tr>`).join("");
 
-  tbody.querySelectorAll(".use-path").forEach(btn => {
-    btn.addEventListener("click", () => prefillPath(btn.dataset.path));
-  });
+    tbody.querySelectorAll(".use-path").forEach(btn => {
+      btn.addEventListener("click", () => prefillPath(btn.dataset.path));
+    });
+  } catch (err) {
+    document.getElementById("archive-body").innerHTML =
+      `<tr><td colspan="3" class="err">${esc(err.message)}</td></tr>`;
+  }
 }
 
 function prefillPath(path) {
@@ -209,30 +262,41 @@ function prefillPath(path) {
 // ── Modale édition ────────────────────────────────────────────────────────
 
 async function openEdit(id) {
-  const res = await fetch(`/api/films/${id}`);
-  const f = await res.json();
-  document.getElementById("e-id").value    = f.id;
-  document.getElementById("e-titre").value = f.titre;
-  document.getElementById("e-langue").value= f.langue;
-  document.getElementById("e-notes").value = f.notes;
-  document.getElementById("e-subs").checked= !!f.sous_titres;
-  document.getElementById("edit-modal").hidden = false;
+  try {
+    const res = await fetch(`/api/films/${id}`);
+    if (!res.ok) throw new Error("Erreur API");
+    const f = await res.json();
+    document.getElementById("e-id").value    = f.id;
+    document.getElementById("e-titre").value = f.titre;
+    document.getElementById("e-langue").value= f.langue;
+    document.getElementById("e-notes").value = f.notes;
+    document.getElementById("e-subs").checked= !!f.sous_titres;
+    document.getElementById("edit-modal").hidden = false;
+  } catch {
+    setStatus("add-status", "Erreur lors du chargement du film.", "err");
+  }
 }
 
 async function saveEdit() {
   const id = document.getElementById("e-id").value;
-  await fetch(`/api/admin/films/${id}`, {
-    method: "PUT",
-    headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      titre:       document.getElementById("e-titre").value,
-      langue:      document.getElementById("e-langue").value,
-      notes:       document.getElementById("e-notes").value,
-      sous_titres: document.getElementById("e-subs").checked ? 1 : 0,
-    }),
-  });
-  closeModal();
-  loadSlots();
+  try {
+    const res = await fetch(`/api/admin/films/${id}`, {
+      method: "PUT",
+      headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        titre:       document.getElementById("e-titre").value,
+        langue:      document.getElementById("e-langue").value,
+        notes:       document.getElementById("e-notes").value,
+        sous_titres: document.getElementById("e-subs").checked ? 1 : 0,
+      }),
+    });
+    if (!res.ok) throw new Error("Erreur API");
+    closeModal();
+    setStatus("add-status", "✓ Modifications enregistrées", "ok");
+    loadSlots();
+  } catch {
+    setStatus("add-status", "Erreur lors de la sauvegarde.", "err");
+  }
 }
 
 function closeModal() {
@@ -242,7 +306,14 @@ function closeModal() {
 // ── Utilitaires ───────────────────────────────────────────────────────────
 
 function ah() { return { headers: { "X-Admin-Token": ADMIN_TOKEN } }; }
-function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
 function setStatus(id, msg, cls) {
   const el = document.getElementById(id);
   el.textContent = msg;
@@ -251,6 +322,10 @@ function setStatus(id, msg, cls) {
 
 document.getElementById("inp-token").addEventListener("keydown", e => {
   if (e.key === "Enter") adminLogin();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
 });
 </script>
 {% endblock %}
