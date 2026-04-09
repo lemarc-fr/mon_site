@@ -5,15 +5,15 @@ from .routes import films_bp, admin_bp, pages_bp
 
 
 def create_app():
+    app = Flask(__name__, template_folder="../templates", static_folder="../static")
+
+    app.config.from_pyfile("../config.py", silent=True)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s – %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
+        filename=f"{app.config['BASE_DIR']}/log/app.log"
     )
-
-    app = Flask(__name__, template_folder="../templates", static_folder="../static")
-
-    app.config.from_pyfile("../config.py", silent=True)
 
     init_db(app.config["DATABASE"])
 
