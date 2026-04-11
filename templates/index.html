@@ -2,6 +2,7 @@
 {% block title %}Catalogue{% endblock %}
 
 {% block body %}
+
 <div id="auth-wall">
   <div class="auth-box">
     <h2>Stream</h2>
@@ -13,8 +14,10 @@
 </div>
 
 <div id="app" hidden>
+
   <header>
     <span class="logo">▶ Stream</span>
+    <span></span>
   </header>
 
   <main>
@@ -29,35 +32,45 @@
           <th></th>
         </tr>
       </thead>
+
       <tbody id="films-body">
         <tr><td colspan="6" class="loading">Chargement…</td></tr>
       </tbody>
     </table>
+
     <p id="empty" class="empty" hidden>Aucun film disponible.</p>
   </main>
+
 </div>
+
 {% endblock %}
 
 {% block scripts %}
 <script>
 const CREDS = { user: "username", pass: "motdepasse" };
 
-// Auto-login si la session est active (côté client uniquement —
-// les credentials hardcodés ne constituent pas une vraie sécurité ;
-// la session est limitée à l'onglet courant via sessionStorage)
-if (sessionStorage.getItem("authenticated") === "1") {
+function showApp() {
   document.getElementById("auth-wall").hidden = true;
   document.getElementById("app").hidden = false;
+}
+
+function showAuth() {
+  document.getElementById("auth-wall").hidden = false;
+  document.getElementById("app").hidden = true;
+}
+
+if (sessionStorage.getItem("authenticated") === "1") {
+  showApp();
   loadFilms();
 }
 
 function login() {
   const u = document.getElementById("inp-user").value;
   const p = document.getElementById("inp-pass").value;
+
   if (u === CREDS.user && p === CREDS.pass) {
     sessionStorage.setItem("authenticated", "1");
-    document.getElementById("auth-wall").hidden = true;
-    document.getElementById("app").hidden = false;
+    showApp();
     loadFilms();
   } else {
     document.getElementById("auth-err").hidden = false;
@@ -67,14 +80,17 @@ function login() {
 async function loadFilms() {
   try {
     const res = await fetch("/api/films");
-    if (!res.ok) throw new Error("Erreur API");
+    if (!res.ok) throw new Error("API error");
+
     const films = await res.json();
     const tbody = document.getElementById("films-body");
+
     if (!films.length) {
       tbody.innerHTML = "";
       document.getElementById("empty").hidden = false;
       return;
     }
+
     tbody.innerHTML = films.map(f => `
       <tr>
         <td>${f.film_slot}</td>
@@ -85,6 +101,7 @@ async function loadFilms() {
         <td><a class="btn-watch" href="/watch/${f.id}">▶ Regarder</a></td>
       </tr>
     `).join("");
+
   } catch {
     document.getElementById("films-body").innerHTML =
       `<tr><td colspan="6" class="err">Erreur lors du chargement des films.</td></tr>`;
