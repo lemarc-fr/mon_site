@@ -1,12 +1,26 @@
 [Unit]
 Description=Mon site WSGI via Gunicorn
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 User=Marc
 WorkingDirectory=/home/Marc/Web/mon_site
 Environment="PYTHONUNBUFFERED=1"
-ExecStart=/home/Marc/Web/mon_site/.venv/bin/gunicorn --workers 4 --bind 127.0.0.1:5000 --timeout 30 --graceful-timeout 30 --access-logfile - --error-logfile - wgsi:app
+ExecStart=/home/Marc/Web/mon_site/.venv/bin/gunicorn \
+    --workers 4 \
+    --bind 127.0.0.1:5000 \
+    --timeout 30 \
+    --graceful-timeout 30 \
+    --keep-alive 5 \
+    --max-requests 1000 \
+    --max-requests-jitter 100 \
+    --preload \
+    --log-level warning \
+    --forwarded-allow-ips 127.0.0.1 \
+    --access-logfile - \
+    --error-logfile - \
+    wgsi:app
 ExecReload=/bin/kill -HUP $MAINPID
 ExecStop=/bin/kill -QUIT $MAINPID
 TimeoutStopSec=30

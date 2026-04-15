@@ -2,7 +2,6 @@ import atexit
 import datetime
 import logging
 import os
-import shutil
 from logging.handlers import RotatingFileHandler
 
 import markdown
@@ -80,8 +79,6 @@ def create_app(test_config=None):
     # Nettoie les handlers hérités
     for handler in logging.root.handlers[:]:
         logging.root.removeHandler(handler)
-    if os.path.exists(app.config["LOG_DIR"]):
-        shutil.rmtree(app.config["LOG_DIR"])
     os.makedirs(app.config["LOG_DIR"], exist_ok=True)
 
     loggers = ["app", "drive", "whatsapp", "nasa", "auth"]

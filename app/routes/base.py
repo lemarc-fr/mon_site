@@ -1,4 +1,5 @@
 import os
+from functools import lru_cache
 
 from flask import Blueprint, render_template
 
@@ -7,10 +8,8 @@ base_bp = Blueprint(
 )
 
 
-@base_bp.app_context_processor
-def dynamic_endpoints():
-    from flask import current_app
-
+@lru_cache(maxsize=1)
+def _build_routes(app):
     exclude = {
         "/static/<path:filename>",
         "/favicon.ico",
@@ -19,7 +18,7 @@ def dynamic_endpoints():
         "/ads.txt",
     }
     routes = []
-    for rule in current_app.url_map.iter_rules():
+    for rule in app.url_map.iter_rules():
         url = rule.rule
         if (
             url in exclude
@@ -33,7 +32,14 @@ def dynamic_endpoints():
         name = url.strip("/") or "Accueil"
         name = name.replace("_", " ").capitalize()
         routes.append({"url": url, "name": name})
-    return dict(routes=routes)
+    return routes
+
+
+@base_bp.app_context_processor
+def dynamic_endpoints():
+    from flask import current_app
+
+    return dict(routes=_build_routes(current_app._get_current_object()))
 
 
 @base_bp.app_template_filter("file_icon_class")

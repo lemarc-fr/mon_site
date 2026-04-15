@@ -1,5 +1,6 @@
 import json
 import os
+from functools import lru_cache
 
 import markdown
 from flask import Blueprint, render_template
@@ -18,11 +19,15 @@ def index():
     return render_template("index.html")
 
 
+@lru_cache(maxsize=1)
+def _load_about_content():
+    with open("app/static/main/about.md", encoding="utf-8") as f:
+        return markdown.markdown(f.read())
+
+
 @main_bp.route("/about")
 def about():
-    with open("app/static/main/about.md", encoding="utf-8") as f:
-        content = markdown.markdown(f.read())
-    return render_template("about.html", content=content)
+    return render_template("about.html", content=_load_about_content())
 
 
 @main_bp.route("/csvision")
@@ -34,10 +39,13 @@ def csvision():
 def asciiart():
     return render_template("ascii_art.html")
 
+
+@lru_cache(maxsize=1)
 def load_fourier_manifest():
     manifest_path = os.path.join(main_bp.static_folder, 'webpack/manifest.json')
     with open(manifest_path) as f:
         return json.load(f)
+
 
 @main_bp.route("/Art_Fourier")
 def fourier():

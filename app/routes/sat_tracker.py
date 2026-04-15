@@ -1,5 +1,6 @@
 import json
 import os
+from functools import lru_cache
 
 from flask import Blueprint, render_template
 
@@ -11,10 +12,13 @@ sat_bp = Blueprint(
     static_folder="../static/sat_tracker",
 )
 
+
+@lru_cache(maxsize=1)
 def load_sat_manifest():
     manifest_path = os.path.join(sat_bp.static_folder, 'webpack/manifest.json')
     with open(manifest_path) as f:
         return json.load(f)
+
 
 @sat_bp.route("/")
 def index():
