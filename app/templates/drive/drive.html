@@ -4,6 +4,8 @@
 {% block head %}
 <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/notebookjs@0.4.2/notebook.min.js"></script>
 {% endblock %}
 
 {% block content %}
@@ -143,7 +145,7 @@ function preview(filePath) {
     const ext = filePath.split('.').pop().toLowerCase();
 
     const supportedImages = ['jpg', 'jpeg', 'png', 'gif'];
-    const supportedText = ['txt', 'py', 'md', 'csv', 'html', 'js', 'json', 'xml', 'yml', 'yaml', 'sh', 'c', 'cpp'];
+    const supportedText = ['txt', 'py', 'md', 'csv', 'html', 'js', 'json', 'xml', 'yml', 'yaml', 'sh', 'c', 'cpp', 'h'];
     const supportedPDF = ['pdf'];
     const supportedDocx = ['docx'];
 
@@ -200,6 +202,16 @@ function preview(filePath) {
                 container.innerHTML = "<p>Erreur lors du rendu du fichier DOCX.</p>";
             });
     }
+else if (ext === "ipynb") {
+    const fullUrl = `${window.location.origin}${url}`;
+    const basthonUrl = `https://notebook.basthon.fr/?from=${encodeURIComponent(fullUrl)}`;
+    container.innerHTML = `
+        <p>Aperçu Jupyter interactif :</p>
+        <a href="${basthonUrl}" target="_blank" rel="noopener" class="btn btn-primary">
+            <i class="fa fa-external-link-alt"></i> Ouvrir dans Basthon
+        </a>
+    `;
+}
     else {
         container.innerHTML = "<p>Aperçu non disponible pour ce type de fichier.</p>";
     }
