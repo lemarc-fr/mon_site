@@ -2,7 +2,7 @@ import os
 import zipfile
 from io import BytesIO
 
-from flask import Blueprint, abort, current_app, render_template, request, send_file
+from flask import Blueprint, abort, current_app, render_template, request, send_file, make_response
 
 drive_bp = Blueprint(
     "drive", __name__, template_folder="../templates/drive", static_folder="../static/drive"
@@ -123,22 +123,26 @@ def drive_download_bulk():
 
     return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
 
-
 @drive_bp.route("/drive_preview")
 def drive_preview():
     path = request.args.get("path")
-
-    # sécurité : reconstruire chemin absolu
     abs_path = os.path.realpath(os.path.join(BASE_DRIVE, path))
 
     if not abs_path.startswith(BASE_DRIVE):
         abort(403)
     ext = os.path.splitext(abs_path)[1].lower()
 
-    if ext in [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".docx"]:
+    if ext == ".ipynb":
+        with open(abs_path, encoding="utf-8", errors="ignore") as f:
+            content = f.read()
+        resp = make_response(content)
+        resp.headers["Content-Type"] = "application/json"
+        resp.headers["Access-Control-Allow-Origin"] = "https://notebook.basthon.fr"
+        return resp
+    elif ext in [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".docx"]:
         return send_file(abs_path)
     elif ext in [".txt", ".md", ".csv", ".html", ".js", ".py", ".cpp", ".h", ".c"]:
         with open(abs_path, encoding="utf-8", errors="ignore") as f:
             return f.read()
     else:
-        abort(415)  # Unsupported Media Type
+        abort(415)

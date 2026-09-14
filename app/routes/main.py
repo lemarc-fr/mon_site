@@ -16,7 +16,9 @@ main_bp = Blueprint(
 @main_bp.route("/")
 def index():
     return render_template("index.html")
-
+@main_bp.route("/app")
+def sofia():
+    return render_template("app.html")
 
 @main_bp.route("/about")
 def about():
