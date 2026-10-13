@@ -1,23 +1,39 @@
 import os
+import unicodedata
+from functools import wraps
 from pathlib import Path
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
+    flash,
+    redirect,
     render_template,
     request,
-    abort,
-    send_from_directory,
     url_for,
-    redirect,
 )
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from app.models.user import User
+
+from . import drive as drive_routes
 
 admin_bp = Blueprint(
     "admin", __name__, template_folder="../templates/admin", static_folder="../static/admin"
 )
+
+
+def admin_required(view):
+    """Réserve une vue aux administrateurs, en plus du contrôle global des routes /admin."""
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.has_role("admin"):
+            abort(401)
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 @admin_bp.route("/")
@@ -92,3 +108,69 @@ def _tail_file(path, max_bytes=100_000):
 @login_required
 def show_ip():
     return f"Ton IP vue par Flask : {request.remote_addr}"
+
+
+@admin_bp.route("/upload", methods=["GET", "POST"])
+@login_required
+@admin_required
+def upload():
+    """Ajoute des documents dans un dossier du drive."""
+    base = drive_routes.BASE_DRIVE
+    folders = _drive_folders(base)
+
+    if request.method == "POST":
+        folder = request.form.get("folder", "")
+        files = [f for f in request.files.getlist("files") if f and f.filename]
+        if folder not in folders:
+            flash("Dossier de destination invalide.")
+            return redirect(url_for("admin.upload"))
+        if not files:
+            flash("Aucun fichier sélectionné.")
+            return redirect(url_for("admin.upload", folder=folder))
+
+        target_dir = os.path.realpath(os.path.join(base, folder))
+        for file in files:
+            name = _safe_filename(file.filename)
+            if name is None:
+                flash(f"« {file.filename} » : nom de fichier invalide.")
+                continue
+            destination = os.path.join(target_dir, name)
+            if not os.path.realpath(destination).startswith(base + os.sep):
+                flash(f"« {name} » : emplacement refusé.")
+                continue
+            if os.path.exists(destination):
+                flash(f"« {name} » existe déjà dans ce dossier, il n'a pas été remplacé.")
+                continue
+            file.save(destination)
+            current_app.drive_logger.info(
+                f"[{request.remote_addr}] Upload par {current_user.username} : {destination}"
+            )
+            flash(f"« {name} » a été ajouté au drive.", "success")
+            if "git" in name.lower():
+                flash(
+                    f"« {name} » contient « git » : l'explorateur du drive ne l'affichera pas.",
+                    "warning",
+                )
+        return redirect(url_for("admin.upload", folder=folder))
+
+    selected = request.args.get("folder", "")
+    return render_template("admin/upload.html", folders=folders, selected=selected)
+
+
+def _drive_folders(base):
+    """Dossiers du drive en chemins relatifs ("" pour la racine), sauf ceux masqués par le drive."""
+    folders = [""]
+    for root, dirs, _files in os.walk(base):
+        dirs[:] = [d for d in dirs if "git" not in d.lower() and not d.startswith(".")]
+        for d in dirs:
+            folders.append(os.path.relpath(os.path.join(root, d), base).replace(os.sep, "/"))
+    return sorted(folders, key=str.lower)
+
+
+def _safe_filename(filename):
+    """Nom de fichier sans chemin ni caractère de contrôle (les accents sont conservés), ou None."""
+    name = unicodedata.normalize("NFC", filename).replace("\\", "/").split("/")[-1]
+    name = "".join(c for c in name if c.isprintable()).strip()
+    if not name or name.startswith("."):
+        return None
+    return name
