@@ -80,10 +80,10 @@
     <div class="container mt-4">
 
         {# Bloc pour les messages flash visibles partout #}
-        {% with messages = get_flashed_messages() %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            {% for message in messages %}
-            <div class="alert alert-danger">{{ message }}</div>
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category if category in ['success', 'warning'] else 'danger' }}">{{ message }}</div>
             {% endfor %}
         {% endif %}
         {% endwith %}

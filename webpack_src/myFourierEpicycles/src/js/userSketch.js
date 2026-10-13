@@ -75,6 +75,15 @@ export let userSketch = function (pFIVE) {
         path = reconstructPath(signal, K, Math.max(2 * signal.numPoints, 400)).map(toCanvas);
         pathK = K;
       }
+      //The user's drawing, in grey behind the path traced by the epicycles.
+      pFIVE.stroke(125, 140, 150);
+      pFIVE.strokeWeight(2);
+      pFIVE.beginShape();
+      for (let p of drawing) {
+        pFIVE.vertex(p.x, p.y);
+      }
+      pFIVE.endShape();
+
       const { fourierX, fourierY } = signal;
       let vx = epiCycles(pFIVE, fourierX.terms, K, time, pFIVE.width / 2 + fourierX.mean, 100, 0, X_COLOR);
       let vy = epiCycles(pFIVE, fourierY.terms, K, time, 100, pFIVE.height / 2 - fourierY.mean, -pFIVE.HALF_PI, Y_COLOR);
