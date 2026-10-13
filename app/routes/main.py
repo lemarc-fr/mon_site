@@ -26,12 +26,12 @@ def about():
         content = markdown.markdown(f.read())
     return render_template("about.html", content=content)
 
-
+'''
 @main_bp.route("/csvision")
 def csvision():
     return render_template("csvision.html")
 
-
+'''
 @main_bp.route("/ascii_art")
 def asciiart():
     return render_template("ascii_art.html")
