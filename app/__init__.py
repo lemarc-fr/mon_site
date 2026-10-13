@@ -110,8 +110,8 @@ def create_app(test_config=None):
     app.register_blueprint(external_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
-    app.register_blueprint(nasa_bp, url_prefix="/nasa")
-    app.register_blueprint(sat_bp, url_prefix="/sat")
+    # app.register_blueprint(nasa_bp, url_prefix="/nasa")
+    # app.register_blueprint(sat_bp, url_prefix="/sat")
     app.register_blueprint(base_bp)
     app.register_blueprint(auth_bp, url_prefix="/auth")
 
