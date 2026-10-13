@@ -11,6 +11,15 @@
 {% block content %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
 
+<style>
+    .docx-fit {
+        overflow: hidden;
+    }
+    .docx-fit > .docx-wrapper {
+        margin: 0 auto;
+    }
+</style>
+
 <div class="container mt-4">
     <h1>Explorateur de fichiers</h1>
 
@@ -137,10 +146,28 @@ function escapeHtml(text) {
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
 }
+let docxObserver = null;
+
+// Met les pages d'un docx à l'échelle de la largeur du cadre : sans cela, une page plus large que le cadre
+// déborde des deux côtés (le rendu est centré) et sa partie gauche devient inaccessible.
+function fitDocx(box) {
+    const wrapper = box.querySelector(".docx-wrapper");
+    if (!wrapper) return;
+    wrapper.style.width = "max-content";
+    wrapper.style.transformOrigin = "top left";
+    const scale = Math.min(1, box.clientWidth / wrapper.offsetWidth);
+    wrapper.style.transform = `scale(${scale})`;
+    box.style.height = `${wrapper.offsetHeight * scale}px`;
+}
+
 function preview(filePath) {
     const container = document.getElementById('preview-container');
     const placeholder = document.getElementById('preview-empty');
     if (placeholder) placeholder.remove();
+    if (docxObserver) {
+        docxObserver.disconnect();
+        docxObserver = null;
+    }
 
     const ext = filePath.split('.').pop().toLowerCase();
 
@@ -182,12 +209,14 @@ function preview(filePath) {
             });
     }
     else if (ext === "docx") {
-        const url = `/drive/drive_preview?path=${encodeURIComponent(filePath)}`;
         container.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "docx-fit";
+        container.appendChild(box);
         fetch(url)
             .then(resp => resp.arrayBuffer())
             .then(buffer => {
-                // rendu via docx-preview : largeur de page fixe dans un conteneur scrollable
+                // rendu via docx-preview : les pages gardent leur largeur réelle (ex. 21 cm), puis tout est mis à l'échelle du cadre
                 const options = {
                     inWrapper: true,
                     className: 'docx',
@@ -195,8 +224,14 @@ function preview(filePath) {
                     ignoreHeight: false,
                     breakPages: true
                 };
-                docx.renderAsync(buffer, container, undefined, options)
-                    .then(() => console.log("Aperçu docx terminé"));
+                return docx.renderAsync(buffer, box, undefined, options);
+            })
+            .then(() => {
+                fitDocx(box);
+                // Réajuste quand le cadre change de largeur ou quand les images du document finissent de charger.
+                docxObserver = new ResizeObserver(() => fitDocx(box));
+                docxObserver.observe(box);
+                docxObserver.observe(box.querySelector(".docx-wrapper"));
             })
             .catch(err => {
                 container.innerHTML = "<p>Erreur lors du rendu du fichier DOCX.</p>";
