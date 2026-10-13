@@ -1,7 +1,8 @@
-import { imageHandlerCache } from "./baseCacheHandler.js";
 import { imageHandler, BASE } from "./baseHandler.js";
 import { mainPathFinder } from "./mainSketcher.js";
-import { addScrollEvenListener, optimiseSvg, cacheHasItem, getFromStorage } from "./util.js";
+import { addScrollEvenListener, optimiseSvg } from "./util.js";
+import { initControls } from "./controls.js";
+import { initMathPanel } from "./mathPanel.js";
 //Images
 import Deer from "../images/Deer.svg";
 import Tux from "../images/tux.svg";
@@ -15,6 +16,13 @@ const imageNames = {
   dragon: Dragon,
 };
 
+const imageLabels = {
+  deer: "Cerf",
+  epl: "EPL",
+  tux: "Tux",
+  dragon: "Dragon",
+};
+
 for (let n in imageNames) {
   document.getElementById(n).src = imageNames[n]; //Adding source to image, as webpack.
 
@@ -25,16 +33,19 @@ for (let n in imageNames) {
   document.getElementById(n).addEventListener("click", (e) => {
     e.preventDefault();
     BASE.removeP5();
-    handleCache(n);
+    imageHandler(n, imageLabels[n], imageNames[n]);
   });
 }
+
+initControls();
+initMathPanel();
 
 //Start with deer being drawn.
 window.addEventListener(
   "load",
   (e) => {
     e.preventDefault();
-    handleCache("deer");
+    imageHandler("deer", imageLabels.deer, imageNames.deer);
   },
   { once: true },
 );
@@ -42,17 +53,8 @@ window.addEventListener(
 //Add event listener to some canvases, only animate when in viewbox.
 addScrollEvenListener(BASE);
 
-function handleCache(key) {
-  //Check cache for entry.
-  if (cacheHasItem(key)) {
-    const cachEntry = getFromStorage(key);
-    imageHandlerCache(BASE, cachEntry.fourierX, cachEntry.fourierY);
-  } else {
-    imageHandler(key, imageNames[key]);
-  }
-}
-
-Dropzone.options.myDropzone = {
+//The upload form is disabled on the page, Dropzone is only there when it is.
+if (typeof Dropzone !== "undefined") Dropzone.options.myDropzone = {
   addRemoveLinks: true,
   acceptedFiles: "image/jpeg,image/png,image/svg+xml",
   maxFiles: 1,

@@ -1,5 +1,5 @@
 import { pathfinderImage, pathfinderSVG } from "./findPath.js";
-import { dft } from "./fourier.js";
+import { fourierSeries } from "./fourier.js";
 import { epiCycles } from "./epicycles.js";
 import { userSketch } from "./userSketch.js";
 import { removeCanvas, addScrollEvenListener } from "./util.js";
@@ -36,10 +36,9 @@ function myhandler(arr) {
   let customSketch = function (pFIVE) {
     var x = [];
     let y = [];
-    let fourierX = [];
-    let fourierY = [];
     let allFourierX = [];
     let allFourierY = [];
+    let numPoints = [];
 
     let time = 0;
     let localTime = 0;
@@ -58,28 +57,11 @@ function myhandler(arr) {
           x.push(subpath[i].x);
           y.push(subpath[i].y);
         }
-        //TODO: Add scale for users to dictate how many epicycles.
-        const scale = 0.9; //A number in the interval (0, 1].
-        const minAmplitude = 0.01;
-        const maxAmplitude = 120;
 
-        fourierX = dft(pFIVE, x).filter(
-          (f) => f.amp > minAmplitude && f.amp < maxAmplitude
-        );
-        fourierY = dft(pFIVE, y).filter(
-          (f) => f.amp > minAmplitude && f.amp < maxAmplitude
-        );
-
-        //The cycles are being drawn in order of frequency. e.g. C0, C1, ... Where C1 has a frequency. Recall frequency is k and we are calulating Ck.
-
-        fourierX = fourierX.slice(0, Math.floor(scale * fourierX.length));
-        fourierY = fourierY.slice(0, Math.floor(scale * fourierY.length));
-
-        fourierX.sort((a, b) => b.amp - a.amp);
-        fourierY.sort((a, b) => b.amp - a.amp);
-
-        allFourierX.push(fourierX);
-        allFourierY.push(fourierY);
+        //The constant terms (the means) are left out so every path is drawn around the chains' origins.
+        allFourierX.push(fourierSeries(x).terms);
+        allFourierY.push(fourierSeries(y).terms);
+        numPoints.push(x.length);
 
         x.length = 0;
         y.length = 0;
@@ -87,24 +69,8 @@ function myhandler(arr) {
     };
     pFIVE.draw = function () {
       pFIVE.background(255, 255, 255);
-      let vx = epiCycles(
-        pFIVE,
-        localTime,
-        250,
-        500,
-        0,
-        allFourierX[currSVGPath],
-        false
-      );
-      let vy = epiCycles(
-        pFIVE,
-        localTime,
-        550,
-        200,
-        pFIVE.HALF_PI,
-        allFourierY[currSVGPath],
-        false
-      );
+      let vx = epiCycles(pFIVE, allFourierX[currSVGPath], Infinity, localTime, 250, 500, 0, "#2f4858");
+      let vy = epiCycles(pFIVE, allFourierY[currSVGPath], Infinity, localTime, 550, 200, pFIVE.HALF_PI, "#2f4858");
       let v = pFIVE.createVector(vx.x, vy.y); //As we want coordinate from fourierX and y from fourierY.
       currPath[currSVGPath].push(v);
       pFIVE.line(vx.x, vx.y, v.x, v.y); //Draw the x coordinates of drawing.
@@ -121,7 +87,7 @@ function myhandler(arr) {
         pFIVE.endShape();
       }
 
-      const dt = pFIVE.TWO_PI / allFourierY[currSVGPath].length;
+      const dt = pFIVE.TWO_PI / numPoints[currSVGPath];
       //Should be 2pi a full cycle per frame / the number of fourier coefficents.
       localTime += dt;
 
