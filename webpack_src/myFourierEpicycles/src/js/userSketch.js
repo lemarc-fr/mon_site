@@ -1,53 +1,42 @@
-import { dft } from "./fourier.js";
 import { epiCycles } from "./epicycles.js";
+import { analyse, reconstructPath, setSource, state as page } from "./signal.js";
+
+//Chain colors of the dark drawing board: the dark theme steps of --fx-x and --fx-y.
+const X_COLOR = "#e8607c";
+const Y_COLOR = "#4a90ec";
 
 export let userSketch = function (pFIVE) {
   const USER = 0;
   const FOURIER = 1;
   //2 states eitehr we are taking user input or we completing a fourier transform.
 
-  let x = [];
-  let y = [];
-  let fourierX = [];
-  let fourierY = [];
+  let signal = null;
   let time = 0;
   let path = [];
+  let pathK = null;
   let drawing = [];
   let state = -1; //To begin width state is negative one i.e. not in user or fft.
 
   pFIVE.mouseDown = function () {
     state = USER; //Click mouse state user.
     drawing = [];
-    x = [];
-    y = [];
     time = 0;
-    path = [];
   };
 
   pFIVE.mouseUp = function () {
-    state = FOURIER; //release mouse state fourier.
-    const skip = 1;
-    for (let i = 0; i < drawing.length; i += skip) {
-      x.push(drawing[i].x);
-      y.push(drawing[i].y);
+    if (state !== USER) {
+      return;
     }
-    //TODO: Add scale for users to dictate how many epicycles.
-    const scale = 1; //A number in the interval (0, 1].
-    const minAmplitude = 0.01;
-    const maxAmplitude = 120;
-
-    fourierX = dft(pFIVE, x).filter(
-      (f) => f.amp > minAmplitude && f.amp < maxAmplitude
-    );
-    fourierY = dft(pFIVE, y).filter(
-      (f) => f.amp > minAmplitude && f.amp < maxAmplitude
-    );
-
-    fourierX = fourierX.slice(0, Math.floor(scale * fourierX.length));
-    fourierY = fourierY.slice(0, Math.floor(scale * fourierY.length));
-
-    fourierX.sort((a, b) => b.amp - a.amp);
-    fourierY.sort((a, b) => b.amp - a.amp);
+    if (drawing.length < 3) {
+      state = -1; //A click is not a drawing.
+      return;
+    }
+    state = FOURIER; //release mouse state fourier.
+    //Points from the centre of the canvas, y pointing up.
+    const points = drawing.map((p) => ({ x: p.x - pFIVE.width / 2, y: pFIVE.height / 2 - p.y }));
+    signal = analyse("Votre dessin", points);
+    pathK = null;
+    setSource("drawing", signal);
   };
 
   pFIVE.setup = function () {
@@ -69,51 +58,53 @@ export let userSketch = function (pFIVE) {
 
   pFIVE.draw = function () {
     pFIVE.background(47, 72, 88);
+    pFIVE.noFill();
 
     if (state == USER) {
-      //If drawing need to record the points relative to window. i.e. center.
-      let point = pFIVE.createVector(
-        pFIVE.mouseX - pFIVE.width / 2,
-        pFIVE.mouseY - pFIVE.height / 2
-      );
-      drawing.push(point); //Push point to drawing.
+      drawing.push(pFIVE.createVector(pFIVE.mouseX, pFIVE.mouseY)); //Push point to drawing.
       pFIVE.stroke(255);
-      pFIVE.noFill();
       pFIVE.beginShape(); //Render what the user is drawing.
       for (let p of drawing) {
-        pFIVE.vertex(p.x + pFIVE.width / 2, p.y + pFIVE.height / 2);
+        pFIVE.vertex(p.x, p.y);
       }
       pFIVE.endShape();
     } else if (state == FOURIER) {
-      let vx = epiCycles(pFIVE, time, pFIVE.width / 2, 100, 0, fourierX, true);
-      let vy = epiCycles(
-        pFIVE,
-        time,
-        100,
-        pFIVE.height / 2,
-        pFIVE.HALF_PI,
-        fourierY,
-        true
-      );
+      const K = page.K;
+      if (K !== pathK) {
+        //Path drawn by the K largest terms of each coordinate.
+        path = reconstructPath(signal, K, Math.max(2 * signal.numPoints, 400)).map(toCanvas);
+        pathK = K;
+      }
+      const { fourierX, fourierY } = signal;
+      let vx = epiCycles(pFIVE, fourierX.terms, K, time, pFIVE.width / 2 + fourierX.mean, 100, 0, X_COLOR);
+      let vy = epiCycles(pFIVE, fourierY.terms, K, time, 100, pFIVE.height / 2 - fourierY.mean, -pFIVE.HALF_PI, Y_COLOR);
       let v = pFIVE.createVector(vx.x, vy.y);
-      path.push(v);
+      pFIVE.stroke(255, 255, 255, 140);
       pFIVE.line(vx.x, vx.y, v.x, v.y);
       pFIVE.line(vy.x, vy.y, v.x, v.y);
 
+      pFIVE.stroke(255);
+      pFIVE.strokeWeight(2);
       pFIVE.beginShape();
-      pFIVE.noFill();
-      for (let i = 0; i < path.length; i++) {
+      const last = Math.floor((time / pFIVE.TWO_PI) * path.length) + 1;
+      for (let i = 0; i < Math.min(last, path.length); i++) {
         pFIVE.vertex(path[i].x, path[i].y);
       }
+      pFIVE.vertex(v.x, v.y);
       pFIVE.endShape();
+      pFIVE.strokeWeight(1);
 
-      const dt = pFIVE.TWO_PI / fourierY.length;
+      //Replays the drawing at the speed it was drawn.
+      const dt = pFIVE.TWO_PI / Math.max(signal.numPoints, 100);
       time += dt;
 
       if (time > pFIVE.TWO_PI) {
         time = 0;
-        path = [];
       }
     }
   };
+
+  function toCanvas(p) {
+    return { x: pFIVE.width / 2 + p.x, y: pFIVE.height / 2 - p.y };
+  }
 };

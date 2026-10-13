@@ -4,6 +4,9 @@
 Épicycles de Fourier
 {% endblock %}
 {% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='main/fourier_style.css') }}">
 {% endblock %}
 {% block content %}
@@ -30,6 +33,7 @@
                     <li><strong>Choisissez une image ci-dessous</strong> pour voir sa transformation en épicycles de Fourier</li>
                     <li><strong>Ou dessinez votre propre forme</strong> dans le canvas interactif en bas de page</li>
                     <li>Les cercles en rotation vont dessiner votre forme en temps réel !</li>
+                    <li>Faites varier le <strong>nombre d'épicycles</strong> et suivez, dans <a href="#fx-math">le processus mathématique</a>, chaque étape du calcul avec les vraies valeurs de la décomposition</li>
                 </ol>
             </div>
         </div>
@@ -76,16 +80,287 @@
       </table>
     </div>
 
+    <div class="container fx-controls">
+        <div class="row g-3 align-items-center justify-content-center">
+            <div class="col-md-6">
+                <label for="fx-k-example" class="form-label mb-0">
+                    Épicycles par coordonnée : <strong class="fx-k-value" data-source="example">–</strong>
+                </label>
+                <input type="range" class="form-range fx-k-slider" id="fx-k-example" data-source="example" min="0" max="0" value="0" step="1">
+            </div>
+            <div class="col-auto">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="fx-show-original" checked>
+                    <label class="form-check-label" for="fx-show-original">Contour d'origine</label>
+                </div>
+            </div>
+            <div class="col-auto">
+                Énergie conservée : <strong class="fx-power-value" data-source="example">–</strong>
+            </div>
+        </div>
+        <p class="fx-legend text-muted small mb-0">
+            <span class="fx-key fx-key-x"></span>chaîne de \(x(t)\), lue horizontalement
+            <span class="fx-key fx-key-y ms-3"></span>chaîne de \(y(t)\), tournée d'un quart de tour et lue verticalement
+        </p>
+    </div>
+
     <!-- User Drawing Section -->
     <div class="container text-center my-5">
         <h3 class="mb-3">
             <i class="fas fa-pencil-alt me-2"></i>Dessinez votre propre forme !
         </h3>
         <p class="text-muted mb-4">
-            Utilisez votre souris ou votre doigt pour dessiner dans le canvas ci-dessous
+            Utilisez votre souris ou votre doigt pour dessiner dans le canvas ci-dessous.
+            Sa décomposition s'affiche ensuite dans <a href="#fx-math">le processus mathématique</a>.
         </p>
     </div>
     <div id="draw-yourself"></div>
+    <div class="container fx-controls">
+        <div class="row g-3 align-items-center justify-content-center">
+            <div class="col-md-6">
+                <label for="fx-k-drawing" class="form-label mb-0">
+                    Épicycles par coordonnée : <strong class="fx-k-value" data-source="drawing">–</strong>
+                </label>
+                <input type="range" class="form-range fx-k-slider" id="fx-k-drawing" data-source="drawing" min="0" max="0" value="0" step="1" disabled>
+            </div>
+            <div class="col-auto">
+                Énergie conservée : <strong class="fx-power-value" data-source="drawing">–</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mathematical process Section -->
+    {% raw %}
+    <section id="fx-math" class="container my-5">
+        <h3 class="text-center mb-2">
+            <i class="fas fa-square-root-alt me-2"></i>Le processus mathématique, pas à pas
+        </h3>
+        <p class="text-center text-muted mb-4">
+            Chaque étape est calculée en direct dans votre navigateur : les nombres et les courbes ci-dessous sont ceux qui pilotent l'animation.
+        </p>
+
+        <div class="card shadow-sm mb-4 fx-toolbar">
+            <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small mb-1">Signal analysé</div>
+                    <div class="btn-group" role="group" aria-label="Signal analysé">
+                        <button type="button" class="btn btn-outline-secondary fx-source" data-source="example" id="fx-source-example">Exemple</button>
+                        <button type="button" class="btn btn-outline-secondary fx-source" data-source="drawing" disabled>Votre dessin</button>
+                    </div>
+                </div>
+                <dl class="fx-stats mb-0">
+                    <div><dt>Points \(N\)</dt><dd id="fx-stat-n">–</dd></div>
+                    <div><dt>Fréquences par coordonnée</dt><dd id="fx-stat-freq">–</dd></div>
+                    <div><dt>Épicycles conservés \(K\)</dt><dd class="fx-k-value">–</dd></div>
+                    <div><dt>Énergie conservée</dt><dd class="fx-power-value">–</dd></div>
+                    <div><dt>Erreur quadratique moyenne</dt><dd id="fx-stat-rms">–</dd></div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="card shadow-sm mb-4 fx-step">
+            <div class="card-header"><span class="fx-step-number">1</span>Du dessin au signal</div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <p>
+                            On parcourt le contour et on relève \(N\) points successifs
+                            \(P_n = (x_n, y_n)\), pour \(n = 0, \dots, N-1\). À chaque point on associe un instant
+                            \[ t_n = \frac{2\pi n}{N} \in [0, 2\pi[ \]
+                            La forme devient ainsi deux signaux périodiques : l'abscisse \(x(t)\) et l'ordonnée \(y(t)\).
+                            Chacun sera décomposé séparément.
+                        </p>
+                        <div class="fx-tex" id="fx-tex-samples"></div>
+                        <p class="small text-muted">
+                            Coordonnées en pixels, mesurées depuis le centre du dessin, axe \(y\) vers le haut.
+                            Le signal étant périodique, la fin du tracé est implicitement reliée à son début.
+                        </p>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="row g-2">
+                            <div class="col-sm-5">
+                                <figure class="fx-figure mb-0">
+                                    <canvas class="fx-plot" id="fx-c-sampling" role="img" aria-label="Points échantillonnés sur le contour"></canvas>
+                                </figure>
+                            </div>
+                            <div class="col-sm-7">
+                                <figure class="fx-figure mb-0">
+                                    <canvas class="fx-plot" id="fx-c-signals" role="img" aria-label="Signaux x(t) et y(t)"></canvas>
+                                </figure>
+                            </div>
+                        </div>
+                        <p class="fx-caption">
+                            Le point \(P(t)\) parcourt le contour ; ses deux coordonnées, tracées en fonction de \(t\), forment les signaux
+                            <span class="fx-key fx-key-x"></span>\(x(t)\) et <span class="fx-key fx-key-y"></span>\(y(t)\).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="card shadow-sm mb-4 fx-step">
+            <div class="card-header"><span class="fx-step-number">2</span>La transformée de Fourier discrète</div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <p>Pour chaque fréquence \(k\), on calcule le coefficient complexe</p>
+                        \[ c_k = \frac{1}{N} \sum_{n=0}^{N-1} x_n \, e^{-i k t_n} = \frac{1}{N} \sum_{n=0}^{N-1} x_n \, e^{-2i\pi k n / N} \]
+                        <p>
+                            Il compare le signal à une rotation qui fait \(k\) tours pendant que le point parcourt le contour :
+                            son module \(|c_k|\) mesure l'amplitude de cette rotation dans le signal, son argument \(\arg c_k\) sa phase.
+                        </p>
+                        <p>
+                            Le signal étant réel, \(c_{N-k} = \overline{c_k}\) : les fréquences \(k\) et \(N-k\) (c'est-à-dire \(-k\))
+                            se regroupent en un seul cosinus. On obtient la série de Fourier du signal :
+                        </p>
+                        \[ x(t_n) = a_0 + \sum_{k=1}^{N/2} A_k \cos(k\,t_n + \varphi_k) \]
+                        \[ a_0 = c_0, \quad A_k = 2\,|c_k|, \quad \varphi_k = \arg c_k \]
+                        <p>
+                            L'égalité est exacte aux \(N\) points : la décomposition ne perd aucune information.
+                            Le terme constant \(a_0\) est la position moyenne du contour.
+                        </p>
+                        <div class="fx-tex" id="fx-tex-coef"></div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <p class="fx-legend text-muted small mb-0">
+                                <span class="fx-key fx-key-x"></span>\(A_k\) de \(x(t)\), vers le haut
+                                <span class="fx-key fx-key-y ms-3"></span>\(A_k\) de \(y(t)\), vers le bas
+                                <span class="fx-key fx-key-faint ms-3"></span>termes écartés
+                            </p>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="fx-log-scale">
+                                <label class="form-check-label small" for="fx-log-scale">Échelle logarithmique</label>
+                            </div>
+                        </div>
+                        <figure class="fx-figure mb-0">
+                            <canvas class="fx-plot" id="fx-c-spectrum" role="img" aria-label="Spectre d'amplitude de x(t) et y(t)"></canvas>
+                            <div class="fx-tooltip" id="fx-spectrum-tooltip" hidden></div>
+                        </figure>
+                        <p class="fx-caption" id="fx-spectrum-caption"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="card shadow-sm mb-4 fx-step">
+            <div class="card-header"><span class="fx-step-number">3</span>La décomposition en sinusoïdes</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <span class="text-muted small">Coordonnée décomposée (étapes 3 et 4)</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Coordonnée décomposée">
+                        <input type="radio" class="btn-check" name="fx-axis" id="fx-axis-x" value="x" autocomplete="off" checked>
+                        <label class="btn btn-outline-secondary" for="fx-axis-x"><span class="fx-key fx-key-x"></span>\(x(t)\)</label>
+                        <input type="radio" class="btn-check" name="fx-axis" id="fx-axis-y" value="y" autocomplete="off">
+                        <label class="btn btn-outline-secondary" for="fx-axis-y"><span class="fx-key fx-key-y"></span>\(y(t)\)</label>
+                    </div>
+                </div>
+                <p>
+                    Triés par amplitude décroissante, les termes de la série forment la décomposition du signal :
+                    il est exactement la somme de la constante \(a_0\) et de ces cosinus.
+                </p>
+                <div class="fx-tex fx-tex-scroll" id="fx-tex-series"></div>
+                <div class="row g-4 mt-1">
+                    <div class="col-lg-7">
+                        <figure class="fx-figure mb-0">
+                            <canvas class="fx-plot" id="fx-c-components" role="img" aria-label="Signal et ses plus grandes composantes sinusoïdales"></canvas>
+                        </figure>
+                        <p class="fx-caption">
+                            En haut, le signal ; en dessous, ses plus grandes composantes \(A_k \cos(k t + \varphi_k)\),
+                            toutes à la même échelle verticale.
+                        </p>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="table-responsive">
+                            <table class="table table-sm fx-table mb-0">
+                                <caption class="fx-caption" id="fx-table-caption"></caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Rang</th>
+                                        <th scope="col">\(k\)</th>
+                                        <th scope="col">\(c_k\)</th>
+                                        <th scope="col">\(A_k\)</th>
+                                        <th scope="col">\(\varphi_k\) (rad)</th>
+                                        <th scope="col">Énergie</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fx-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="card shadow-sm mb-4 fx-step">
+            <div class="card-header"><span class="fx-step-number">4</span>Des sinusoïdes aux épicycles</div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <p>
+                            Un terme \(A_k \cos(k t + \varphi_k)\) est la projection d'un point qui tourne sur un cercle de rayon \(A_k\),
+                            à raison de \(k\) tours par période, en partant de l'angle \(\varphi_k\) :
+                        </p>
+                        \[ A_k \cos(k t + \varphi_k) = \operatorname{Re}\left( A_k \, e^{i (k t + \varphi_k)} \right) \]
+                        <p>
+                            Pour additionner les termes, on accroche chaque cercle au bout du précédent : c'est la chaîne d'épicycles.
+                            Le bout de la chaîne se trouve exactement à la valeur de la somme.
+                        </p>
+                        <p>
+                            Dans l'animation, la chaîne de \(x(t)\) est lue horizontalement ; celle de \(y(t)\) est tournée d'un quart de tour
+                            pour être lue verticalement. Le point qui combine ces deux lectures trace le dessin.
+                        </p>
+                    </div>
+                    <div class="col-lg-7">
+                        <figure class="fx-figure mb-0">
+                            <canvas class="fx-plot" id="fx-c-chain" role="img" aria-label="Chaîne d'épicycles traçant le signal"></canvas>
+                        </figure>
+                        <p class="fx-caption" id="fx-chain-caption"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="card shadow-sm mb-4 fx-step">
+            <div class="card-header"><span class="fx-step-number">5</span>Reconstruction progressive</div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <p>
+                            En ne gardant que les \(K\) termes les plus grands de chaque coordonnée, on obtient la meilleure approximation
+                            à \(K\) termes au sens des moindres carrés. L'identité de Parseval répartit la variance du signal entre les termes :
+                        </p>
+                        \[ \frac{1}{N} \sum_{n=0}^{N-1} \left( x_n - a_0 \right)^2 = \sum_{k=1}^{N-1} |c_k|^2 \]
+                        <p>
+                            La part des \(|c_k|^2\) conservés est l'énergie conservée ; ceux qu'on écarte donnent exactement
+                            l'erreur quadratique moyenne aux points échantillonnés.
+                        </p>
+                        <label for="fx-k-math" class="form-label mb-0">
+                            Épicycles par coordonnée : <strong class="fx-k-value">–</strong>
+                        </label>
+                        <input type="range" class="form-range fx-k-slider" id="fx-k-math" min="0" max="0" value="0" step="1">
+                        <div class="fx-tex" id="fx-tex-error"></div>
+                    </div>
+                    <div class="col-lg-7">
+                        <figure class="fx-figure mb-0">
+                            <canvas class="fx-plot" id="fx-c-reconstruction" role="img" aria-label="Contour reconstruit avec K termes"></canvas>
+                        </figure>
+                        <p class="fx-caption">
+                            En trait plein, le contour reconstruit avec les \(K\) plus grands termes de chaque coordonnée ; en gris, les points d'origine. Cliquez sur une vignette pour choisir \(K\).
+                        </p>
+                    </div>
+                </div>
+                <div class="fx-thumbs mt-3" id="fx-thumbs" aria-label="Reconstructions pour différentes valeurs de K"></div>
+            </div>
+        </div>
+    </section>
+    {% endraw %}
+
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='main/webpack/' + manifest_fourier['main.js']) }}"></script>
     <script src="{{ url_for('static', filename='main/webpack/' + manifest_fourier['vendors~main.js']) }}"></script>
