@@ -7,6 +7,7 @@ Site web personnel de Marc Brunet, développé avec Flask. Il regroupe plusieurs
 ## Table des matières
 
 - [Architecture](#architecture)
+- [Projets intégrés](#projets-intégrés)
 - [Fonctionnalités](#fonctionnalités)
 - [Installation](#installation)
 - [Déploiement](#déploiement)
@@ -64,11 +65,20 @@ mon_site/
 ├── dev_utils/                  # Outils de développement
 ├── systemd/                    # Config serveur (Gunicorn + Nginx)
 ├── .github/workflows/          # CI/CD GitHub Actions
+├── Plan_de_Classe/             # Projet intégré : générateur de plans de classe (FastAPI)
+├── film_stream/                # Projet intégré : streaming de films (Flask)
+├── mon_api/                    # Projet intégré : API de commande et dashboard (Flask)
 ├── wgsi.py                     # Point d'entrée WSGI
 ├── requirements.txt
 ├── ruff.toml
 └── pytest.ini
 ```
+
+### Projets intégrés
+
+Les anciens dépôts `Plan_de_Classe`, `film_stream` et `mon_api` ont été fusionnés ici avec leur historique Git (`git subtree`). Chacun reste une application indépendante avec ses propres `requirements.txt` et fichiers systemd ; leurs workflows `.github/` d'origine sont conservés dans leur sous-dossier mais ne sont plus exécutés par GitHub Actions.
+
+Le dépôt `Drive` reste séparé et est inclus comme submodule dans `app/static/drive/drive`.
 
 ### Fonctionnement global
 
