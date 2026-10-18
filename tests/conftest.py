@@ -13,6 +13,8 @@ def app_instance(tmp_path):
         "TESTING": True,
         "SQLALCHEMY_DATABASE_URI": f"sqlite:///{test_db_path}",
         "LOG_DIR": str(log_dir),
+        "FILM_STREAM_DATABASE": str(tmp_path / "films.db"),
+        "FILM_STREAM_VIDEO_DIR": str(tmp_path / "video"),
         # Avoid CSRF or other side-effects if forms are introduced later
         "WTF_CSRF_ENABLED": False,
     }

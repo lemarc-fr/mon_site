@@ -60,16 +60,23 @@ jobs:
         run: |
           echo "[4/4] Checking site availability..."
 
-          for i in {1..5}; do
-            STATUS=$(curl -o /dev/null -s -w "%{http_code}" https://lemarc.fr || echo "000")
+          check() {
+            for i in {1..5}; do
+              STATUS=$(curl -o /dev/null -s -w "%{http_code}" "$1" || echo "000")
 
-            if [ "$STATUS" -eq 200 ]; then
-              echo "✅ Deployment successful! Site returned HTTP $STATUS"
-              exit 0
-            else
-              echo "Attempt $i: Site returned HTTP $STATUS, retrying in 5s..."
+              if [ "$STATUS" -eq 200 ]; then
+                echo "✅ $1 returned HTTP $STATUS"
+                return 0
+              fi
+              echo "Attempt $i: $1 returned HTTP $STATUS, retrying in 5s..."
               sleep 5
-            fi
-          done
+            done
 
-          echo "❌ Deployment failed! Site did not return HTTP 200 after 5 attempts."
+            echo "❌ Deployment failed! $1 did not return HTTP 200 after 5 attempts."
+            return 1
+          }
+
+          check https://lemarc.fr
+          check https://lemarc.fr/plan_de_classe/api/health
+          check https://lemarc.fr/stream/
+          check https://api.lemarc.fr/login

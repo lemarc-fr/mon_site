@@ -17,3 +17,13 @@ class Config:
     GOOGLE_CLIENT_SECRET = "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"
     # Liste des satellites à suivre (NORAD CATNR). Ajoutez des IDs ici pour étendre le suivi.
     SAT_TRACKER_NORAD_IDS = [25544, 20580]  # ISS, HST
+
+    # film_stream (/stream)
+    FILM_STREAM_DATABASE = os.path.join(basedir, "instance", "films.db")
+    # Vidéos encodées, servies directement par Nginx en production
+    FILM_STREAM_VIDEO_DIR = os.path.join(basedir, "static", "film_stream", "video")
+    # Archivage des sources originales
+    FILM_STREAM_ARCHIVE_DIR = os.path.expanduser("~/Film")
+    FILM_STREAM_SCRIPT = os.path.join(os.path.dirname(basedir), "bin", "change_film.sh")
+    FILM_STREAM_ADMIN_TOKEN = "changeme_token_secret"  # à changer !
+    FILM_STREAM_MAX_FILMS = 10

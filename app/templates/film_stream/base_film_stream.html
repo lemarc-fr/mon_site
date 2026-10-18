@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Stream{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='film_stream/css/video-js.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='film_stream/css/style.css') }}">
+  <script>
+    // URLs du blueprint, utilisées par les scripts des pages
+    const STREAM_ROOT = {{ url_for('film_stream.index')|tojson }};
+    const STREAM_API = STREAM_ROOT + "api";
+    const STREAM_VIDEO = {{ url_for('static', filename='film_stream/video/')|tojson }};
+  </script>
+</head>
+<body>
+  {% block body %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

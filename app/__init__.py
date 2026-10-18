@@ -84,7 +84,7 @@ def create_app(test_config=None):
         shutil.rmtree(app.config["LOG_DIR"])
     os.makedirs(app.config["LOG_DIR"], exist_ok=True)
 
-    loggers = ["app", "drive", "whatsapp", "nasa", "auth"]
+    loggers = ["app", "drive", "whatsapp", "nasa", "auth", "film_stream"]
     for logger in loggers:
         setattr(
             app,
@@ -98,9 +98,11 @@ def create_app(test_config=None):
         base_bp,
         drive_bp,
         external_bp,
+        film_stream_bp,
         main_bp,
         nasa_bp,
         periodic_fetch,
+        plan_de_classe_bp,
         sat_bp,
         whatsapp_bp,
     )
@@ -110,6 +112,8 @@ def create_app(test_config=None):
     app.register_blueprint(external_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
+    app.register_blueprint(plan_de_classe_bp, url_prefix="/plan_de_classe")
+    app.register_blueprint(film_stream_bp, url_prefix="/stream")
     # app.register_blueprint(nasa_bp, url_prefix="/nasa")
     # app.register_blueprint(sat_bp, url_prefix="/sat")
     app.register_blueprint(base_bp)

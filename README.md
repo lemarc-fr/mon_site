@@ -35,8 +35,10 @@ mon_site/
 │   │   ├── base.py
 │   │   ├── drive.py
 │   │   ├── external.py
+│   │   ├── film_stream.py
 │   │   ├── main.py
 │   │   ├── nasa_image_viewer.py
+│   │   ├── plan_de_classe.py
 │   │   ├── resultats_sondage.py
 │   │   ├── sat_tracker.py
 │   │   └── whatsapp.py
@@ -47,28 +49,33 @@ mon_site/
 │   │   ├── main/about.md
 │   │   ├── nasa_image_viewer/images/
 │   │   ├── sat_tracker/js/sat_tracker.js
+│   │   ├── plan_de_classe/
+│   │   ├── film_stream/        # CSS/JS + video/ (films encodés, non versionnés)
 │   │   └── resultats_sondage/
-│   └── templates/              # Templates Jinja2
-│       ├── base.html
-│       ├── base/
-│       ├── main/
-│       ├── auth/
-│       ├── admin/
-│       ├── nasa_image_viewer/
-│       ├── sat_tracker/
-│       ├── drive/
-│       ├── whatsapp/
-│       └── resultats_sondage/
+│   ├── templates/              # Templates Jinja2
+│   │   ├── base.html
+│   │   ├── base/
+│   │   ├── main/
+│   │   ├── auth/
+│   │   ├── admin/
+│   │   ├── nasa_image_viewer/
+│   │   ├── sat_tracker/
+│   │   ├── drive/
+│   │   ├── whatsapp/
+│   │   ├── plan_de_classe/
+│   │   ├── film_stream/
+│   │   └── resultats_sondage/
+│   └── utils/                  # Logique métier (stats WhatsApp, plan de classe, base film_stream)
 ├── tests/                      # Suite de tests pytest
 │   ├── conftest.py
 │   └── blueprints/
 ├── dev_utils/                  # Outils de développement
 ├── systemd/                    # Config serveur (Gunicorn + Nginx)
 ├── .github/workflows/          # CI/CD GitHub Actions
-├── Plan_de_Classe/             # Projet intégré : générateur de plans de classe (FastAPI)
-├── film_stream/                # Projet intégré : streaming de films (Flask)
-├── mon_api/                    # Projet intégré : API de commande et dashboard (Flask)
-├── wgsi.py                     # Point d'entrée WSGI
+├── mon_api/                    # Application Flask séparée, servie sur api.lemarc.fr
+├── bin/                        # Scripts (build webpack, encodage des films)
+├── docs/                       # Notes de développement
+├── wgsi.py                     # Point d'entrée WSGI unique (lemarc.fr + api.lemarc.fr)
 ├── requirements.txt
 ├── ruff.toml
 └── pytest.ini
@@ -76,9 +83,15 @@ mon_site/
 
 ### Projets intégrés
 
-Les anciens dépôts `Plan_de_Classe`, `film_stream` et `mon_api` ont été fusionnés ici avec leur historique Git (`git subtree`). Chacun reste une application indépendante avec ses propres `requirements.txt` et fichiers systemd ; leurs workflows `.github/` d'origine sont conservés dans leur sous-dossier mais ne sont plus exécutés par GitHub Actions.
+Les anciens dépôts ont été fusionnés ici avec leur historique Git :
+
+- **Plan_de_Classe** → blueprint `/plan_de_classe` (`app/routes/plan_de_classe.py`, logique dans `app/utils/plan_de_classe/`).
+- **film_stream** → blueprint `/stream` (`app/routes/film_stream.py`) ; `stream.lemarc.fr` redirige vers `lemarc.fr/stream`.
+- **mon_api** → application Flask séparée dans `mon_api/`, servie sur `api.lemarc.fr` par le même processus : `wgsi.py` aiguille les requêtes selon le domaine.
 
 Le dépôt `Drive` reste séparé et est inclus comme submodule dans `app/static/drive/drive`.
+
+L'ensemble tourne dans **un seul service systemd** (`systemd/mon_site.service`), derrière **une seule configuration Nginx** (`systemd/nginx.conf.part`), et se déploie avec **un seul workflow** (`.github/workflows/deploy.yml`).
 
 ### Fonctionnement global
 
@@ -126,6 +139,20 @@ Affiche les derniers commits Git du dépôt (via `subprocess`) et le calendrier 
 ### 📊 Résultats de sondage (`/sondage`)
 Affichage de graphiques PNG prégénérés issus d'un sondage.
 
+### 🪑 Plan de classe (`/plan_de_classe`)
+- Éditeur d'élèves et de contraintes (pas à côté, pas ensemble, rang, colonne, voisinage).
+- Détection des contraintes incompatibles, optimisation par recuit simulé et rendu JPEG du plan.
+- CLI : `python -m app.utils.plan_de_classe.main [eleves.json]` (sortie dans `output/`).
+
+### 🎬 Stream (`/stream`)
+- Catalogue de films (10 emplacements) et lecture avec Video.js, sous-titres VTT.
+- Administration (`/stream/admin`, token `FILM_STREAM_ADMIN_TOKEN`) : ajout d'un film depuis un fichier du serveur, encodage H.264/AAC en arrière-plan par `bin/change_film.sh` (ffmpeg), archivage dans `~/Film`.
+- Vidéos dans `app/static/film_stream/video/`, servies directement par Nginx en production.
+
+### 🖥️ mon_api (`api.lemarc.fr`)
+- Tableau de bord de l'état des ordinateurs (Flask-Security) et API JWT (`/api/login`, `/api/computers`).
+- Surveillance toutes les 10 minutes (arp-scan + SSH), exécutée par un seul worker Gunicorn grâce à un verrou fichier.
+
 ### 🛠️ Administration (`/admin`)
 - Tableau de bord avec compteurs (utilisateurs, images).
 - Visualisation des logs applicatifs (100 Ko max par fichier).
@@ -145,7 +172,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Lancer en développement
+# Lancer en développement (mon_site sur http://localhost:5000, mon_api sur http://api.localhost:5000)
 python wgsi.py
 ```
 
@@ -172,7 +199,27 @@ Le site est déployé sur un **Raspberry Pi** via GitHub Actions (déclenchement
 3. Redémarrage du service systemd `mon_site`.
 4. Vérification de santé HTTP.
 
-**Serveur** : Gunicorn (4 workers, port 5000) derrière **Nginx** (HTTPS/TLS 1.2+, reverse proxy).
+**Serveur** : un seul Gunicorn (4 workers × 2 threads, port 5000) derrière **Nginx** (HTTPS/TLS 1.2+, reverse proxy) pour `lemarc.fr`, `stream.lemarc.fr` (redirection) et `api.lemarc.fr`.
+
+### Migration depuis les anciens services (une seule fois, sur le Pi)
+
+```bash
+# 1. Arrêter les anciens services
+sudo systemctl disable --now film_stream plan_de_classe api_app api_web
+
+# 2. Lancer le workflow de déploiement (code + dépendances), puis déplacer les données
+cd /home/Marc/Web/mon_site
+mv ../film_stream/films.db app/instance/films.db
+mkdir -p app/static/film_stream/video && mv ../film_stream/video/* app/static/film_stream/video/
+mkdir -p mon_api/instance && cp ../mon_api/instance/users.db mon_api/instance/
+
+# 3. Installer le service et la configuration Nginx communs
+sudo cp systemd/mon_site.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo certbot certonly --nginx --expand -d lemarc.fr -d stream.lemarc.fr -d api.lemarc.fr
+# remplacer les anciens blocs Nginx (film_stream, plan de classe, mon_api) par systemd/nginx.conf.part
+sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl restart mon_site
+```
 
 ---
 
@@ -192,7 +239,7 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 
 | Fichier | Description |
 |---|---|
-| `wgsi.py` | Point d'entrée WSGI Gunicorn ; lance Flask sur `0.0.0.0:5000` en mode dev. |
+| `wgsi.py` | Point d'entrée WSGI Gunicorn : aiguille `api.lemarc.fr` vers mon_api et le reste vers mon_site, lance la surveillance mon_api ; serveur de dev sur `0.0.0.0:5000`. |
 | `app/__init__.py` | Factory Flask : initialise DB, login manager, blueprints, logs et threads de fond. |
 | `app/config.py` | Configuration centralisée : clés API, URIs, IDs satellites ISS et Hubble. |
 
@@ -220,6 +267,24 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 | `app/routes/whatsapp.py` | Import ZIP WhatsApp, analyse statistique et affichage protégé par mot de passe. |
 | `app/routes/resultats_sondage.py` | Affichage des images PNG de résultats de sondage depuis le dossier static. |
 | `app/routes/external.py` | Redirections vers des URLs externes (site de Damien, cours Python). |
+| `app/routes/plan_de_classe.py` | Générateur de plan de classe : frontend et API JSON (validation pydantic). |
+| `app/routes/film_stream.py` | Catalogue, lecture et administration des films (token admin, encodage en thread). |
+
+### Logique métier
+
+| Fichier | Description |
+|---|---|
+| `app/utils/plan_de_classe/` | Salle (`layout`), contraintes, solveur (recuit simulé), rendu JPEG, export JSON et CLI (`main`). |
+| `app/utils/film_stream_db.py` | Connexion et schéma de la base SQLite `films.db` de film_stream. |
+| `app/utils/stats_final.py` | Analyse statistique des conversations WhatsApp. |
+
+### mon_api
+
+| Fichier | Description |
+|---|---|
+| `mon_api/api_web.py` | Application Flask : tableau de bord (Flask-Security), API JWT, base `mon_api/instance/users.db`. |
+| `mon_api/api_app.py` | Boucle de surveillance des ordinateurs (`start_monitor`), un seul worker à la fois (verrou `fcntl`). |
+| `mon_api/json/` | Configuration des ordinateurs et état courant (`status.json`). |
 
 ### Templates
 
@@ -240,6 +305,8 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 | `app/templates/whatsapp/whatsapp_stats.html` | Affichage des statistiques d'analyse de conversation WhatsApp. |
 | `app/templates/whatsapp/whatsapp_password.html` | Formulaire de protection par mot de passe des statistiques. |
 | `app/templates/resultats_sondage/resultats_sondage.html` | Galerie des graphiques de résultats de sondage. |
+| `app/templates/plan_de_classe/index.html` | Interface du générateur de plan de classe (éditeur + génération). |
+| `app/templates/film_stream/` | Pages film_stream (catalogue, lecteur, admin) et leur template de base. |
 | `app/templates/base/401.html` | Page d'erreur 401 (accès non autorisé). |
 | `app/templates/base/404.html` | Page d'erreur 404 (page introuvable). |
 
@@ -250,6 +317,8 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 | `app/static/style.css` | Feuille de styles globale : variables CSS, mode sombre (`body.dark-mode`), transitions. |
 | `app/static/sat_tracker/js/sat_tracker.js` | Suivi satellite côté client : TLE, propagation SGP4, marqueurs Leaflet, terminateur jour/nuit. |
 | `app/static/main/about.md` | Contenu Markdown de la page À propos. |
+| `app/static/plan_de_classe/` | Styles et script du générateur de plan de classe. |
+| `app/static/film_stream/` | Styles film_stream, Video.js et dossier `video/` des films encodés. |
 
 ### Tests
 
@@ -262,16 +331,18 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 | `tests/blueprints/test_sat.py` | Tests page tracker satellite et validation de la structure des TLE (ISS/HST). |
 | `tests/blueprints/test_drive.py` | Tests explorateur (liste, download, ZIP bulk), sécurité path traversal et prévisualisation. |
 | `tests/blueprints/test_oauth.py` | Tests flux Google OAuth avec mock userinfo et accès route protégée après callback. |
+| `tests/blueprints/test_plan_de_classe.py` | Tests page, exemple, génération (image JPEG), validation et incompatibilités. |
+| `tests/blueprints/test_film_stream.py` | Tests pages, liste des films prêts, token admin, mise à jour et suppression. |
 
 ### CI/CD et déploiement
 
 | Fichier | Description |
 |---|---|
-| `.github/workflows/lint.yml` | Workflow GitHub Actions : lint Ruff sur Python 3.12 à chaque push/PR. |
-| `.github/workflows/tests.yml` | Workflow GitHub Actions : pytest sur Python 3.12 avec cache pip. |
-| `.github/workflows/deploy.yml` | Déploiement manuel SSH sur Raspberry Pi (pull, pip sync, redémarrage systemd). |
-| `systemd/mon_site.service` | Service systemd Gunicorn (4 workers, port 5000, hardening sécurité). |
-| `systemd/nginx.conf.part` | Configuration Nginx : reverse proxy HTTPS (TLS 1.2+) vers localhost:5000. |
+| `.github/workflows/deploy.yml` | Déploiement manuel SSH sur Raspberry Pi (pull, pip sync, webpack, redémarrage systemd, vérification de chaque appli). |
+| `systemd/mon_site.service` | Service systemd unique : Gunicorn gthread (4 workers × 2 threads, port 5000), hardening, `CAP_NET_RAW` pour arp-scan. |
+| `systemd/nginx.conf.part` | Configuration Nginx : `lemarc.fr` (+ vidéos film_stream servies en direct), redirection `stream.lemarc.fr`, `api.lemarc.fr`. |
+| `bin/build-webpack.sh` | Build des bundles webpack (Fourier, satellites). |
+| `bin/change_film.sh` | Encodage ffmpeg d'un film pour le stream + archive dans `~/Film`. |
 
 ### Outils de développement
 

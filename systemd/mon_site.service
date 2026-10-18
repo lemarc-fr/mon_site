@@ -1,12 +1,13 @@
 [Unit]
-Description=Mon site WSGI via Gunicorn
+Description=lemarc.fr (mon_site + mon_api) via Gunicorn
 After=network.target
 
 [Service]
 User=Marc
 WorkingDirectory=/home/Marc/Web/mon_site
 Environment="PYTHONUNBUFFERED=1"
-ExecStart=/home/Marc/Web/mon_site/.venv/bin/gunicorn --workers 4 --bind 127.0.0.1:5000 --timeout 30 --graceful-timeout 30 --access-logfile - --error-logfile - wgsi:app
+# gthread + timeout 120 s : génération des plans de classe et encodages ffmpeg en arrière-plan
+ExecStart=/home/Marc/Web/mon_site/.venv/bin/gunicorn --workers 4 --threads 2 --worker-class gthread --bind 127.0.0.1:5000 --timeout 120 --graceful-timeout 30 --keep-alive 5 --access-logfile - --error-logfile - wgsi:app
 ExecReload=/bin/kill -HUP $MAINPID
 ExecStop=/bin/kill -QUIT $MAINPID
 TimeoutStopSec=30
@@ -28,10 +29,12 @@ ProtectKernelTunables=true
 ProtectKernelModules=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
-CapabilityBoundingSet=
-AmbientCapabilities=
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-ReadWritePaths=/home/Marc/Web/mon_site
+# mon_api : arp-scan (détection des ordinateurs) a besoin de CAP_NET_RAW et des sockets AF_PACKET
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK AF_PACKET
+# film_stream : archives des films dans ~/Film (« - » : ignoré si le dossier n'existe pas)
+ReadWritePaths=/home/Marc/Web/mon_site -/home/Marc/Film
 
 [Install]
 WantedBy=multi-user.target

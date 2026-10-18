@@ -1,12 +1,13 @@
 import asyncssh
 import logging
-from utils.json_ops import *
-from utils.get_ip import *
+from .json_ops import *
+from .get_ip import *
 import os
 import  asyncio
 
-CONFIG_PATH = os.path.abspath("json/config.json")
-logging.basicConfig(filename='log/sendcommand.log', level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG_PATH = os.path.join(BASE_DIR, "json", "config.json")
+logging.basicConfig(filename=os.path.join(BASE_DIR, 'log', 'sendcommand.log'), level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
 
 async def _send_command_async(ip, port, username, password, command):
     try:

@@ -7,3 +7,6 @@ app/static/whatsapp/whatsapp_export/*
 *.db
 dev_utils/*.txt
 webpack/
+app/static/film_stream/video/*
+# Sorties du CLI plan de classe
+output/

@@ -11,25 +11,37 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required
 from flask_security import Security, SQLAlchemyUserDatastore, login_required
 from flask_security.utils import verify_password
 
-from utils.get_ip import get_ip_from_mac_linux
-from utils.models import db, User, Role
-from utils.json_ops import load_status, save_status
-from utils.time import get_time
+from .utils.get_ip import get_ip_from_mac_linux
+from .utils.models import db, User, Role
+from .utils.json_ops import load_status, save_status
+from .utils.time import get_time
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
+LOG_DIR = os.path.join(BASE_DIR, "log")
+os.makedirs(INSTANCE_DIR, exist_ok=True)
+os.makedirs(LOG_DIR, exist_ok=True)
 
 # Configuration de l'application
-app = Flask(__name__)
+app = Flask(__name__, instance_path=INSTANCE_DIR)
 app.config.update({
     'SECRET_KEY': 'super-secret-key',
-    'SQLALCHEMY_DATABASE_URI': 'sqlite:///users.db',
+    'SQLALCHEMY_DATABASE_URI': 'sqlite:///' + os.path.join(INSTANCE_DIR, 'users.db'),
     'SECURITY_PASSWORD_SALT': 'super-secret-salt',
     'SECURITY_REGISTERABLE': False,
     'SECURITY_SEND_REGISTER_EMAIL': False,
     'SQLALCHEMY_TRACK_MODIFICATIONS': False,
     'JWT_SECRET_KEY': 'super-secret-key'
     })
-STATUS_FILE = 'json/status.json'
+STATUS_FILE = os.path.join(BASE_DIR, 'json', 'status.json')
 
-logging.basicConfig(filename='log/web.log', level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s')
+# Logger dédié : le processus est partagé avec mon_site, on ne touche pas au logger racine
+logger = logging.getLogger("mon_api.web")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+_handler = logging.FileHandler(os.path.join(LOG_DIR, 'web.log'), encoding='utf-8')
+_handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s: %(message)s'))
+logger.addHandler(_handler)
 
 jwt = JWTManager(app)
 
@@ -51,14 +63,14 @@ with app.app_context():
         db.session.commit()
         user_datastore.add_role_to_user(admin_user, admin_role)
         db.session.commit()
-        logging.info("Admin user created")
+        logger.info("Admin user created")
 
 # Routes
 @app.route('/')
 @login_required
 def dashboard():
     computers = load_status(STATUS_FILE)
-    logging.info("someone has read computers")
+    logger.info("someone has read computers")
     return render_template('dashboard.html', computers=computers)
 
 @app.route('/update_field', methods=['POST'])
@@ -68,7 +80,7 @@ def update_field():
     field = data.get('field')
     value = data.get('value')
     name = data.get('computer_name')
-    logging.info(f"field update {field}, value {value}, computer {name}")
+    logger.info(f"field update {field}, value {value}, computer {name}")
     if field not in {"truth", "is_online", "last_online", "last_update"}:
         return jsonify({"msg": "Invalid field"}), 400
     computers = load_status(STATUS_FILE)
