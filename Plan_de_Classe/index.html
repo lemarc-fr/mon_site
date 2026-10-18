@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan de Classe — Générateur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style_web_api.css" />
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-brand">
+    <h1>Plan de <em>Classe</em></h1>
+    <span class="sub">Générateur</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('editor',this)">
+      ✏️ Éditeur <span class="tab-badge" id="tbadge-eleves">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('generator',this)">
+      ⚡ Générer <span class="tab-badge" id="tbadge-score">—</span>
+    </button>
+  </nav>
+  <div class="api-pill">
+    <div class="api-dot" id="api-dot"></div>
+    <span id="api-status">api</span>
+  </div>
+</header>
+
+<!-- ═══ ONGLET ÉDITEUR ══════════════════════════════════ -->
+<div class="tab-panel active" id="panel-editor">
+<div class="editor-grid">
+
+  <!-- COLONNE GAUCHE -->
+  <div class="col-left">
+
+    <!-- Élèves -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Élèves</h2>
+        <span class="badge" id="badge-eleves">0</span>
+        <span class="badge" style="background:#666;margin-left:auto;font-size:.64rem">max 32</span>
+      </div>
+
+      <div class="eleves-add">
+        <input type="text" id="input-eleve" placeholder="NOM Prénom"
+          onkeydown="if(event.key==='Enter')ajouterEleve()">
+        <button class="btn-add" onclick="ajouterEleve()">+ Ajouter</button>
+      </div>
+
+      <div class="eleves-list" id="eleves-list"></div>
+
+      <p class="eleves-hint">Format conseillé : NOM Prénom · ex : MARTIN Alice</p>
+    </div>
+
+    <!-- Liste contraintes -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Contraintes définies</h2>
+        <span class="badge green" id="badge-contraintes">0</span>
+      </div>
+
+      <div id="contraintes-list">
+        <div class="empty-state">
+          Aucune contrainte définie
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- COLONNE DROITE -->
+  <div class="col-right">
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Ajouter une contrainte</h2>
+      </div>
+
+      <div class="contrainte-form">
+
+        <div>
+          <label>Élève concerné</label>
+          <select id="sel-eleve"></select>
+        </div>
+
+        <div>
+          <label>Ne doit pas être à côté de</label>
+          <div class="checkbox-list" id="sel-pas-cote"></div>
+        </div>
+
+        <div>
+          <label>Ne doit pas être dans la même colonne</label>
+          <div class="checkbox-list" id="sel-pas-ensemble"></div>
+        </div>
+
+        <div>
+          <label>Intervalle de rangs</label>
+          <div class="rang-row">
+            <input type="number" id="rang-min" min="1" max="6" placeholder="min">
+            <input type="number" id="rang-max" min="1" max="6" placeholder="max">
+          </div>
+        </div>
+
+        <div>
+          <label>Double colonne</label>
+          <div class="radio-group">
+            <div class="radio-pill"><input type="radio" id="col-none" name="col" value="" checked><label for="col-none">Libre</label></div>
+            <div class="radio-pill"><input type="radio" id="col-1" name="col" value="1"><label for="col-1">Col 1</label></div>
+            <div class="radio-pill"><input type="radio" id="col-2" name="col" value="2"><label for="col-2">Col 2</label></div>
+            <div class="radio-pill"><input type="radio" id="col-3" name="col" value="3"><label for="col-3">Col 3</label></div>
+          </div>
+        </div>
+
+        <div>
+          <label>Doit être à côté de</label>
+          <select id="sel-voisinage-eleve">
+            <option value="">— Aucun —</option>
+          </select>
+        </div>
+
+        <div id="voisinage-type-row" style="display:none">
+          <label>Type de voisinage</label>
+          <div class="radio-group" id="voisinage-type-group">
+            <div class="radio-pill"><input type="radio" id="vois-table" name="voisinage" value="voisin_table" checked><label for="vois-table">Table</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-dd" name="voisinage" value="voisin_devant_derriere"><label for="vois-dd">Devant/Derrière</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-cote" name="voisinage" value="a_cote"><label for="vois-cote">À côté</label></div>
+            <div class="radio-pill"><input type="radio" id="vois-diag" name="voisinage" value="diagonale"><label for="vois-diag">Diagonale</label></div>
+          </div>
+        </div>
+
+        <button class="btn-ajouter" onclick="ajouterContrainte()">
+          Ajouter la contrainte
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+<div class="floating-export">
+
+  <div class="floating-stats">
+    <div class="stat"><div class="stat-num" id="stat-eleves">0</div><div class="stat-label">Élèves</div></div>
+    <div class="stat"><div class="stat-num" id="stat-contraintes">0</div><div class="stat-label">Contraintes</div></div>
+  </div>
+
+  <button class="gen" onclick="allerGenerer()">
+    Générer le plan
+  </button>
+  <button class="gen" onclick="showIncompatibilites()">
+    Afficher les incompatibilités
+  </button>
+  <button onclick="exporterJSON()">Télécharger JSON</button>
+  <button class="btn-reset" onclick="toutReinitialiser()">↺ Réinitialiser</button>
+  <button class="btn-export" onclick="chargerExemple()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px"> Charger exemple </button>
+  <button class="btn-export" onclick="initEleve()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px"> Charger élèves </button>
+
+</div>
+</div>
+
+<!-- ═══ ONGLET GÉNÉRATEUR ═══════════════════════════════ -->
+<div class="tab-panel" id="panel-generator">
+<div class="generator-layout">
+
+  <aside class="gen-panel">
+
+    <div class="gen-section">
+      <div class="gen-label">Données chargées</div>
+      <div class="gen-summary">
+        <div><div class="gen-sum-n" id="gen-nb-eleves">0</div><div class="gen-sum-l">Élèves</div></div>
+        <div><div class="gen-sum-n" id="gen-nb-contraintes">0</div><div class="gen-sum-l">Contraintes</div></div>
+      </div>
+    </div>
+
+    <div class="gen-section">
+      <div class="gen-label">Paramètres</div>
+      <div class="param-row"><label>Redémarrages</label><input type="number" id="gen-restarts" value="30" min="1" max="200"></div>
+      <div class="param-row"><label>Itérations</label><input type="number" id="gen-iters" value="3000" min="100" max="50000"></div>
+      <div class="param-row"><label>Seed</label><input type="number" id="gen-seed" value="100" min="0" max="999999"></div>
+      <button class="btn-generate" id="btn-generate" onclick="generer()" disabled>
+        <span id="btn-generate-label">⚡ Générer le plan</span>
+      </button>
+    </div>
+
+    <div class="gen-section" id="gen-score-section" style="display:none">
+      <div class="gen-label">Résultat</div>
+      <div class="score-display">
+        <div class="score-big" id="gen-score-num">—</div>
+        <div><div class="score-lbl">Score</div><div class="score-lbl">/ 5</div></div>
+        <div style="margin-left:auto;font-family:'DM Mono',monospace;font-size:.74rem;color:var(--ink-faint)" id="gen-viol-count"></div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar-fill" id="gen-score-bar" style="width:0%"></div></div>
+      <div class="dl-row">
+        <button class="btn-dl" onclick="dlImg()">↓ JPG</button>
+        <button class="btn-dl" onclick="dlJson()">↓ JSON</button>
+      </div>
+    </div>
+
+    <div class="gen-section scrollable" id="gen-viol-section" style="display:none">
+      <div class="gen-label">Violations</div>
+      <div id="gen-viol-list"></div>
+    </div>
+
+  </aside>
+
+  <section class="gen-canvas">
+    <div class="gen-toolbar">
+      <span class="toolbar-info" id="gen-toolbar-info">En attente de génération…</span>
+      <span style="font-family:'DM Mono',monospace;font-size:.71rem;color:var(--ink-faint)">A4 portrait · 794×1123px</span>
+    </div>
+    <div class="gen-body">
+      <div class="gen-empty" id="gen-empty">
+        <div class="gen-empty-icon">🏫</div>
+        <h3>Aucun plan généré</h3>
+        <p>Configurez vos élèves dans l'onglet <strong>Éditeur</strong>,<br>puis cliquez sur <strong>Générer le plan</strong>.</p>
+      </div>
+      <div class="gen-loader" id="gen-loader">
+        <div class="loader-ring"></div>
+        <div class="loader-step" id="gen-loader-step">Initialisation…</div>
+      </div>
+      <img class="plan-img" id="plan-img" alt="Plan de classe">
+    </div>
+  </section>
+
+</div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/static/script_api_web.js"></script>
+</body>
+</html>
