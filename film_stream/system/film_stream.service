@@ -1,0 +1,33 @@
+[Unit]
+Description=Film Stream API (Gunicorn)
+After=network.target
+
+[Service]
+User=Marc
+Group=Marc
+WorkingDirectory=/home/Marc/Web/film_stream
+
+# 3 workers = 2×CPU+1 pour un Pi 4 (4 cœurs)
+# timeout 120s pour absorber les requêtes pendant l'encodage ffmpeg
+ExecStart=/home/Marc/Web/film_stream/.venv/bin/gunicorn \
+    --workers 3 \
+    --threads 2 \
+    --worker-class gthread \
+    --bind 127.0.0.1:5020 \
+    --timeout 120 \
+    --keep-alive 5 \
+    --access-logfile /var/log/gunicorn/film_stream_access.log \
+    --error-logfile  /var/log/gunicorn/film_stream_error.log \
+    --log-level warning \
+    "main:app"
+
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+# Sécurité minimale
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

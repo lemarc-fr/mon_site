@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Catalogue{% endblock %}
+
+{% block body %}
+
+<div id="auth-wall">
+  <div class="auth-box">
+    <h2>Stream</h2>
+    <input type="text" id="inp-user" placeholder="Utilisateur" autocomplete="username">
+    <input type="password" id="inp-pass" placeholder="Mot de passe" autocomplete="current-password">
+    <button onclick="login()">Entrer</button>
+    <p id="auth-err" class="err" hidden>Identifiants incorrects</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+
+  <header>
+    <span class="logo">▶ Stream</span>
+    <span></span>
+  </header>
+
+  <main>
+    <table id="films-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Titre</th>
+          <th>Langue</th>
+          <th>Sous-titres</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+
+      <tbody id="films-body">
+        <tr><td colspan="6" class="loading">Chargement…</td></tr>
+      </tbody>
+    </table>
+
+    <p id="empty" class="empty" hidden>Aucun film disponible.</p>
+  </main>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CREDS = { user: "username", pass: "motdepasse" };
+
+function showApp() {
+  document.getElementById("auth-wall").hidden = true;
+  document.getElementById("app").hidden = false;
+}
+
+function showAuth() {
+  document.getElementById("auth-wall").hidden = false;
+  document.getElementById("app").hidden = true;
+}
+
+if (sessionStorage.getItem("authenticated") === "1") {
+  showApp();
+  loadFilms();
+}
+
+function login() {
+  const u = document.getElementById("inp-user").value;
+  const p = document.getElementById("inp-pass").value;
+
+  if (u === CREDS.user && p === CREDS.pass) {
+    sessionStorage.setItem("authenticated", "1");
+    showApp();
+    loadFilms();
+  } else {
+    document.getElementById("auth-err").hidden = false;
+  }
+}
+
+async function loadFilms() {
+  try {
+    const res = await fetch("/api/films");
+    if (!res.ok) throw new Error("API error");
+
+    const films = await res.json();
+    const tbody = document.getElementById("films-body");
+
+    if (!films.length) {
+      tbody.innerHTML = "";
+      document.getElementById("empty").hidden = false;
+      return;
+    }
+
+    tbody.innerHTML = films.map(f => `
+      <tr>
+        <td>${f.film_slot}</td>
+        <td class="titre">${esc(f.titre)}</td>
+        <td><span class="badge">${esc(f.langue)}</span></td>
+        <td>${f.sous_titres ? "✓" : "—"}</td>
+        <td class="notes">${esc(f.notes)}</td>
+        <td><a class="btn-watch" href="/watch/${f.id}">▶ Regarder</a></td>
+      </tr>
+    `).join("");
+
+  } catch {
+    document.getElementById("films-body").innerHTML =
+      `<tr><td colspan="6" class="err">Erreur lors du chargement des films.</td></tr>`;
+  }
+}
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+document.getElementById("inp-pass").addEventListener("keydown", e => {
+  if (e.key === "Enter") login();
+});
+</script>
+{% endblock %}
