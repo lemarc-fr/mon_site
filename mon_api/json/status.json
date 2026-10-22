@@ -3,21 +3,21 @@
         "name": "Latitude E5550",
         "is_online": false,
         "last_online": "2026-10-18 23:14:32",
-        "last_update": "2026-10-22 16:32:11",
+        "last_update": "2026-10-22 16:42:11",
         "truth": true
     },
     {
         "name": "Latitude E5570",
         "is_online": false,
         "last_online": "2025-11-08 15:07:36",
-        "last_update": "2026-10-22 16:32:11",
+        "last_update": "2026-10-22 16:42:11",
         "truth": true
     },
     {
         "name": "Pc fixe",
         "is_online": false,
         "last_online": "N/A",
-        "last_update": "2026-10-22 16:32:11",
+        "last_update": "2026-10-22 16:42:11",
         "truth": true
     }
 ]

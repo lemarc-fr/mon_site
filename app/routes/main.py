@@ -20,6 +20,10 @@ def index():
 def sofia():
     return render_template("app.html")
 
+@main_bp.route("/loup")
+def loup():
+    return render_template("loup.html")
+
 @main_bp.route("/about")
 def about():
     with open("app/static/main/about.md", encoding="utf-8") as f:
