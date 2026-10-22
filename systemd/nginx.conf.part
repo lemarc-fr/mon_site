@@ -1,5 +1,6 @@
 # Un seul backend Gunicorn (service mon_site) pour tous les domaines.
-# Le certificat doit couvrir lemarc.fr, stream.lemarc.fr et api.lemarc.fr.
+# Inclus par /etc/nginx/sites-available/tokamac (include /home/Marc/Web/*/systemd/nginx.conf.part).
+# Certificat et protocoles TLS : déclarés globalement dans /etc/nginx/nginx.conf.
 upstream mon_site {
     server 127.0.0.1:5000;
     keepalive 8;          # connexions persistantes vers Gunicorn
@@ -11,9 +12,6 @@ server {
     http2 on;
     server_name lemarc.fr;
 
-    ssl_certificate /etc/letsencrypt/live/lemarc.fr/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/lemarc.fr/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
 
     # ── film_stream : vidéos servies directement par Nginx ────────
     # pseudo-streaming mp4 + sendfile, Gunicorn n'est jamais sollicité
@@ -61,9 +59,6 @@ server {
     http2 on;
     server_name stream.lemarc.fr;
 
-    ssl_certificate /etc/letsencrypt/live/lemarc.fr/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/lemarc.fr/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
 
     return 301 https://lemarc.fr/stream$request_uri;
 }
@@ -74,9 +69,6 @@ server {
     http2 on;
     server_name api.lemarc.fr;
 
-    ssl_certificate /etc/letsencrypt/live/lemarc.fr/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/lemarc.fr/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
 
     location / {
         proxy_pass         http://mon_site;
