@@ -9,8 +9,47 @@ import pandas as pd
 import seaborn as sns
 from wordcloud import WordCloud
 
+# Palette du site (gris chauds, catégories dans un ordre fixe, rampe bleue)
+CATEGORIES = [
+    "#2a78d6",
+    "#eb6834",
+    "#1baf7a",
+    "#eda100",
+    "#e87ba4",
+    "#008300",
+    "#6250d6",
+    "#e34948",
+]
+ENCRE, ENCRE_2, TRAIT = "#1b1b19", "#52514e", "#e4e3dc"
+STYLE = {
+    "axes.prop_cycle": plt.cycler(color=CATEGORIES),
+    "axes.edgecolor": "#c3c2b7",
+    "axes.labelcolor": ENCRE_2,
+    "axes.titlecolor": ENCRE,
+    "axes.titleweight": "semibold",
+    "axes.titlelocation": "left",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.color": TRAIT,
+    "grid.linewidth": 0.8,
+    "axes.axisbelow": True,
+    "xtick.color": ENCRE_2,
+    "ytick.color": ENCRE_2,
+    "text.color": ENCRE,
+    "legend.frameon": False,
+    "figure.facecolor": "#fcfcfb",
+    "axes.facecolor": "#fcfcfb",
+    "savefig.facecolor": "#fcfcfb",
+}
+
 
 def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
+    with plt.rc_context(STYLE):
+        _analyser(fichiertxt, datedebut, dossiersortie)
+
+
+def _analyser(fichiertxt, datedebut, dossiersortie):
     lignes_stats = []
     compteur = 0
     # === CONFIGURATION ===
@@ -199,35 +238,72 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         minutes = moyenne_delai / 60
         lignes_stats.append(f"\n⏳ Délai moyen entre deux messages : {minutes:.2f} minutes")
 
-    # === AFFICHAGE DES GRAPHIQUES (amélioré) ===
-    fig, axes = plt.subplots(4, 1, figsize=(16, 18), sharex=True)
+    # === ACTIVITÉ PAR JOUR ===
+    # Barres empilées : les 8 participants les plus actifs (une couleur chacun,
+    # toujours la même d'un graphique à l'autre) et les autres regroupés en gris.
+    fig, axes = plt.subplots(4, 1, figsize=(14, 15), sharex=True)
+    principaux = [a for a in top_10 if a in df_messages.columns][: len(CATEGORIES)]
+    AUTRES = "#c3c2b7"
 
-    def plot_subplot(ax, df, title, ylabel):
-        width = 1.5
-        dates = df.index
-        auteurs_valides = [a for a in top_10 if a in df.columns]
-        n = len(auteurs_valides)
-        for i, auteur in enumerate(auteurs_valides):
-            offset = (i - n / 2) * (width / n)
-            bars = [d + pd.Timedelta(days=offset) for d in dates]
-            ax.bar(bars, df[auteur], width=width / n, label=auteur, align="center", alpha=0.8)
-        ax.set_title(title, fontsize=14)
+    def barres_empilees(ax, df, titre, ylabel):
+        dates = pd.to_datetime(df.index)
+        base = pd.Series(0.0, index=df.index)
+        for i, auteur in enumerate(principaux):
+            if auteur not in df.columns:
+                continue
+            ax.bar(
+                dates,
+                df[auteur],
+                bottom=base,
+                width=0.8,
+                color=CATEGORIES[i],
+                edgecolor="#fcfcfb",
+                linewidth=0.6,
+                label=auteur,
+            )
+            base = base + df[auteur]
+        reste = df["Total"] - base
+        if (reste > 0).any():
+            ax.bar(
+                dates,
+                reste,
+                bottom=base,
+                width=0.8,
+                color=AUTRES,
+                edgecolor="#fcfcfb",
+                linewidth=0.6,
+                label="Autres",
+            )
+        ax.set_title(titre, fontsize=13)
         ax.set_ylabel(ylabel)
-        ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), title="Utilisateurs")
+        ax.grid(axis="x", visible=False)
 
-    plot_subplot(axes[0], df_messages, "Nombre de messages par jour", "Messages")
-    plot_subplot(axes[1], df_medias, "Nombre de médias par jour", "Médias")
-    plot_subplot(
-        axes[2],
-        df_moyenne_caracteres,
-        "Moyenne de caractères par message",
-        "Caractères / message",
+    barres_empilees(axes[0], df_messages, "Messages par jour", "Messages")
+    barres_empilees(axes[1], df_medias, "Médias par jour", "Médias")
+    barres_empilees(axes[2], df_emojis, "Emojis par jour", "Emojis")
+
+    # Une moyenne ne s'empile pas : une seule série, tous participants confondus
+    axes[3].bar(
+        pd.to_datetime(df_moyenne_caracteres.index),
+        df_moyenne_caracteres["Total"],
+        width=0.8,
+        color=CATEGORIES[0],
     )
-    plot_subplot(axes[3], df_emojis, "Nombre d'emojis par jour", "Emojis")
+    axes[3].set_title("Longueur moyenne d'un message (tous participants)", fontsize=13)
+    axes[3].set_ylabel("Caractères")
+    axes[3].grid(axis="x", visible=False)
 
-    axes[3].set_xlabel("Date")
-    plt.xticks(rotation=45)
-    plt.tight_layout(rect=[0, 0, 0.85, 1])
+    poignees, libelles = axes[0].get_legend_handles_labels()
+    fig.legend(
+        poignees,
+        libelles,
+        loc="upper center",
+        ncol=min(5, len(libelles)),
+        bbox_to_anchor=(0.5, 1.0),
+        fontsize=10,
+    )
+    fig.autofmt_xdate(rotation=45)
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
     plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
@@ -236,7 +312,9 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     texte_complet = " ".join(
         [re.sub(r"[^a-zA-ZÀ-ÿ\s]", "", m.split(":", 1)[-1]) for m in messages if ":" in m]
     )
-    wordcloud = WordCloud(width=800, height=400, background_color="white").generate(texte_complet)
+    wordcloud = WordCloud(
+        width=800, height=400, background_color="#fcfcfb", colormap="Blues"
+    ).generate(texte_complet)
     plt.figure(figsize=(10, 5))
     plt.imshow(wordcloud, interpolation="bilinear")
     plt.axis("off")
@@ -254,7 +332,9 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     for t in timestamps:
         heatmap_data.loc[t.hour, t.strftime("%A")] += 1
     plt.figure(figsize=(10, 6))
-    sns.heatmap(heatmap_data, cmap="YlGnBu", linewidths=0.5, annot=True, fmt=".0f")
+    sns.heatmap(
+        heatmap_data, cmap="Blues", linewidths=0.5, linecolor="#fcfcfb", annot=True, fmt=".0f"
+    )
     plt.title("Activité par heure et jour de la semaine")
     plt.ylabel("Heure")
     plt.xlabel("Jour de la semaine")
@@ -270,7 +350,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         labels=["Textes", "Médias"],
         autopct="%1.1f%%",
         startangle=90,
-        colors=["#66b3ff", "#ff9999"],
+        colors=[CATEGORIES[0], CATEGORIES[1]],
     )
     plt.title("Répartition Textes / Médias")
     plt.axis("equal")
@@ -282,7 +362,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     top_auteurs = df_messages.drop(columns="Total").sum().sort_values(ascending=False).head(10)
 
     plt.figure(figsize=(10, 6))
-    sns.barplot(x=top_auteurs.values, y=top_auteurs.index, palette="viridis")
+    sns.barplot(x=top_auteurs.values, y=top_auteurs.index, color=CATEGORIES[0])
     plt.title("Top 10 des auteurs par nombre de messages")
     plt.xlabel("Nombre de messages")
     plt.ylabel("Auteur")

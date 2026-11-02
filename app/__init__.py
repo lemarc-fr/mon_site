@@ -100,6 +100,7 @@ def create_app(test_config=None):
         external_bp,
         film_stream_bp,
         main_bp,
+        maths_bp,
         nasa_bp,
         periodic_fetch,
         plan_de_classe_bp,
@@ -108,6 +109,7 @@ def create_app(test_config=None):
     )
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(maths_bp, url_prefix="/maths")
     app.register_blueprint(drive_bp, url_prefix="/drive")
     app.register_blueprint(external_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")

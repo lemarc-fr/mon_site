@@ -1,44 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Admin • Dashboard{% endblock %}
+{% block title %}Admin{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Dashboard Admin</h1>
+<div class="page">
+  <div class="page-head"><h1>Admin</h1></div>
 
-<div class="row g-4">
-  <div class="col-md-4">
-    <div class="card text-bg-light h-100">
-      <div class="card-body">
-        <h5 class="card-title">Utilisateurs</h5>
-        <p class="display-6 mb-0">{{ stats.users_count }}</p>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card text-bg-light h-100">
-      <div class="card-body">
-        <h5 class="card-title">Images NASA</h5>
-        <p class="display-6 mb-0">{{ stats.nasa_images_count }}</p>
-        <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('nasa.index') }}">Ouvrir le viewer</a>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card text-bg-light h-100">
-      <div class="card-body">
-        <h5 class="card-title">Logs</h5>
-        <p class="mb-2">Consulte les fichiers de logs générés par l'application.</p>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.list_logs') }}">Voir les logs</a>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card text-bg-light h-100">
-      <div class="card-body">
-        <h5 class="card-title">Documents</h5>
-        <p class="mb-2">Ajoute des documents dans un dossier du drive.</p>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.upload') }}">Uploader un document</a>
-      </div>
-    </div>
-  </div>
+  <p class="label">Chiffres</p>
+  <dl class="figures mb-5">
+    <div><dt>Utilisateurs</dt><dd>{{ stats.users_count }}</dd></div>
+  </dl>
+
+  <p class="label">Outils</p>
+  <ul class="rows">
+    <li><a class="row-link" href="{{ url_for('admin.upload') }}">
+      <span class="row-title">Ajouter des documents</span>
+      <span class="row-desc">Déposer des fichiers dans un dossier du drive.</span>
+    </a></li>
+    <li><a class="row-link" href="{{ url_for('admin.list_logs') }}">
+      <span class="row-title">Logs</span>
+      <span class="row-desc">Les journaux de l'application.</span>
+    </a></li>
+  </ul>
 </div>
 {% endblock %}

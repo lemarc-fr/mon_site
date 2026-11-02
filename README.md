@@ -72,10 +72,10 @@ mon_site/
 ├── dev_utils/                  # Outils de développement
 ├── systemd/                    # Config serveur (Gunicorn + Nginx)
 ├── .github/workflows/          # CI/CD GitHub Actions
-├── mon_api/                    # Application Flask séparée, servie sur api.lemarc.fr
+├── mon_api/                    # Ancienne application api.lemarc.fr (désactivée, conservée)
 ├── bin/                        # Scripts (build webpack, encodage des films)
 ├── docs/                       # Notes de développement
-├── wgsi.py                     # Point d'entrée WSGI unique (lemarc.fr + api.lemarc.fr)
+├── wgsi.py                     # Point d'entrée WSGI (lemarc.fr)
 ├── requirements.txt
 ├── ruff.toml
 └── pytest.ini
@@ -87,7 +87,7 @@ Les anciens dépôts ont été fusionnés ici avec leur historique Git :
 
 - **Plan_de_Classe** → blueprint `/plan_de_classe` (`app/routes/plan_de_classe.py`, logique dans `app/utils/plan_de_classe/`).
 - **film_stream** → blueprint `/stream` (`app/routes/film_stream.py`) ; `stream.lemarc.fr` redirige vers `lemarc.fr/stream`.
-- **mon_api** → application Flask séparée dans `mon_api/`, servie sur `api.lemarc.fr` par le même processus : `wgsi.py` aiguille les requêtes selon le domaine.
+- **mon_api** → application Flask dans `mon_api/`, **désactivée** : `wgsi.py` ne la charge plus et Nginx répond 410 sur `api.lemarc.fr`.
 
 Le dépôt `Drive` reste séparé et est inclus comme submodule dans `app/static/drive/drive`.
 
@@ -99,7 +99,8 @@ L'ensemble tourne dans **un seul service systemd** (`systemd/mon_site.service`),
 - **SQLAlchemy + SQLite** gèrent la persistance (utilisateurs, rôles, historique WhatsApp).
 - **Flask-Login** et **Authlib** (Google OAuth) gèrent l'authentification.
 - Deux **threads de fond** (démarrés au lancement) téléchargent périodiquement les images NASA (APOD + Earth) et les données TLE satellites.
-- Le **thème clair/sombre** est géré côté client via `localStorage` + classe CSS `dark-mode` + attribut Bootstrap `data-bs-theme`.
+- Le **thème clair/sombre** est géré côté client via `localStorage` + attribut `data-bs-theme` (et classe `dark-mode` pour la page Fourier).
+- **Design** : une seule feuille `app/static/style.css` (palette gris + accent bleu, polices Inter et Newsreader, libellés en petites capitales, séparateurs en traits fins). La navigation est déclarée dans `app/routes/base.py` (`NAVIGATION`).
 
 ---
 
@@ -131,6 +132,11 @@ Affiche les derniers commits Git du dépôt (via `subprocess`) et le calendrier 
 - Prévisualisation : texte, images, PDF.
 - Téléchargement unitaire ou en bulk (ZIP).
 
+### ∑ Maths (`/maths`)
+- **Équations différentielles** (`/maths/equations_differentielles`) : on saisit la solution générale d'une équation du premier ordre (constante `A`) ou du second ordre (constantes `A` et `B`) ; la page trace la famille de solutions pour une plage de valeurs des constantes, et une solution particulière réglable. Les expressions sont analysées par une liste blanche sur l'AST (`app/utils/edo.py`), sans `eval`.
+- **Épicycles de Fourier** (`/maths/fourier`, ancienne URL `/Art_Fourier` redirigée) : bundle webpack `webpack_src/myFourierEpicycles`.
+- **Figure GeoGebra** (`/maths/geogebra`).
+
 ### 💬 Analyse WhatsApp (`/whatsapp`)
 - Import d'une archive ZIP d'exportation WhatsApp.
 - Analyse statistique (messages par auteur, fréquence, nuage de mots…) via pandas/matplotlib.
@@ -149,9 +155,8 @@ Affichage de graphiques PNG prégénérés issus d'un sondage.
 - Administration (`/stream/admin`, token `FILM_STREAM_ADMIN_TOKEN`) : ajout d'un film depuis un fichier du serveur, encodage H.264/AAC en arrière-plan par `bin/change_film.sh` (ffmpeg), archivage dans `~/Film`.
 - Vidéos dans `app/static/film_stream/video/`, servies directement par Nginx en production.
 
-### 🖥️ mon_api (`api.lemarc.fr`)
-- Tableau de bord de l'état des ordinateurs (Flask-Security) et API JWT (`/api/login`, `/api/computers`).
-- Surveillance toutes les 10 minutes (arp-scan + SSH), exécutée par un seul worker Gunicorn grâce à un verrou fichier.
+### 🖥️ mon_api (`api.lemarc.fr`) — désactivé
+Le code (tableau de bord des ordinateurs, API JWT, surveillance arp-scan + SSH) reste dans `mon_api/`, mais il n'est plus chargé par `wgsi.py` ; `api.lemarc.fr` répond 410.
 
 ### 🛠️ Administration (`/admin`)
 - Tableau de bord avec compteurs (utilisateurs, images).
@@ -172,7 +177,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Lancer en développement (mon_site sur http://localhost:5000, mon_api sur http://api.localhost:5000)
+# Lancer en développement (http://localhost:5000)
 python wgsi.py
 ```
 
@@ -199,7 +204,7 @@ Le site est déployé sur un **Raspberry Pi** via GitHub Actions (déclenchement
 3. Redémarrage du service systemd `mon_site`.
 4. Vérification de santé HTTP.
 
-**Serveur** : un seul Gunicorn (4 workers × 2 threads, port 5000) derrière **Nginx** (HTTPS/TLS 1.2+, reverse proxy) pour `lemarc.fr`, `stream.lemarc.fr` (redirection) et `api.lemarc.fr`.
+**Serveur** : un seul Gunicorn (4 workers × 2 threads, port 5000) derrière **Nginx** (HTTPS/TLS 1.2+, reverse proxy) pour `lemarc.fr`, `stream.lemarc.fr` (redirection) et `api.lemarc.fr` (désactivé, 410).
 
 ### Migration depuis les anciens services (une seule fois, sur le Pi)
 
@@ -239,7 +244,7 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 
 | Fichier | Description |
 |---|---|
-| `wgsi.py` | Point d'entrée WSGI Gunicorn : aiguille `api.lemarc.fr` vers mon_api et le reste vers mon_site, lance la surveillance mon_api ; serveur de dev sur `0.0.0.0:5000`. |
+| `wgsi.py` | Point d'entrée WSGI Gunicorn de lemarc.fr ; serveur de dev sur `0.0.0.0:5000`. |
 | `app/__init__.py` | Factory Flask : initialise DB, login manager, blueprints, logs et threads de fond. |
 | `app/config.py` | Configuration centralisée : clés API, URIs, IDs satellites ISS et Hubble. |
 
@@ -258,7 +263,8 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 |---|---|
 | `app/routes/__init__.py` | Exports de tous les blueprints et des fonctions de fetch périodique. |
 | `app/routes/base.py` | Filtres Jinja2 (markdown, icônes), gestionnaires d'erreurs 401/404 et génération du menu navbar. |
-| `app/routes/main.py` | Page d'accueil (derniers commits git) et page À propos. |
+| `app/routes/main.py` | Page d'accueil (sommaire + derniers commits git), À propos, ASCII, politiques de confidentialité `/app` et `/loup` (hors navigation). |
+| `app/routes/maths.py` | Pages de maths : sommaire, équations différentielles (+ API `/maths/api/edo`), Fourier, GeoGebra. |
 | `app/routes/auth.py` | Authentification locale (bcrypt) et Google OAuth avec création automatique d'utilisateur. |
 | `app/routes/admin.py` | Dashboard admin (compteurs) et visionneuse de logs avec limite 100 Ko. |
 | `app/routes/nasa_image_viewer.py` | Récupération APOD/Earth NASA, stockage local, routes galerie et API JSON. |
@@ -276,9 +282,10 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 |---|---|
 | `app/utils/plan_de_classe/` | Salle (`layout`), contraintes, solveur (recuit simulé), rendu JPEG, export JSON et CLI (`main`). |
 | `app/utils/film_stream_db.py` | Connexion et schéma de la base SQLite `films.db` de film_stream. |
-| `app/utils/stats_final.py` | Analyse statistique des conversations WhatsApp. |
+| `app/utils/stats_final.py` | Analyse statistique des conversations WhatsApp (graphiques aux couleurs du site). |
+| `app/utils/edo.py` | Analyse sûre des expressions (liste blanche AST) et calcul des familles de solutions. |
 
-### mon_api
+### mon_api (désactivé)
 
 | Fichier | Description |
 |---|---|
@@ -340,7 +347,7 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 |---|---|
 | `.github/workflows/deploy.yml` | Déploiement manuel SSH sur Raspberry Pi (pull, pip sync, webpack, redémarrage systemd, vérification de chaque appli). |
 | `systemd/mon_site.service` | Service systemd unique : Gunicorn gthread (4 workers × 2 threads, port 5000), hardening, `CAP_NET_RAW` pour arp-scan. |
-| `systemd/nginx.conf.part` | Configuration Nginx : `lemarc.fr` (+ vidéos film_stream servies en direct), redirection `stream.lemarc.fr`, `api.lemarc.fr`. |
+| `systemd/nginx.conf.part` | Configuration Nginx : `lemarc.fr` (+ vidéos film_stream servies en direct), redirection `stream.lemarc.fr`, `api.lemarc.fr` désactivé (410). |
 | `bin/build-webpack.sh` | Build des bundles webpack (Fourier, satellites). |
 | `bin/change_film.sh` | Encodage ffmpeg d'un film pour le stream + archive dans `~/Film`. |
 

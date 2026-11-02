@@ -44,21 +44,23 @@
   }
 
   /* ── Messages ───────────────────────────────────────── */
+  // Message en texte simple sous les boutons (type : secondary, success, warning, danger)
   function message(texte, type = 'secondary') {
     const zone = $('message');
     zone.innerHTML = '';
     if (!texte) return;
-    const div = document.createElement('div');
-    div.className = `alert alert-${type} py-2 mb-0`;
+    const classe = { danger: 'form-error', warning: 'form-error', success: 'note text-success' }[type] || 'note';
     if (Array.isArray(texte)) {
       const ul = document.createElement('ul');
-      ul.className = 'mb-0 ps-3';
+      ul.className = `${classe} mb-0 ps-3`;
       texte.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-      div.appendChild(ul);
+      zone.appendChild(ul);
     } else {
-      div.textContent = texte;
+      const p = document.createElement('p');
+      p.className = `${classe} mb-0`;
+      p.textContent = texte;
+      zone.appendChild(p);
     }
-    zone.appendChild(div);
   }
 
   /* ── Normalisation ──────────────────────────────────── */
@@ -184,7 +186,7 @@
     liste.innerHTML = '';
     contraintes.forEach((c, i) => {
       const item = document.createElement('div');
-      item.className = 'list-group-item contrainte d-flex gap-2 align-items-start';
+      item.className = 'contrainte d-flex gap-2 align-items-start';
       if (c.eleve === enEdition) item.classList.add('active');
       if (!eleves.includes(c.eleve)) {
         item.classList.add('opacity-50');
@@ -194,6 +196,7 @@
       const corps = document.createElement('div');
       corps.className = 'flex-grow-1';
       const nom = document.createElement('div');
+      nom.className = 'contrainte-nom';
       nom.textContent = c.eleve;
       const detail = document.createElement('div');
       detail.className = 'contrainte-detail';
@@ -202,8 +205,8 @@
 
       const suppr = document.createElement('button');
       suppr.type = 'button';
-      suppr.className = 'btn-close btn-sm';
-      suppr.title = 'Supprimer';
+      suppr.className = 'link-button danger small';
+      suppr.textContent = 'Supprimer';
       suppr.addEventListener('click', ev => {
         ev.stopPropagation();
         contraintes.splice(i, 1);

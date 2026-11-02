@@ -1,62 +1,54 @@
-{% extends "film_stream/base_film_stream.html" %}
-{% block title %}Catalogue{% endblock %}
+{% extends "base.html" %}
+{% block title %}Stream{% endblock %}
 
-{% block body %}
+{% block head %}
+<script>
+  // URLs du blueprint, utilisées par les scripts de la page
+  const STREAM_ROOT = {{ url_for('film_stream.index')|tojson }};
+  const STREAM_API = STREAM_ROOT + "api";
+</script>
+{% endblock %}
 
-<div id="auth-wall">
-  <div class="auth-box">
-    <h2>Stream</h2>
-    <input type="text" id="inp-user" placeholder="Utilisateur" autocomplete="username">
-    <input type="password" id="inp-pass" placeholder="Mot de passe" autocomplete="current-password">
-    <button onclick="login()">Entrer</button>
-    <p id="auth-err" class="err" hidden>Identifiants incorrects</p>
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <h1>Stream</h1>
+    <p>Les films disponibles.</p>
+  </div>
+
+  <form id="auth-wall" class="page-narrow" onsubmit="login(); return false;">
+    <div class="mb-3">
+      <label class="form-label" for="inp-user">Utilisateur</label>
+      <input type="text" class="form-control" id="inp-user" autocomplete="username">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="inp-pass">Mot de passe</label>
+      <input type="password" class="form-control" id="inp-pass" autocomplete="current-password">
+    </div>
+    <p id="auth-err" class="form-error" hidden>Identifiants incorrects.</p>
+    <button type="submit" class="btn btn-primary">Entrer</button>
+  </form>
+
+  <div id="app" hidden>
+    <p class="label">Catalogue</p>
+    <table class="table-plain" id="films-table">
+      <thead>
+        <tr><th>#</th><th>Titre</th><th>Langue</th><th>Sous-titres</th><th></th></tr>
+      </thead>
+      <tbody id="films-body">
+        <tr><td colspan="5" class="text-muted">Chargement…</td></tr>
+      </tbody>
+    </table>
+    <p id="empty" class="text-muted" hidden>Aucun film disponible.</p>
   </div>
 </div>
 
-<div id="app" hidden>
-
-  <header>
-    <span class="logo">▶ Stream</span>
-    <span></span>
-  </header>
-
-  <main>
-    <table id="films-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Titre</th>
-          <th>Langue</th>
-          <th>Sous-titres</th>
-          <th>Notes</th>
-          <th></th>
-        </tr>
-      </thead>
-
-      <tbody id="films-body">
-        <tr><td colspan="6" class="loading">Chargement…</td></tr>
-      </tbody>
-    </table>
-
-    <p id="empty" class="empty" hidden>Aucun film disponible.</p>
-  </main>
-
-</div>
-
-{% endblock %}
-
-{% block scripts %}
 <script>
 const CREDS = { user: "username", pass: "motdepasse" };
 
 function showApp() {
   document.getElementById("auth-wall").hidden = true;
   document.getElementById("app").hidden = false;
-}
-
-function showAuth() {
-  document.getElementById("auth-wall").hidden = false;
-  document.getElementById("app").hidden = true;
 }
 
 if (sessionStorage.getItem("authenticated") === "1") {
@@ -93,18 +85,20 @@ async function loadFilms() {
 
     tbody.innerHTML = films.map(f => `
       <tr>
-        <td>${f.film_slot}</td>
-        <td class="titre">${esc(f.titre)}</td>
-        <td><span class="badge">${esc(f.langue)}</span></td>
-        <td>${f.sous_titres ? "✓" : "—"}</td>
-        <td class="notes">${esc(f.notes)}</td>
-        <td><a class="btn-watch" href="${STREAM_ROOT}watch/${f.id}">▶ Regarder</a></td>
+        <td class="text-muted num">${f.film_slot}</td>
+        <td>
+          <a href="${STREAM_ROOT}watch/${f.id}">${esc(f.titre)}</a>
+          ${f.notes ? `<div class="small text-muted">${esc(f.notes)}</div>` : ""}
+        </td>
+        <td>${esc(f.langue)}</td>
+        <td>${f.sous_titres ? "oui" : "—"}</td>
+        <td class="small"><a href="${STREAM_ROOT}watch/${f.id}">Regarder</a></td>
       </tr>
     `).join("");
 
   } catch {
     document.getElementById("films-body").innerHTML =
-      `<tr><td colspan="6" class="err">Erreur lors du chargement des films.</td></tr>`;
+      `<tr><td colspan="5" class="form-error">Impossible de charger les films.</td></tr>`;
   }
 }
 
@@ -116,9 +110,5 @@ function esc(s) {
     .replace(/"/g,"&quot;")
     .replace(/'/g,"&#39;");
 }
-
-document.getElementById("inp-pass").addEventListener("keydown", e => {
-  if (e.key === "Enter") login();
-});
 </script>
 {% endblock %}

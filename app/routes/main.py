@@ -1,12 +1,48 @@
-import json
-import os
+import subprocess
 
 import markdown
-from flask import Blueprint, render_template
+from flask import Blueprint, redirect, render_template, url_for
 
 main_bp = Blueprint(
     "main", __name__, template_folder="../templates/main", static_folder="../static/main"
 )
+
+# Sommaire de la page d'accueil : (endpoint, titre, description)
+OUTILS = [
+    ("maths.index", "Maths", "Équations différentielles, épicycles de Fourier."),
+    (
+        "whatsapp.whatsapp_form",
+        "Statistiques WhatsApp",
+        "Qui parle le plus, quand et de quoi, à partir de l'export d'une discussion.",
+    ),
+    ("plan_de_classe.index", "Plan de classe", "Placer une classe en respectant des contraintes."),
+    ("main.asciiart", "ASCII", "Transformer une image ou un texte en art ASCII."),
+    ("drive.drive", "Drive", "Fichiers partagés : cours, TP, documents."),
+    ("film_stream.index", "Stream", "Films à regarder en ligne."),
+]
+AILLEURS = [
+    ("external.cours_python", "Cours Python", "Le cours de Python, sur un autre site."),
+    ("external.damien", "Damien", "Le site de Damien."),
+]
+
+
+# ---------------------------------------------------
+# Utils Git
+# ---------------------------------------------------
+
+
+def get_last_commit(path="."):
+    """Dernier commit d'un dépôt, ou None si git est indisponible."""
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", path, "log", "-1", "--pretty=format:%h|%ad|%s", "--date=short"],
+            text=True,
+        )
+        sha, date, msg = out.split("|", 2)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return None
+    return {"sha": sha, "date": date, "message": msg}
+
 
 # ---------------------------------------------------
 # Routes
@@ -15,14 +51,26 @@ main_bp = Blueprint(
 
 @main_bp.route("/")
 def index():
-    return render_template("index.html")
+    return render_template(
+        "index.html",
+        outils=OUTILS,
+        ailleurs=AILLEURS,
+        last_commit=get_last_commit(),
+        last_drive_commit=get_last_commit("app/static/drive/drive"),
+    )
+
+
+# Politiques de confidentialité des applications (liens donnés aux stores,
+# volontairement absents de la navigation)
 @main_bp.route("/app")
 def sofia():
     return render_template("app.html")
 
+
 @main_bp.route("/loup")
 def loup():
     return render_template("loup.html")
+
 
 @main_bp.route("/about")
 def about():
@@ -30,24 +78,12 @@ def about():
         content = markdown.markdown(f.read())
     return render_template("about.html", content=content)
 
-'''
-@main_bp.route("/csvision")
-def csvision():
-    return render_template("csvision.html")
 
-'''
 @main_bp.route("/ascii_art")
 def asciiart():
     return render_template("ascii_art.html")
 
-def load_fourier_manifest():
-    manifest_path = os.path.join(main_bp.static_folder, 'webpack/manifest.json')
-    with open(manifest_path) as f:
-        return json.load(f)
 
 @main_bp.route("/Art_Fourier")
 def fourier():
-    return render_template(
-        'fourier.html',
-        manifest_fourier=load_fourier_manifest()
-    )
+    return redirect(url_for("maths.fourier"), code=301)

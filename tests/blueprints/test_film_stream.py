@@ -23,7 +23,7 @@ def test_stream_pages(client):
     r = client.get("/stream/")
     assert r.status_code == 200
     assert b'const STREAM_ROOT = "/stream/"' in r.data
-    assert b"/static/film_stream/css/style.css" in r.data
+    assert b"site-nav" in r.data  # intégré à base.html
 
     r = client.get("/stream/watch/1")
     assert r.status_code == 200

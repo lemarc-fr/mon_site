@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Maths{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <h1>Maths</h1>
+    <p>Des objets mathématiques à manipuler.</p>
+  </div>
+  <p class="label">Pages</p>
+  <ul class="rows">
+    {% for endpoint, titre, description in pages %}
+    <li><a class="row-link" href="{{ url_for(endpoint) }}">
+      <span class="row-title">{{ titre }}</span>
+      <span class="row-desc">{{ description }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

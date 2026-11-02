@@ -1,41 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Admin • Upload{% endblock %}
+{% block title %}Ajouter des documents · Admin{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Upload</li>
-  </ol>
-</nav>
+<div class="page">
+  <a class="back" href="{{ url_for('admin.dashboard') }}">← Admin</a>
+  <div class="page-head"><h1>Ajouter des documents</h1></div>
 
-<h1 class="mb-4">Uploader un document</h1>
-
-<div class="row">
-  <div class="col-lg-6">
-    <div class="card">
-      <div class="card-body">
-        <form method="post" enctype="multipart/form-data">
-          <div class="mb-3">
-            <label for="folder" class="form-label">Dossier du drive</label>
-            <select class="form-select" id="folder" name="folder">
-              {% for folder in folders %}
-                <option value="{{ folder }}" {% if folder == selected %}selected{% endif %}>📁 Drive{% if folder %} / {{ folder }}{% endif %}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label for="files" class="form-label">Fichiers</label>
-            <input class="form-control" type="file" id="files" name="files" multiple required>
-            <div class="form-text">Un fichier portant le même nom qu'un fichier existant du dossier n'est pas remplacé.</div>
-          </div>
-          <button type="submit" class="btn btn-primary">
-            <i class="fa fa-upload me-1"></i>Uploader
-          </button>
-          <a class="btn btn-outline-secondary ms-2" href="{{ url_for('drive.drive', path=selected) }}">Ouvrir ce dossier dans le drive</a>
-        </form>
-      </div>
+  <form method="post" enctype="multipart/form-data" style="max-width: 32rem;">
+    <div class="mb-3">
+      <label for="folder" class="form-label">Dossier du drive</label>
+      <select class="form-select" id="folder" name="folder">
+        {% for folder in folders %}
+        <option value="{{ folder }}" {% if folder == selected %}selected{% endif %}>Drive{% if folder %} / {{ folder }}{% endif %}</option>
+        {% endfor %}
+      </select>
     </div>
-  </div>
+    <div class="mb-4">
+      <label for="files" class="form-label">Fichiers</label>
+      <input class="form-control" type="file" id="files" name="files" multiple required>
+      <div class="form-text">Un fichier du même nom qu'un fichier déjà présent n'est pas remplacé.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Envoyer</button>
+    <a class="ms-3" href="{{ url_for('drive.drive', path=selected) }}">Ouvrir ce dossier dans le drive</a>
+  </form>
 </div>
 {% endblock %}

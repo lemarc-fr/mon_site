@@ -2,94 +2,41 @@
 {% block title %}Accueil{% endblock %}
 
 {% block content %}
-<div class="container my-5">
+<div class="page">
+  <div class="page-head">
+    <h1>Marc Brunet</h1>
+    <p>Quelques outils faits pour moi, ma classe et mes amis.</p>
+  </div>
 
-    <!-- Hero Section -->
-    <div class="text-center mb-5">
-        <h1 class="display-3 fw-bold mb-3">
-            <i class="fas fa-rocket me-3"></i>Bienvenue sur mon site
-        </h1>
-        <hr class="w-50 mx-auto">
-    </div>
+  <section>
+    <p class="label">Outils</p>
+    <ul class="rows">
+      {% for endpoint, titre, description in outils %}
+      <li><a class="row-link" href="{{ url_for(endpoint) }}">
+        <span class="row-title">{{ titre }}</span>
+        <span class="row-desc">{{ description }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
 
-    <!-- Subsections Cards -->
-    <div class="row g-4">
+  <section>
+    <p class="label">Ailleurs</p>
+    <ul class="rows">
+      {% for endpoint, titre, description in ailleurs %}
+      <li><a class="row-link" href="{{ url_for(endpoint) }}">
+        <span class="row-title">{{ titre }} ↗</span>
+        <span class="row-desc">{{ description }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
 
-        <!-- Drive Card -->
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm hover-card">
-                <div class="card-body text-center p-4">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-folder-open fa-3x text-warning"></i>
-                    </div>
-                    <h3 class="card-title h4 mb-3">Drive</h3>
-                    <p class="card-text text-muted">
-                        Accédez à mes fichiers partagés. Parcourez et téléchargez des documents, images et autres ressources.
-                    </p>
-                    <a href="/drive" class="btn btn-warning mt-3">
-                        Parcourir <i class="fas fa-arrow-right ms-2"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-        <!-- Fourier Epicycles Card -->
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm hover-card">
-                <div class="card-body text-center p-4">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-circle-notch fa-3x text-primary"></i>
-                    </div>
-                    <h3 class="card-title h4 mb-3">Épicycles de Fourier</h3>
-                    <p class="card-text text-muted">
-                        Visualisation interactive des transformées de Fourier. Dessinez et observez comment des cercles en rotation créent des formes complexes.
-                    </p>
-                    <a href="/Art_Fourier" class="btn btn-primary mt-3">
-                        Explorer <i class="fas fa-arrow-right ms-2"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- ASCII Art Card -->
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm hover-card">
-                <div class="card-body text-center p-4">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-font fa-3x text-info"></i>
-                    </div>
-                    <h3 class="card-title h4 mb-3">ASCII Art</h3>
-                    <p class="card-text text-muted">
-                        Convertissez vos images en art ASCII. Transformez des photos en représentations textuelles artistiques.
-                    </p>
-                    <a href="/ascii_art" class="btn btn-info mt-3">
-                        Créer <i class="fas fa-arrow-right ms-2"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-<style>
-    .hover-card {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        border: none;
-    }
-
-    .hover-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    .feature-icon {
-        transition: transform 0.3s ease;
-    }
-
-    .hover-card:hover .feature-icon {
-        transform: scale(1.1);
-    }
-
-    .btn {
-        transition: all 0.3s ease;
-    }
-</style>
-
+  {% if last_commit or last_drive_commit %}
+  <p class="small text-muted mt-5 mb-0">
+    {% if last_commit %}Site mis à jour le {{ last_commit.date }} : {{ last_commit.message }}.{% endif %}
+    {% if last_drive_commit %}<br>Drive mis à jour le {{ last_drive_commit.date }} : {{ last_drive_commit.message }}.{% endif %}
+  </p>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,8 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}
-Épicycles de Fourier
-{% endblock %}
+{% block title %}Épicycles de Fourier{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
@@ -10,42 +8,17 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='main/fourier_style.css') }}">
 {% endblock %}
 {% block content %}
-<main>
-    <!-- Hero Section -->
-    <div class="container text-center my-4">
-        <h1 class="display-5 fw-bold mb-3">
-            <i class="fas fa-circle-notch me-2"></i>Épicycles de Fourier
-        </h1>
-        <p class="lead text-muted mb-4">
-            Visualisation interactive de transformées de Fourier : découvrez comment des cercles en rotation peuvent dessiner n'importe quelle forme !
-        </p>
+<div class="fourier">
+    <a class="back" href="{{ url_for('maths.index') }}">← Maths</a>
+    <div class="page-head page">
+        <h1>Épicycles de Fourier</h1>
+        <p>Des cercles qui tournent, accrochés les uns aux autres, redessinent n'importe quel contour.</p>
     </div>
 
-    <!-- Instructions Section -->
-    <div class="container mb-4">
-        <div class="card shadow-sm">
-            <div class="card-header bg-info text-white">
-                <i class="fas fa-info-circle me-2"></i>
-                <strong>Comment ça marche ?</strong>
-            </div>
-            <div class="card-body">
-                <ol class="mb-0">
-                    <li><strong>Choisissez une image ci-dessous</strong> pour voir sa transformation en épicycles de Fourier</li>
-                    <li><strong>Ou dessinez votre propre forme</strong> dans le canvas interactif en bas de page</li>
-                    <li>Les cercles en rotation vont dessiner votre forme en temps réel !</li>
-                    <li>Faites varier le <strong>nombre d'épicycles</strong> et suivez, dans <a href="#fx-math">le processus mathématique</a>, chaque étape du calcul avec les vraies valeurs de la décomposition</li>
-                </ol>
-            </div>
-        </div>
-    </div>
-
-    <!-- Sample Images Section -->
-    <div class="container">
-        <h3 class="text-center mb-4">
-            <i class="fas fa-images me-2"></i>Exemples prédéfinis
-        </h3>
-        <p class="text-center text-muted mb-4">Cliquez sur une image pour voir sa transformation</p>
-    </div>
+    <ol class="page note mb-4 ps-3">
+        <li>Choisis un exemple à droite de l'animation, ou dessine ta propre forme plus bas.</li>
+        <li>Fais varier le nombre d'épicycles et suis le calcul, avec les vraies valeurs, dans <a href="#fx-math">le processus mathématique</a>.</li>
+    </ol>
 
     <div id="startup">
       <table>
@@ -80,8 +53,8 @@
       </table>
     </div>
 
-    <div class="container fx-controls">
-        <div class="row g-3 align-items-center justify-content-center">
+    <div class="fx-controls">
+        <div class="row g-3 align-items-center">
             <div class="col-md-6">
                 <label for="fx-k-example" class="form-label mb-0">
                     Épicycles par coordonnée : <strong class="fx-k-value" data-source="example">–</strong>
@@ -104,19 +77,13 @@
         </p>
     </div>
 
-    <!-- User Drawing Section -->
-    <div class="container text-center my-5">
-        <h3 class="mb-3">
-            <i class="fas fa-pencil-alt me-2"></i>Dessinez votre propre forme !
-        </h3>
-        <p class="text-muted mb-4">
-            Utilisez votre souris ou votre doigt pour dessiner dans le canvas ci-dessous.
-            Sa décomposition s'affiche ensuite dans <a href="#fx-math">le processus mathématique</a>.
-        </p>
-    </div>
+    <section class="section-rule">
+    <h2>Dessine ta forme</h2>
+    <p class="note">À la souris ou au doigt, dans le cadre ci-dessous. Sa décomposition apparaît ensuite dans
+        <a href="#fx-math">le processus mathématique</a>.</p>
     <div id="draw-yourself"></div>
-    <div class="container fx-controls">
-        <div class="row g-3 align-items-center justify-content-center">
+    <div class="fx-controls">
+        <div class="row g-3 align-items-center">
             <div class="col-md-6">
                 <label for="fx-k-drawing" class="form-label mb-0">
                     Épicycles par coordonnée : <strong class="fx-k-value" data-source="drawing">–</strong>
@@ -129,18 +96,18 @@
         </div>
     </div>
 
+    </section>
+
     <!-- Mathematical process Section -->
     {% raw %}
-    <section id="fx-math" class="container my-5">
-        <h3 class="text-center mb-2">
-            <i class="fas fa-square-root-alt me-2"></i>Le processus mathématique, pas à pas
-        </h3>
-        <p class="text-center text-muted mb-4">
-            Chaque étape est calculée en direct dans votre navigateur : les nombres et les courbes ci-dessous sont ceux qui pilotent l'animation.
+    <section id="fx-math" class="section-rule">
+        <h2>Le processus mathématique, pas à pas</h2>
+        <p class="note">
+            Chaque étape est calculée en direct dans ton navigateur : les nombres et les courbes ci-dessous sont ceux qui pilotent l'animation.
         </p>
 
-        <div class="card shadow-sm mb-4 fx-toolbar">
-            <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <div class="fx-toolbar">
+            <div class="d-flex flex-wrap gap-4 align-items-end justify-content-between">
                 <div>
                     <div class="text-muted small mb-1">Signal analysé</div>
                     <div class="btn-group" role="group" aria-label="Signal analysé">
@@ -148,7 +115,7 @@
                         <button type="button" class="btn btn-outline-secondary fx-source" data-source="drawing" disabled>Votre dessin</button>
                     </div>
                 </div>
-                <dl class="fx-stats mb-0">
+                <dl class="figures fx-stats mb-0">
                     <div><dt>Points \(N\)</dt><dd id="fx-stat-n">–</dd></div>
                     <div><dt>Fréquences par coordonnée</dt><dd id="fx-stat-freq">–</dd></div>
                     <div><dt>Épicycles conservés \(K\)</dt><dd class="fx-k-value">–</dd></div>
@@ -159,9 +126,9 @@
         </div>
 
         <!-- Step 1 -->
-        <div class="card shadow-sm mb-4 fx-step">
-            <div class="card-header"><span class="fx-step-number">1</span>Du dessin au signal</div>
-            <div class="card-body">
+        <div class="fx-step">
+            <h3><span class="fx-step-number">1.</span>Du dessin au signal</h3>
+            <div>
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <p>
@@ -200,9 +167,9 @@
         </div>
 
         <!-- Step 2 -->
-        <div class="card shadow-sm mb-4 fx-step">
-            <div class="card-header"><span class="fx-step-number">2</span>La transformée de Fourier discrète</div>
-            <div class="card-body">
+        <div class="fx-step">
+            <h3><span class="fx-step-number">2.</span>La transformée de Fourier discrète</h3>
+            <div>
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <p>Pour chaque fréquence \(k\), on calcule le coefficient complexe</p>
@@ -246,9 +213,9 @@
         </div>
 
         <!-- Step 3 -->
-        <div class="card shadow-sm mb-4 fx-step">
-            <div class="card-header"><span class="fx-step-number">3</span>La décomposition en sinusoïdes</div>
-            <div class="card-body">
+        <div class="fx-step">
+            <h3><span class="fx-step-number">3.</span>La décomposition en sinusoïdes</h3>
+            <div>
                 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
                     <span class="text-muted small">Coordonnée décomposée (étapes 3 et 4)</span>
                     <div class="btn-group btn-group-sm" role="group" aria-label="Coordonnée décomposée">
@@ -296,9 +263,9 @@
         </div>
 
         <!-- Step 4 -->
-        <div class="card shadow-sm mb-4 fx-step">
-            <div class="card-header"><span class="fx-step-number">4</span>Des sinusoïdes aux épicycles</div>
-            <div class="card-body">
+        <div class="fx-step">
+            <h3><span class="fx-step-number">4.</span>Des sinusoïdes aux épicycles</h3>
+            <div>
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <p>
@@ -326,9 +293,9 @@
         </div>
 
         <!-- Step 5 -->
-        <div class="card shadow-sm mb-4 fx-step">
-            <div class="card-header"><span class="fx-step-number">5</span>Reconstruction progressive</div>
-            <div class="card-body">
+        <div class="fx-step">
+            <h3><span class="fx-step-number">5.</span>Reconstruction progressive</h3>
+            <div>
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <p>
@@ -364,5 +331,5 @@
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='main/webpack/' + manifest_fourier['main.js']) }}"></script>
     <script src="{{ url_for('static', filename='main/webpack/' + manifest_fourier['vendors~main.js']) }}"></script>
-</main>
+</div>
 {% endblock %}

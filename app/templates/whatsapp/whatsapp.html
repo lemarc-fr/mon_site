@@ -1,34 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Statistiques WhatsApp{% endblock %}
 
-{% block head %}
-<style>
-  .wa { max-width: 560px; margin: 0 auto 4rem; }
-  .wa h1 { text-align: left; padding: 0; font-size: 1.6rem; margin: 1rem 0 .25rem; }
-  .wa-drop {
-    position: relative; display: block;
-    border: 1px dashed var(--bs-border-color); border-radius: .5rem;
-    padding: 1.5rem; text-align: center; cursor: pointer;
-    color: var(--bs-secondary-color);
-  }
-  .wa-drop:hover, .wa-drop.over { border-color: var(--bs-body-color); color: var(--bs-body-color); }
-  .wa-drop.ok { border-style: solid; color: var(--bs-body-color); }
-  .wa-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .wa .form-text { font-size: .8rem; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="wa">
-  <h1>Statistiques WhatsApp</h1>
-  <p class="text-body-secondary mb-4">Envoie l'export d'une discussion, tu obtiens qui parle le plus, quand, et de quoi.</p>
+<div class="page">
+  <div class="page-head">
+    <h1>Statistiques WhatsApp</h1>
+    <p>Envoie l'export d'une discussion : qui parle le plus, quand, et de quoi.</p>
+  </div>
 
-  {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+  {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
 
-  <form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data" id="wa-form">
+  <form method="POST" action="{{ url_for('whatsapp.upload') }}" enctype="multipart/form-data" id="wa-form" style="max-width: 32rem;">
     <input type="hidden" name="os" value="android">
 
-    <label class="wa-drop mb-1" id="drop">
+    <label class="drop mb-1" id="drop">
       <input type="file" name="zipfile" id="zipfile" accept=".zip" required>
       <span id="drop-label">Choisir le fichier .zip de l'export</span>
     </label>
@@ -57,12 +42,12 @@
 
     <div class="mb-4">
       <label class="form-label" for="password">Mot de passe pour revoir les résultats</label>
-      <input type="text" class="form-control font-monospace" id="password" name="password"
+      <input type="text" class="form-control mono" id="password" name="password"
              value="{{ form.password }}" required autocomplete="off" spellcheck="false">
       <div class="form-text">Note-le ou change-le : il sera demandé pour rouvrir le lien.</div>
     </div>
 
-    <button type="submit" class="btn btn-success" id="submit">Analyser</button>
+    <button type="submit" class="btn btn-primary" id="submit">Analyser</button>
   </form>
 </div>
 
@@ -79,14 +64,12 @@
       .trim();
   }
 
-  function afficher() {
+  input.addEventListener('change', function () {
     const f = input.files[0];
     drop.classList.toggle('ok', !!f);
     label.textContent = f ? f.name : "Choisir le fichier .zip de l'export";
     if (f && !chatName.value) chatName.value = nomDiscussion(f.name);
-  }
-
-  input.addEventListener('change', afficher);
+  });
   ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, () => drop.classList.add('over')));
   ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
 

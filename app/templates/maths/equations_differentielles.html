@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Équations différentielles{% endblock %}
+
+{% block head %}
+<style>
+  /* Couleurs du graphique : traits de la page + rampe bleue (famille) + orange (solution particulière) */
+  .edo {
+    --edo-seq-from: #6da7ec;
+    --edo-seq-to: #104281;
+    --edo-part: #eb6834;
+  }
+  :root[data-bs-theme="dark"] .edo {
+    --edo-seq-from: #256abf;
+    --edo-seq-to: #b7d3f6;
+    --edo-part: #d95926;
+  }
+  .edo-sol { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .6rem; }
+  .edo-sol span { font-family: var(--serif); font-size: 1.15rem; font-style: italic; }
+  .edo-sol input, #equation { font-family: var(--mono); }
+  .edo-plage { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: .4rem .5rem; font-size: .875rem; color: var(--ink-2); }
+  .edo-plage input { font-variant-numeric: tabular-nums; }
+  .edo-curseur { display: grid; grid-template-columns: 1.5rem 1fr 3.5rem; align-items: center; gap: .6rem; }
+  .edo-curseur b { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.05rem; }
+  .edo-curseur output { text-align: right; font-variant-numeric: tabular-nums; }
+  .edo-plot { position: relative; }
+  .edo-plot canvas { display: block; width: 100%; cursor: pointer; }
+  .edo-tip {
+    position: absolute; pointer-events: none; z-index: 2;
+    background: var(--bg); border: 1px solid var(--line-strong); border-radius: .25rem;
+    padding: .3rem .5rem; font-size: .8rem; line-height: 1.35; white-space: nowrap;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .edo-tip .tip-meta { color: var(--muted); }
+  .edo-titre { font-family: var(--serif); font-size: 1.2rem; margin: 0 0 .25rem; }
+  .edo-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; font-size: .85rem; color: var(--ink-2); margin-top: .75rem; }
+  .edo-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+  .sw-ramp { width: 2.5rem; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--edo-seq-from), var(--edo-seq-to)); }
+  .sw-part { width: 1.25rem; height: 3px; border-radius: 2px; background: var(--edo-part); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wide edo">
+  <a class="back" href="{{ url_for('maths.index') }}">← Maths</a>
+  <div class="page-head">
+    <h1>Équations différentielles</h1>
+    <p>Une équation, une infinité de solutions : une par valeur des constantes d'intégration.</p>
+  </div>
+
+  <div class="row g-5">
+    <div class="col-lg-4">
+      <form id="edo-form" autocomplete="off" onsubmit="return false">
+        <p class="label">Équation</p>
+
+        <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Ordre de l'équation">
+          <input type="radio" class="btn-check" name="ordre" id="ordre-1" value="1">
+          <label class="btn btn-outline-secondary" for="ordre-1">Premier ordre</label>
+          <input type="radio" class="btn-check" name="ordre" id="ordre-2" value="2" checked>
+          <label class="btn btn-outline-secondary" for="ordre-2">Second ordre</label>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="exemple">Exemples</label>
+          <select class="form-select form-select-sm" id="exemple"></select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="equation">Équation <span class="text-lowercase">(affichée seulement)</span></label>
+          <input type="text" class="form-control form-control-sm" id="equation" spellcheck="false" placeholder="y″ + y = 0">
+        </div>
+
+        <div class="mb-1">
+          <label class="form-label" for="solution">Solution générale</label>
+          <div class="edo-sol">
+            <span>y =</span>
+            <input type="text" class="form-control" id="solution" spellcheck="false">
+          </div>
+        </div>
+        <p class="form-error small mb-2" id="erreur" hidden></p>
+        <p class="form-text mb-4" id="aide"></p>
+
+        <p class="label">Constantes</p>
+
+        <div class="mb-3" id="bloc-varie">
+          <label class="form-label" for="varie">Faire varier</label>
+          <select class="form-select form-select-sm" id="varie">
+            <option value="AB">A et B</option>
+            <option value="A">A seulement</option>
+            <option value="B">B seulement</option>
+          </select>
+        </div>
+
+        <div class="mb-3" id="bloc-a">
+          <span class="form-label d-block">Valeurs de A</span>
+          <div class="edo-plage">
+            <span>de</span><input type="number" step="any" class="form-control form-control-sm" id="a-min" aria-label="A minimum">
+            <span>à</span><input type="number" step="any" class="form-control form-control-sm" id="a-max" aria-label="A maximum">
+          </div>
+          <div class="edo-curseur mt-2">
+            <span class="small text-muted">n</span>
+            <input type="range" class="form-range" id="a-n" min="1" max="25" aria-label="Nombre de valeurs de A">
+            <output id="a-n-val" class="small"></output>
+          </div>
+        </div>
+
+        <div class="mb-4" id="bloc-b">
+          <span class="form-label d-block">Valeurs de B</span>
+          <div class="edo-plage">
+            <span>de</span><input type="number" step="any" class="form-control form-control-sm" id="b-min" aria-label="B minimum">
+            <span>à</span><input type="number" step="any" class="form-control form-control-sm" id="b-max" aria-label="B maximum">
+          </div>
+          <div class="edo-curseur mt-2">
+            <span class="small text-muted">n</span>
+            <input type="range" class="form-range" id="b-n" min="1" max="15" aria-label="Nombre de valeurs de B">
+            <output id="b-n-val" class="small"></output>
+          </div>
+        </div>
+
+        <p class="label">Solution particulière</p>
+        <div class="edo-curseur mb-2">
+          <b>A</b><input type="range" class="form-range" id="part-a" step="any" aria-label="A de la solution particulière">
+          <output id="part-a-val"></output>
+        </div>
+        <div class="edo-curseur mb-2" id="bloc-part-b">
+          <b>B</b><input type="range" class="form-range" id="part-b" step="any" aria-label="B de la solution particulière">
+          <output id="part-b-val"></output>
+        </div>
+        <p class="form-text mb-4">Ou clique sur une courbe du graphique pour la sélectionner.</p>
+
+        <p class="label">Fenêtre</p>
+        <div class="edo-plage mb-4">
+          <span>x de</span><input type="number" step="any" class="form-control form-control-sm" id="xmin" aria-label="x minimum">
+          <span>à</span><input type="number" step="any" class="form-control form-control-sm" id="xmax" aria-label="x maximum">
+          <span>y de</span><input type="number" step="any" class="form-control form-control-sm" id="ymin" aria-label="y minimum">
+          <span>à</span><input type="number" step="any" class="form-control form-control-sm" id="ymax" aria-label="y maximum">
+        </div>
+
+        <p class="small mb-0"><button type="button" class="link-button" id="partager">Copier le lien de cette figure</button></p>
+      </form>
+    </div>
+
+    <div class="col-lg-8">
+      <p class="edo-titre" id="titre-equation"></p>
+      <p class="small text-muted mb-3 mono" id="titre-solution"></p>
+      <div class="edo-plot" id="plot">
+        <canvas id="canvas" role="img" aria-label="Famille de solutions de l'équation différentielle"></canvas>
+        <div class="edo-tip" id="tip" hidden></div>
+      </div>
+      <div class="edo-legend">
+        <span id="leg-famille"><i class="sw-ramp"></i><span id="leg-famille-texte"></span></span>
+        <span><i class="sw-part"></i><span id="leg-part-texte"></span></span>
+      </div>
+      <p class="small text-muted mt-2" id="statut"></p>
+    </div>
+  </div>
+
+  <section class="section-rule page">
+    <p class="label">Ce que montre la figure</p>
+    <p>
+      Résoudre une équation différentielle linéaire d'ordre 1 donne une solution générale qui dépend d'une constante
+      d'intégration <i>A</i> ; à l'ordre 2, de deux constantes <i>A</i> et <i>B</i>. Chaque choix des constantes donne
+      une solution : la figure en trace toute une famille.
+    </p>
+    <p class="mb-0">
+      Fixer une condition initiale, par exemple <i>y</i>(0) et <i>y</i>′(0), revient à choisir une seule de ces courbes :
+      c'est la solution particulière. Au premier ordre, deux courbes de la famille ne se croisent jamais ;
+      au second ordre elles le peuvent, puisque seule la donnée de <i>y</i> <em>et</em> de <i>y</i>′ en un point détermine la solution.
+    </p>
+  </section>
+</div>
+
+<script>window.EDO_API = {{ url_for('maths.api_edo')|tojson }};</script>
+<script src="{{ url_for('static', filename='maths/edo.js') }}"></script>
+{% endblock %}

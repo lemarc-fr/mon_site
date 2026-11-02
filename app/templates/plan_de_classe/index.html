@@ -3,31 +3,35 @@
 
 {% block head %}
 <style>
-  .pdc h1 { text-align: left; padding: 0; font-size: 1.6rem; margin: 1rem 0 .25rem; }
-  .pdc h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
-  .pdc .compte { font-weight: normal; color: var(--bs-secondary-color); }
+  .pdc .compte { color: var(--muted); }
+  .pdc .label-meta.text-none { text-transform: none; letter-spacing: .01em; font-size: .85rem; }
+  .pdc .label-meta a { color: var(--accent-ink); }
   .pdc textarea#eleves { font-size: .9rem; line-height: 1.5; resize: vertical; }
   .pdc .choix-multiples {
     max-height: 9.5rem; overflow-y: auto;
-    border: 1px solid var(--bs-border-color); border-radius: .375rem;
+    border: 1px solid var(--line-strong); border-radius: .25rem;
     padding: .35rem .6rem; columns: 2; column-gap: 1rem; font-size: .85rem;
   }
   .pdc .choix-multiples label { display: block; break-inside: avoid; cursor: pointer; }
-  .pdc .contrainte { cursor: pointer; }
-  .pdc .contrainte:hover { background: var(--bs-tertiary-bg); }
-  .pdc .contrainte.active { background: var(--bs-secondary-bg); }
-  .pdc .contrainte-detail { font-size: .85rem; color: var(--bs-secondary-color); }
+  .pdc #contraintes { border-top: 1px solid var(--line); }
+  .pdc #contraintes:empty { border-top: 0; }
+  .pdc .contrainte { cursor: pointer; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .pdc .contrainte:hover .contrainte-nom, .pdc .contrainte.active .contrainte-nom { color: var(--accent-ink); }
+  .pdc .contrainte.active { box-shadow: inset 2px 0 0 var(--accent); padding-left: .6rem; }
+  .pdc .contrainte-detail { font-size: .85rem; color: var(--ink-2); }
   .pdc .resultat { position: sticky; top: 1rem; }
-  .pdc #plan-img { max-width: 100%; border: 1px solid var(--bs-border-color); }
-  .pdc .vide { border: 1px dashed var(--bs-border-color); border-radius: .375rem; padding: 3rem 1rem; text-align: center; color: var(--bs-secondary-color); }
+  .pdc #plan-img { max-width: 100%; border: 1px solid var(--line); border-radius: .25rem; }
+  .pdc .vide { border: 1px dashed var(--line-strong); border-radius: .25rem; padding: 3rem 1rem; text-align: center; color: var(--muted); }
   @media (max-width: 575px) { .pdc .choix-multiples { columns: 1; } }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="pdc mb-5">
-  <h1>Plan de classe</h1>
-  <p class="text-body-secondary mb-4">Liste les élèves, ajoute les contraintes, génère. Tout est gardé dans ce navigateur.</p>
+<div class="pdc page-wide">
+  <div class="page-head">
+    <h1>Plan de classe</h1>
+    <p>Liste les élèves, ajoute les contraintes, génère. Tout est gardé dans ce navigateur.</p>
+  </div>
 
   <div class="row g-5">
 
@@ -35,26 +39,25 @@
     <div class="col-lg-5">
 
       <section class="mb-5">
-        <div class="d-flex align-items-baseline justify-content-between mb-2">
-          <h2>Élèves <span class="compte" id="nb-eleves"></span></h2>
-          <div class="small">
+        <p class="label mb-2">Élèves <span class="compte" id="nb-eleves"></span>
+          <span class="label-meta text-none">
             <a href="#" id="charger-exemple">Charger l'exemple</a>
-            · <a href="#" id="tout-effacer" class="text-danger">Tout effacer</a>
-          </div>
-        </div>
+            · <a href="#" id="tout-effacer" class="link-button danger">Tout effacer</a>
+          </span>
+        </p>
         <textarea id="eleves" class="form-control" rows="10" spellcheck="false"
                   placeholder="Un élève par ligne, ex. MARTIN Alice"></textarea>
         <div class="form-text">Un élève par ligne, 32 au maximum.</div>
       </section>
 
       <section class="mb-5">
-        <h2 class="mb-2">Contraintes <span class="compte" id="nb-contraintes"></span></h2>
-        <div class="list-group mb-2" id="contraintes"></div>
-        <p class="small text-body-secondary" id="contraintes-vide">Aucune contrainte. Cliquer sur une contrainte pour la modifier.</p>
+        <p class="label mb-2">Contraintes <span class="compte" id="nb-contraintes"></span></p>
+        <div class="mb-2" id="contraintes"></div>
+        <p class="small text-muted" id="contraintes-vide">Aucune contrainte. Cliquer sur une contrainte pour la modifier.</p>
       </section>
 
       <section class="mb-5">
-        <h2 class="mb-3" id="titre-formulaire">Nouvelle contrainte</h2>
+        <p class="label" id="titre-formulaire">Nouvelle contrainte</p>
         <form id="form-contrainte">
           <div class="mb-3">
             <label class="form-label" for="c-eleve">Élève</label>
@@ -107,20 +110,18 @@
           </div>
 
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-outline-primary" id="c-enregistrer">Ajouter</button>
-            <button type="button" class="btn btn-link text-body-secondary" id="c-annuler">Annuler</button>
+            <button type="submit" class="btn btn-outline-secondary" id="c-enregistrer">Ajouter</button>
+            <button type="button" class="link-button" id="c-annuler">Annuler</button>
           </div>
         </form>
       </section>
 
       <section>
-        <h2 class="mb-2">Fichier</h2>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-sm btn-outline-secondary" id="exporter">Enregistrer en JSON</button>
-          <label class="btn btn-sm btn-outline-secondary mb-0">
-            Ouvrir un JSON <input type="file" id="importer" accept=".json,application/json" hidden>
-          </label>
-        </div>
+        <p class="label mb-2">Fichier</p>
+        <p class="small mb-0">
+          <button type="button" class="link-button" id="exporter">Enregistrer en JSON</button>
+          · <label class="link-button mb-0">Ouvrir un JSON <input type="file" id="importer" accept=".json,application/json" hidden></label>
+        </p>
       </section>
     </div>
 
@@ -133,7 +134,7 @@
         </div>
 
         <details class="mb-3 small">
-          <summary class="text-body-secondary">Réglages du calcul</summary>
+          <summary class="text-muted">Réglages du calcul</summary>
           <div class="row g-2 mt-1" style="max-width: 420px;">
             <div class="col-4">
               <label class="form-label mb-0" for="gen-restarts">Redémarrages</label>
@@ -148,7 +149,7 @@
               <input type="number" id="gen-seed" class="form-control form-control-sm" value="100" min="0" max="999999">
             </div>
           </div>
-          <p class="text-body-secondary mt-2 mb-0">Changer la graine donne un autre plan avec les mêmes contraintes.</p>
+          <p class="text-muted mt-2 mb-0">Changer la graine donne un autre plan avec les mêmes contraintes.</p>
         </details>
 
         <div id="message" class="mb-3"></div>
@@ -156,7 +157,7 @@
         <div id="resultat-infos" class="mb-3" hidden>
           <div class="d-flex flex-wrap align-items-baseline gap-3">
             <strong id="score"></strong>
-            <span class="text-body-secondary small" id="nb-violations"></span>
+            <span class="text-muted small" id="nb-violations"></span>
             <span class="ms-auto small">
               <a href="#" id="dl-img">Télécharger l'image</a>
               · <a href="#" id="dl-json">Télécharger le placement</a>

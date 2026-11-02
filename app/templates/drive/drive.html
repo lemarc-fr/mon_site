@@ -9,38 +9,37 @@
 {% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
 
 <style>
-    .docx-fit {
-        overflow: hidden;
-    }
-    .docx-fit > .docx-wrapper {
-        margin: 0 auto;
-    }
+    .docx-fit { overflow: hidden; }
+    .docx-fit > .docx-wrapper { margin: 0 auto; }
+    .drive-list > li { display: flex; align-items: baseline; gap: .6rem; padding: .5rem 0; }
+    .drive-list .nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .drive-list .dossier { font-weight: 500; color: var(--ink); }
+    .drive-list .actions { font-size: .8rem; white-space: nowrap; color: var(--muted); }
+    .drive-list .form-check-input { margin: 0; position: relative; top: .1rem; }
+    #preview-container { border-left: 1px solid var(--line); padding-left: 1.5rem; }
+    #preview-container pre { margin: 0; }
+    @media (max-width: 767px) { #preview-container { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 1.5rem; } }
 </style>
 
-<div class="container mt-4">
-    <h1>Explorateur de fichiers</h1>
+<div class="page-wide">
+    <div class="page-head"><h1>Drive</h1></div>
 
-    {# --- BREADCRUMB --- #}
+    {# --- FIL D'ARIANE --- #}
     {% set rel = request.args.get('path', '') %}
     {% set parts = rel.split('/') if rel else [] %}
 
-    <nav aria-label="breadcrumb">
+    <nav aria-label="Dossier courant">
         <ol class="breadcrumb">
-
-            <li class="breadcrumb-item">
-                <a href="?path=">📁 Drive</a>
-            </li>
-
+            <li class="breadcrumb-item"><a href="?path=">Drive</a></li>
             {% set full_path = [] %}
             {% for part in parts %}
                 {% set _ = full_path.append(part) %}
                 {% set joined = full_path | join('/') %}
-
                 {% if loop.last %}
-                    <li class="breadcrumb-item active">{{ part }}</li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ part }}</li>
                 {% else %}
                     <li class="breadcrumb-item"><a href="?path={{ joined }}">{{ part }}</a></li>
                 {% endif %}
@@ -48,76 +47,49 @@
         </ol>
     </nav>
 
-
-    <div class="row">
+    <div class="row g-4">
         <div class="col-md-6">
 
-            {# --- FORMULAIRE DOWNLOAD MULTIPLE --- #}
+            {# --- TÉLÉCHARGEMENT MULTIPLE --- #}
             <form method="post" action="/drive/drive_download_bulk">
                 <input type="hidden" name="base_path" value="{{ rel }}">
 
-                <ul class="list-group">
-
-                    {# --- DOSSIER PARENT --- #}
+                <ul class="rows drive-list">
                     {% if rel %}
-                        {% set parts = rel.split('/') %}
-                        {% set parent_path = '/'.join(parts[:-1]) %}
-                        <li class="list-group-item">
-                            <a href="?path={{ parent_path }}">⬅️ Dossier parent</a>
-                        </li>
+                        {% set parent_path = '/'.join(rel.split('/')[:-1]) %}
+                        <li><span class="nom"><a href="?path={{ parent_path }}">← Dossier parent</a></span></li>
                     {% endif %}
 
-                    {# --- LISTE DES ÉLÉMENTS --- #}
                     {% for item in items %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center gap-2">
-                                <input class="form-check-input me-2" type="checkbox" name="selected_paths" value="{{ item.path }}">
-
+                        <li>
+                            <input class="form-check-input" type="checkbox" name="selected_paths" value="{{ item.path }}" aria-label="Sélectionner {{ item.name }}">
+                            <span class="nom">
                                 {% if item.is_dir %}
-                                    <i class="fa fa-folder fa-fw text-warning"></i>
-                                    <a href="?path={{ item.path }}" class="mb-0">{{ item.name }}</a>
-
+                                    <a class="dossier" href="?path={{ item.path }}">{{ item.name }}/</a>
                                 {% else %}
-                                    <i class="fa {{ item.name|file_icon_class }} fa-fw text-secondary"></i>
-                                    <a href="javascript:void(0);" onclick="preview('{{ item.path }}')" class="mb-0 text-decoration-none">{{ item.name }}</a>
+                                    <a href="javascript:void(0);" onclick="preview('{{ item.path }}')">{{ item.name }}</a>
                                 {% endif %}
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                {% if item.is_dir %}
-                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="share('{{ item.path }}', true)" aria-label="Aperçu">
-                                        <i class="fa fa-share-alt fa-fw text-primary"></i>
-                                    </button>
-                                {% else %}
-                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="share('{{ item.path }}', false)" aria-label="Aperçu">
-                                        <i class="fa fa-share-alt fa-fw text-primary"></i>
-                                    </button>
-                                {% endif %}
-                                {% if not item.is_dir %}
-                                    <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="preview('{{ item.path }}')" aria-label="Aperçu">
-                                        <i class="fa fa-eye fa-fw text-primary"></i>
-                                    </button>
-                                {% endif %}
-                                <button type="button" class="btn btn-sm btn-link p-0 text-info" onclick="window.location.href='/drive/drive_download?path={{ item.path }}'" aria-label="Télécharger">
-                                    <i class="fa fa-download fa-fw text-primary"></i>
-                                </button>
-                            </div>
+                            </span>
+                            <span class="actions">
+                                <button type="button" class="link-button" onclick="share('{{ item.path }}', {{ 'true' if item.is_dir else 'false' }})">lien</button>
+                                · <a href="/drive/drive_download?path={{ item.path }}">télécharger</a>
+                            </span>
                         </li>
+                    {% else %}
+                        <li class="text-muted">Dossier vide.</li>
                     {% endfor %}
                 </ul>
 
-                <button type="submit" class="btn btn-success mt-3 d-none" id="download-selected">
-                    📦 Télécharger la sélection
+                <button type="submit" class="btn btn-outline-secondary btn-sm mt-3 d-none" id="download-selected">
+                    Télécharger la sélection
                 </button>
             </form>
         </div>
 
-
         {# --- APERÇU --- #}
         <div class="col-md-6">
-            <div id="preview-container" class="border p-2">
-                <div class="text-muted" id="preview-empty">
-                    <p><em>Cliquez sur un fichier pour voir un aperçu.</em></p>
-                </div>
+            <div id="preview-container">
+                <p class="text-muted" id="preview-empty">Clique sur un fichier pour l'afficher ici.</p>
             </div>
         </div>
     </div>
@@ -241,14 +213,11 @@ else if (ext === "ipynb") {
     const fullUrl = `${window.location.origin}${url}`;
     const basthonUrl = `https://notebook.basthon.fr/?from=${encodeURIComponent(fullUrl)}`;
     container.innerHTML = `
-        <p>Aperçu Jupyter interactif :</p>
-        <a href="${basthonUrl}" target="_blank" rel="noopener" class="btn btn-primary">
-            <i class="fa fa-external-link-alt"></i> Ouvrir dans Basthon
-        </a>
+        <p>Notebook Jupyter : <a href="${basthonUrl}" target="_blank" rel="noopener">l'ouvrir dans Basthon ↗</a></p>
     `;
 }
     else {
-        container.innerHTML = "<p>Aperçu non disponible pour ce type de fichier.</p>";
+        container.innerHTML = "<p class='text-muted'>Pas d'aperçu pour ce type de fichier.</p>";
     }
 }
 </script>
@@ -270,7 +239,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(() => {
-                alert('Lien copié: ' + url);
+                const btn = document.activeElement;
+                if (btn && btn.classList.contains('link-button')) {
+                    btn.textContent = 'copié';
+                    setTimeout(() => { btn.textContent = 'lien'; }, 1500);
+                }
             }).catch(() => {
                 prompt('Copiez le lien:', url);
             });
@@ -279,10 +252,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     };
 
-    const fullPath = "{{ rel_path }}".length > 0
-        ? "{{ rel_path }}/{{ preview }}"
-        : "{{ preview }}";
-    preview(fullPath);
+    const fichier = {{ (preview or '')|tojson }};
+    const dossier = {{ (rel_path or '')|tojson }};
+    if (fichier) preview(dossier ? `${dossier}/${fichier}` : fichier);
 });
 </script>
 {% endblock %}

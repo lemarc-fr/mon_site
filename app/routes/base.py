@@ -7,32 +7,40 @@ base_bp = Blueprint(
 )
 
 
+# Barre de navigation : (endpoint, libellé), dans l'ordre d'affichage.
+# Les pages absentes (politiques de confidentialité /app et /loup, anciennes URL…)
+# restent accessibles par leur lien direct mais n'apparaissent pas ici.
+NAVIGATION = [
+    ("maths.index", "Maths"),
+    ("whatsapp.whatsapp_form", "WhatsApp"),
+    ("plan_de_classe.index", "Plan de classe"),
+    ("main.asciiart", "ASCII"),
+    ("drive.drive", "Drive"),
+    ("film_stream.index", "Stream"),
+    ("external.cours_python", "Cours Python"),
+    ("external.damien", "Damien"),
+    ("main.about", "À propos"),
+]
+NAVIGATION_ADMIN = [("admin.dashboard", "Admin")]
+
+
 @base_bp.app_context_processor
 def dynamic_endpoints():
-    from flask import current_app
+    from flask import current_app, request, url_for
+    from flask_login import current_user
 
-    exclude = {
-        "/static/<path:filename>",
-        "/favicon.ico",
-        "/robots.txt",
-        "/sitemap.xml",
-        "/ads.txt",
-    }
+    entrees = list(NAVIGATION)
+    if current_user.is_authenticated and current_user.has_role("admin"):
+        entrees += NAVIGATION_ADMIN
+
     routes = []
-    for rule in current_app.url_map.iter_rules():
-        url = rule.rule
-        if (
-            url in exclude
-            or "<" in url  # pas de paramètres dynamiques
-            or rule.endpoint.startswith("static")
-        ):
+    for endpoint, nom in entrees:
+        if endpoint not in current_app.view_functions:
             continue
-        parts = [p for p in url.strip("/").split("/") if p]
-        if len(parts) > 1:
-            continue
-        name = url.strip("/") or "Accueil"
-        name = name.replace("_", " ").capitalize()
-        routes.append({"url": url, "name": name})
+        url = url_for(endpoint)
+        sous_page = url != "/" and request.path.startswith(url.rstrip("/") + "/")
+        actif = request.path == url or sous_page
+        routes.append({"url": url, "name": nom, "actif": actif})
     return dict(routes=routes)
 
 

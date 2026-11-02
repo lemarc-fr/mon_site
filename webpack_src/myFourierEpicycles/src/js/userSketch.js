@@ -2,8 +2,8 @@ import { epiCycles } from "./epicycles.js";
 import { analyse, reconstructPath, setSource, state as page } from "./signal.js";
 
 //Chain colors of the dark drawing board: the dark theme steps of --fx-x and --fx-y.
-const X_COLOR = "#e8607c";
-const Y_COLOR = "#4a90ec";
+const X_COLOR = "#d95926";
+const Y_COLOR = "#3987e5";
 
 export let userSketch = function (pFIVE) {
   const USER = 0;

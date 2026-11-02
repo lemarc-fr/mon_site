@@ -5,24 +5,39 @@
 }
 
 :root {
-  --bg:     #0d0d0d;
-  --bg2:    #161616;
-  --bg3:    #1e1e1e;
-  --border: rgba(255,255,255,.1);
-  --text:   #e8e8e8;
-  --muted:  #666;
-  --accent: #e8b84b;
-  --red:    #d95f5f;
-  --green:  #5fad7c;
+  /* Palette commune du site (voir app/static/style.css) */
+  --bg:     #fcfcfb;
+  --bg2:    #fcfcfb;
+  --bg3:    #fcfcfb;
+  --border: #e4e3dc;
+  --text:   #1b1b19;
+  --muted:  #7d7b75;
+  --accent: #2a78d6;
+  --red:    #c23b3a;
+  --green:  #006300;
+}
+
+:root[data-bs-theme="dark"] {
+  --bg:     #141413;
+  --bg2:    #141413;
+  --bg3:    #141413;
+  --border: #2c2c2a;
+  --text:   #f0efec;
+  --muted:  #8f8d86;
+  --accent: #3987e5;
+  --red:    #e66767;
+  --green:  #3fb43f;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   min-height: 100vh;
 }
+
+a { color: var(--accent); }
 
 /* IMPORTANT FIX */
 [hidden] { display: none !important; }
@@ -37,8 +52,8 @@ body {
 
 .auth-box {
   background: var(--bg2);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 2rem;
   width: 320px;
   display: flex;
@@ -54,8 +69,8 @@ body {
 
 .auth-box input {
   background: var(--bg3);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   color: var(--text);
   padding: 9px 12px;
   font-size: 14px;
@@ -70,8 +85,8 @@ body {
 .auth-box button {
   background: var(--accent);
   border: none;
-  border-radius: 8px;
-  color: #000;
+  border-radius: 4px;
+  color: #fff;
   font-weight: 500;
   padding: 10px;
   cursor: pointer;
@@ -90,7 +105,7 @@ header {
   align-items: center;
   gap: 1rem;
   padding: 14px 24px;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
   background: var(--bg2);
   position: sticky;
   top: 0;
@@ -117,13 +132,13 @@ th {
   font-weight: 500;
   color: var(--muted);
   padding: 8px 12px;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
   text-transform: uppercase;
 }
 
 td {
   padding: 12px;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 tr:hover td {
@@ -148,7 +163,7 @@ tr:hover td {
 
 .badge {
   background: var(--bg3);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 12px;
   padding: 2px 8px;
@@ -157,9 +172,9 @@ tr:hover td {
 
 .btn-watch {
   background: var(--accent);
-  color: #000;
+  color: #fff;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 6px 14px;
   font-size: 13px;
 }
@@ -173,8 +188,8 @@ tr:hover td {
 /* ── Admin (RESTORED FULL BLOCK) ── */
 .card {
   background: var(--bg2);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 20px 24px;
   margin-bottom: 24px;
 }
@@ -209,8 +224,8 @@ tr:hover td {
 .form-grid input[type="text"],
 .form-grid input[type="password"] {
   background: var(--bg3);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   color: var(--text);
   padding: 8px 10px;
   font-size: 14px;
@@ -231,9 +246,9 @@ tr:hover td {
 
 .btn-primary {
   background: var(--accent);
-  color: #000;
+  color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 9px 18px;
   font-size: 14px;
   font-weight: 500;
@@ -245,8 +260,8 @@ tr:hover td {
 .btn-secondary {
   background: var(--bg3);
   color: var(--text);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 7px 14px;
   font-size: 13px;
   cursor: pointer;
@@ -259,7 +274,7 @@ tr:hover td {
 .btn-edit,
 .btn-del {
   background: none;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--muted);
   padding: 4px 8px;
@@ -307,8 +322,8 @@ tr:hover td {
 
 .modal-box {
   background: var(--bg2);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 24px;
   width: 380px;
   display: flex;
@@ -331,8 +346,8 @@ tr:hover td {
 
 .modal-box input[type="text"] {
   background: var(--bg3);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   color: var(--text);
   padding: 8px 10px;
   font-size: 14px;

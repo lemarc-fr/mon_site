@@ -1,38 +1,32 @@
 {% extends "base.html" %}
-{% block title %}{{ titre }} – Statistiques WhatsApp{% endblock %}
+{% block title %}{{ titre }} · WhatsApp{% endblock %}
 
 {% block head %}
 <style>
-  .was { max-width: 900px; margin: 0 auto 4rem; }
-  .was h1 { text-align: left; padding: 0; font-size: 1.6rem; margin: 1rem 0 .25rem; }
-  .was-chiffres { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin: 2rem 0; }
-  .was-chiffres dt { font-weight: normal; font-size: .8rem; color: var(--bs-secondary-color); }
-  .was-chiffres dd { font-size: 1.35rem; margin: 0; font-variant-numeric: tabular-nums; }
-  .was figure { margin: 0 0 3rem; }
-  .was figcaption { font-weight: 600; margin-bottom: .75rem; }
-  .was figure img { max-width: 100%; height: auto; border: 1px solid var(--bs-border-color); border-radius: .25rem; background: #fff; }
-  .was pre { white-space: pre-wrap; font-size: .85rem; padding: 1rem; border-radius: .25rem; background: var(--bs-tertiary-bg); }
+  .was figure { margin: 0; padding: 2rem 0; border-top: 1px solid var(--line); }
+  .was figcaption { font-weight: 500; margin-bottom: .75rem; }
+  .was figure img { max-width: 100%; height: auto; border-radius: .25rem; background: #fff; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="was">
-  <a href="{{ url_for('whatsapp.whatsapp_form') }}" class="small text-body-secondary">← Nouvelle analyse</a>
+<div class="page was" style="max-width: 56rem;">
+  <a class="back" href="{{ url_for('whatsapp.whatsapp_form') }}">← Nouvelle analyse</a>
 
-  <div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
+  <div class="page-head d-flex flex-wrap align-items-baseline justify-content-between gap-2">
     <div>
       <h1>{{ titre }}</h1>
-      <p class="text-body-secondary mb-0">Analyse de {{ auteur }}</p>
+      <p>Analyse de {{ auteur }}</p>
     </div>
-    <button type="button" class="btn btn-sm btn-outline-secondary" id="copier-lien">Copier le lien</button>
+    <button type="button" class="link-button small" id="copier-lien">Copier le lien</button>
   </div>
 
   {% for message in avertissements %}
-  <div class="alert alert-warning py-2 mt-3 mb-0">{{ message }}</div>
+  <p class="note">{{ message }}</p>
   {% endfor %}
 
   {% if resume %}
-  <dl class="was-chiffres">
+  <dl class="figures mb-4">
     {% for libelle, valeur in resume %}
     <div><dt>{{ libelle }}</dt><dd>{{ valeur }}</dd></div>
     {% endfor %}
@@ -48,14 +42,14 @@
   {% endfor %}
 
   {% if rapport %}
-  <details>
+  <details class="section-rule">
     <summary class="mb-2">Rapport complet</summary>
     <pre>{{ rapport }}</pre>
   </details>
   {% endif %}
 
   {% if not images and not rapport %}
-  <p class="text-body-secondary mt-4">Aucun résultat pour cette analyse.</p>
+  <p class="text-muted">Aucun résultat pour cette analyse.</p>
   {% endif %}
 </div>
 

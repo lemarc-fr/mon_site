@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Figure GeoGebra{% endblock %}
+
+{% block content %}
+<div class="page-wide">
+  <a class="back" href="{{ url_for('maths.index') }}">← Maths</a>
+  <div class="page-head"><h1>Figure GeoGebra</h1></div>
+  <iframe src="https://www.geogebra.org/classic/vp5jskmt?embed" title="Figure GeoGebra"
+          style="width: 100%; aspect-ratio: 4 / 3; max-height: 80vh; border: 1px solid var(--line); border-radius: .25rem;"
+          allowfullscreen></iframe>
+</div>
+{% endblock %}
