@@ -31,6 +31,9 @@
 
   function varie() { return ordre === 2 ? $("varie").value : "A"; }
 
+  // Famille à deux paramètres (A et B varient) : courbes grises, repérées par le plan (A, B)
+  function familleGrise() { return ordre === 2 && varie() === "AB"; }
+
   function lireFormulaire() {
     return {
       ordre,
@@ -49,6 +52,7 @@
     const second = o === 2;
     $("bloc-varie").hidden = !second;
     $("bloc-part-b").hidden = !second;
+    $("bloc-pad").hidden = !second;
     $("aide").innerHTML = (second
       ? "Constantes <code>A</code> et <code>B</code>, variable <code>x</code>."
       : "Une constante <code>A</code>, variable <code>x</code>.") +
@@ -77,7 +81,7 @@
     });
   }
 
-  // Les curseurs de la solution particulière couvrent la plage de chaque constante
+  // Les curseurs (et le plan des constantes) couvrent la plage de chaque constante, 0 compris
   function bornerCurseurs(garderValeur) {
     [["part-a", "a-min", "a-max"], ["part-b", "b-min", "b-max"]].forEach(([id, mn, mx]) => {
       const c = $(id);
@@ -90,9 +94,7 @@
     });
   }
 
-  function afficherCurseur(id) {
-    $(id + "-val").textContent = fmt(num(id));
-  }
+  function afficherCurseur(id) { $(id + "-val").textContent = fmt(num(id)); }
 
   function chargerExemple(ex) {
     $("equation").value = ex.eq;
@@ -103,8 +105,8 @@
     $("varie").value = "AB";
     afficherBlocs();
     bornerCurseurs(false);
-    $("part-a").value = 1; $("part-b").value = 0;
-    if (ordre === 1) $("part-a").value = (ex.a[0] + ex.a[1]) / 2 + (ex.a[1] - ex.a[0]) / 4;
+    $("part-a").value = ordre === 1 ? (ex.a[0] + ex.a[1]) / 2 + (ex.a[1] - ex.a[0]) / 4 : 1;
+    $("part-b").value = 0;
     ["part-a", "part-b"].forEach(afficherCurseur);
   }
 
@@ -125,8 +127,8 @@
     CHAMPS_URL.forEach(id => { if (q.has(id)) $(id).value = q.get(id); });
     afficherBlocs();
     bornerCurseurs(true);
-    CHAMPS_URL.filter(id => id.startsWith("part")).forEach(id => $(id).value = q.get(id) ?? $(id).value);
-    ["part-a", "part-b"].forEach(afficherCurseur);
+    // Les bornes des curseurs ont changé : on réapplique leurs valeurs
+    ["part-a", "part-b"].forEach(id => { if (q.has(id)) $(id).value = q.get(id); afficherCurseur(id); });
     return true;
   }
 
@@ -134,6 +136,11 @@
   function planifier(delai = 250, seulementParticuliere = false) {
     clearTimeout(minuterie);
     minuterie = setTimeout(() => calculer(seulementParticuliere), delai);
+  }
+
+  // Changer une constante qui ne varie pas dans la famille modifie toute la famille
+  function changerParticuliere(delai) {
+    planifier(delai, varie() === "AB" || ordre === 1);
   }
 
   // seulementParticuliere : la famille affichée reste valable, on ne recalcule que la courbe orange
@@ -156,16 +163,13 @@
       afficherErreur(null);
       if (p.famille === false) {
         donnees.particuliere = json.particuliere;
-        legende(p);
-        dessiner();
-        versUrl();
-        return;
+      } else {
+        donnees = json;
+        fenetre = [p.xmin, p.xmax, p.ymin, p.ymax];
+        survol = null;
+        $("titre-equation").textContent = $("equation").value;
+        $("titre-solution").textContent = "y = " + p.solution.replace(/^\s*y\s*(\(\s*x\s*\))?\s*=\s*/, "");
       }
-      donnees = json;
-      fenetre = [p.xmin, p.xmax, p.ymin, p.ymax];
-      survol = null;
-      $("titre-equation").textContent = $("equation").value;
-      $("titre-solution").textContent = "y = " + p.solution.replace(/^\s*y\s*(\(\s*x\s*\))?\s*=\s*/, "");
       legende(p);
       dessiner();
       versUrl();
@@ -187,34 +191,57 @@
     if (champ === "constantes") ["a-min", "a-max", "b-min", "b-max"].forEach(id => $(id).classList.add("is-invalid"));
   }
 
-  // Constante qui porte la couleur : A, sauf quand seule B varie
+  /* ── Conditions initiales de la solution particulière ── */
+  // y(x0) et y′(x0), calculés par le serveur sur la formule
+  function conditionsInitiales() {
+    const ci = donnees.particuliere.initiale;
+    return ci && ci.y0 !== null ? ci : null;
+  }
+
+  // Constante qui porte la couleur quand une seule varie : A, sauf quand seule B varie
   function constanteCouleur() { return varie() === "B" ? "B" : "A"; }
 
   function legende(p) {
-    const k = constanteCouleur();
-    const vals = donnees.famille.map(c => c[k]);
-    const mn = Math.min(...vals), mx = Math.max(...vals);
-    let texte = vals.length > 1 ? `${k} de ${fmt(mn)} (clair) à ${fmt(mx)} (foncé)` : `${k} = ${fmt(mn)}`;
-    if (p.varie === "AB") texte += " ; une courbe par valeur de B pour chaque couleur";
-    if (p.varie === "A" && ordre === 2) texte += `, B = ${fmt(p.particuliere.B)}`;
-    if (p.varie === "B") texte += `, A = ${fmt(p.particuliere.A)}`;
-    $("leg-famille-texte").textContent = texte;
-    $("leg-part-texte").textContent = ordre === 2
+    const fam = donnees.famille;
+    const swatch = $("leg-famille-swatch");
+    swatch.className = familleGrise() ? "sw-gris" : "sw-ramp";
+    if (familleGrise()) {
+      const nA = new Set(fam.map(c => c.A)).size, nB = new Set(fam.map(c => c.B)).size;
+      $("leg-famille-texte").textContent =
+        `Famille : ${fam.length} solutions (${nA} valeurs de A × ${nB} valeurs de B), les points gris du plan (A, B)`;
+    } else {
+      const k = constanteCouleur();
+      const vals = fam.map(c => c[k]);
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      let texte = vals.length > 1 ? `${k} de ${fmt(mn)} (clair) à ${fmt(mx)} (foncé)` : `${k} = ${fmt(mn)}`;
+      if (p.varie === "A" && ordre === 2) texte += `, B = ${fmt(p.particuliere.B)}`;
+      if (p.varie === "B") texte += `, A = ${fmt(p.particuliere.A)}`;
+      $("leg-famille-texte").textContent = texte;
+    }
+    const ci = conditionsInitiales();
+    let texte = ordre === 2
       ? `Solution particulière A = ${fmt(p.particuliere.A)}, B = ${fmt(p.particuliere.B)}`
       : `Solution particulière A = ${fmt(p.particuliere.A)}`;
+    if (ci) {
+      texte += ` : y(${fmt(ci.x0)}) = ${fmt(ci.y0)}`;
+      if (ordre === 2 && ci.pente !== null) texte += `, y′(${fmt(ci.x0)}) = ${fmt(ci.pente)}`;
+    }
+    $("leg-part-texte").textContent = texte;
   }
 
-  /* ── Dessin ───────────────────────────────────────────── */
+  /* ── Outils de dessin ─────────────────────────────────── */
   const canvas = $("canvas");
   const ctx = canvas.getContext("2d");
-  let L = 0, H = 0;
+  const pad = $("pad");
+  const pctx = pad.getContext("2d");
+  let L = 0, H = 0, P = 0;
 
   function couleurs() {
     const s = getComputedStyle(document.querySelector(".edo"));
     const v = n => s.getPropertyValue(n).trim();
     return {
       grid: v("--line"), axis: v("--line-strong"), from: v("--edo-seq-from"), to: v("--edo-seq-to"),
-      part: v("--edo-part"), ink: v("--ink"), muted: v("--muted"), bg: v("--bg"),
+      part: v("--edo-part"), gris: v("--edo-gris"), ink: v("--ink"), muted: v("--muted"), bg: v("--bg"),
       font: getComputedStyle(document.body).fontFamily,
     };
   }
@@ -225,14 +252,21 @@
     return "rgb(" + ca.map((c, i) => Math.round(c + (cb[i] - c) * t)).join(",") + ")";
   }
 
-  function dimensionner() {
-    L = $("plot").clientWidth;
-    H = Math.round(Math.min(L * 0.66, window.innerHeight * 0.72));
+  // Couleur d'une solution de la famille : gris (famille A × B) ou rampe bleue (une seule constante varie)
+  function couleurFamille(c, s) {
+    if (familleGrise()) return c.gris;
+    const k = constanteCouleur();
+    const vals = donnees.famille.map(x => x[k]);
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    return melange(c.from, c.to, mx > mn ? (s[k] - mn) / (mx - mn) : 0.5);
+  }
+
+  function preparer(cnv, contexte, largeur, hauteur) {
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(L * dpr);
-    canvas.height = Math.round(H * dpr);
-    canvas.style.height = H + "px";
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cnv.width = Math.round(largeur * dpr);
+    cnv.height = Math.round(hauteur * dpr);
+    cnv.style.height = hauteur + "px";
+    contexte.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   const versX = x => (x - fenetre[0]) / (fenetre[1] - fenetre[0]) * L;
@@ -254,6 +288,7 @@
 
   function fmt(v) { return Number.isFinite(v) ? (+v.toFixed(2)).toString().replace("-", "−") : "—"; }
 
+  /* ── Graphique principal ──────────────────────────────── */
   function grille(c) {
     const [xmin, xmax, ymin, ymax] = fenetre;
     const px = pasGraduation(xmax - xmin, Math.max(4, L / 90));
@@ -305,25 +340,47 @@
     ctx.stroke();
   }
 
-  function dessiner() {
-    if (!donnees) return;
-    dimensionner();
-    const c = couleurs();
+  function pastille(contexte, X, Y, rayon, couleur, c) {
+    contexte.beginPath();
+    contexte.arc(X, Y, rayon, 0, 2 * Math.PI);
+    contexte.fillStyle = couleur; contexte.fill();
+    contexte.lineWidth = 2; contexte.strokeStyle = c.bg; contexte.stroke();
+  }
+
+  // Point (x0, y(x0)) et tangente de pente y′(x0) : ce qui détermine la solution au second ordre
+  function conditionsInitialesDessin(c) {
+    const ci = conditionsInitiales();
+    if (!ci || ci.y0 < fenetre[2] || ci.y0 > fenetre[3]) return;
+    const X = versX(ci.x0), Y = versY(ci.y0);
+    if (ordre === 2 && ci.pente !== null) {
+      // tangente de longueur fixe à l'écran
+      const ux = L / (fenetre[1] - fenetre[0]), uy = -ci.pente * H / (fenetre[3] - fenetre[2]);
+      const n = Math.hypot(ux, uy) || 1, l = 46;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = c.part;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(X - ux / n * l, Y - uy / n * l);
+      ctx.lineTo(X + ux / n * l, Y + uy / n * l);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    pastille(ctx, X, Y, 4.5, c.part, c);
+  }
+
+  function dessinerGraphique(c) {
+    L = $("plot").clientWidth;
+    H = Math.round(Math.min(L * 0.66, window.innerHeight * 0.72));
+    preparer(canvas, ctx, L, H);
     ctx.clearRect(0, 0, L, H);
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     grille(c);
 
-    const k = constanteCouleur();
-    const vals = donnees.famille.map(s => s[k]);
-    const mn = Math.min(...vals), mx = Math.max(...vals);
-    ctx.lineWidth = 1.5;
-    donnees.famille.forEach(s => {
-      ctx.strokeStyle = melange(c.from, c.to, mx > mn ? (s[k] - mn) / (mx - mn) : 0.5);
-      courbe(s.points);
-    });
+    ctx.lineWidth = familleGrise() ? 1.25 : 1.5;
+    donnees.famille.forEach(s => { ctx.strokeStyle = couleurFamille(c, s); courbe(s.points); });
 
     if (survol !== null) {
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = c.ink;
       courbe(donnees.famille[survol].points);
     }
@@ -331,17 +388,103 @@
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = c.part;
     courbe(donnees.particuliere.points);
+    conditionsInitialesDessin(c);
   }
 
-  /* ── Survol et clic ───────────────────────────────────── */
-  function plusProche(mx, my) {
+  /* ── Plan des constantes (A, B) ───────────────────────── */
+  const MARGE_PAD = 14;
+  // Bornes du plan = bornes des curseurs A et B
+  function bornesPad() {
+    return [
+      parseFloat($("part-a").min), parseFloat($("part-a").max),
+      parseFloat($("part-b").min), parseFloat($("part-b").max),
+    ];
+  }
+  const versPadX = a => { const [a0, a1] = bornesPad(); return MARGE_PAD + (a - a0) / ((a1 - a0) || 1) * (P - 2 * MARGE_PAD); };
+  const versPadY = b => { const [, , b0, b1] = bornesPad(); return P - MARGE_PAD - (b - b0) / ((b1 - b0) || 1) * (P - 2 * MARGE_PAD); };
+  const depuisPad = (px, py) => {
+    const [a0, a1, b0, b1] = bornesPad();
+    const t = v => Math.min(1, Math.max(0, (v - MARGE_PAD) / (P - 2 * MARGE_PAD)));
+    return [a0 + t(px) * (a1 - a0), b0 + (1 - t(py)) * (b1 - b0)];
+  };
+
+  function dessinerPad(c) {
+    if (ordre !== 2) return;
+    P = Math.min(pad.parentElement.clientWidth, 280);
+    preparer(pad, pctx, P, P);
+    pctx.clearRect(0, 0, P, P);
+    const [a0, a1, b0, b1] = bornesPad();
+
+    // Cadre et axes A = 0, B = 0
+    pctx.lineWidth = 1;
+    pctx.strokeStyle = c.grid;
+    pctx.strokeRect(0.5, 0.5, P - 1, P - 1);
+    pctx.strokeStyle = c.axis;
+    pctx.beginPath();
+    const X0 = Math.round(versPadX(0)) + 0.5, Y0 = Math.round(versPadY(0)) + 0.5;
+    pctx.moveTo(X0, 1); pctx.lineTo(X0, P - 1);
+    pctx.moveTo(1, Y0); pctx.lineTo(P - 1, Y0);
+    pctx.stroke();
+
+    pctx.font = "italic 13px " + getComputedStyle(document.body).getPropertyValue("--serif");
+    pctx.fillStyle = c.muted;
+    pctx.textAlign = "right"; pctx.textBaseline = "bottom";
+    pctx.fillText("A", P - 5, Y0 - 3);
+    pctx.textAlign = "left"; pctx.textBaseline = "top";
+    pctx.fillText("B", X0 + 5, 4);
+    pctx.font = "10px " + c.font;
+    pctx.textAlign = "left"; pctx.textBaseline = "bottom";
+    pctx.fillText(fmt(a0), 4, P - 3);
+    pctx.textAlign = "right";
+    pctx.fillText(fmt(a1), P - 4, P - 3);
+    pctx.textBaseline = "top";
+    pctx.fillText(fmt(b1), P - 4, 4);
+
+    // Repères de la solution particulière
+    const pa = num("part-a"), pb = num("part-b");
+    const XP = versPadX(pa), YP = versPadY(pb);
+    pctx.strokeStyle = c.part;
+    pctx.globalAlpha = 0.4;
+    pctx.setLineDash([3, 3]);
+    pctx.beginPath();
+    pctx.moveTo(XP, 1); pctx.lineTo(XP, P - 1);
+    pctx.moveTo(1, YP); pctx.lineTo(P - 1, YP);
+    pctx.stroke();
+    pctx.setLineDash([]);
+    pctx.globalAlpha = 1;
+
+    // Une solution de la famille = un point
+    donnees.famille.forEach((s, i) => {
+      pctx.beginPath();
+      pctx.arc(versPadX(s.A), versPadY(s.B), i === survol ? 4.5 : 3, 0, 2 * Math.PI);
+      pctx.fillStyle = i === survol ? c.ink : (familleGrise() ? c.muted : couleurFamille(c, s));
+      pctx.fill();
+    });
+
+    pastille(pctx, XP, YP, 6, c.part, c);
+  }
+
+  function dessiner() {
+    if (!donnees) return;
+    const c = couleurs();
+    dessinerGraphique(c);
+    dessinerPad(c);
+  }
+
+  /* ── Interactions ─────────────────────────────────────── */
+  function distanceSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function courbeProche(mx, my) {
     let meilleur = null, dmin = 8;
     donnees.famille.forEach((s, i) => {
       let precedent = null;
       for (const p of s.points) {
         if (!p) { precedent = null; continue; }
         const X = versX(p[0]), Y = versY(p[1]);
-        // distance au segment précédent → point
         const d = precedent ? distanceSegment(mx, my, precedent[0], precedent[1], X, Y) : Math.hypot(X - mx, Y - my);
         if (d < dmin) { dmin = d; meilleur = i; }
         precedent = [X, Y];
@@ -350,22 +493,37 @@
     return meilleur;
   }
 
-  function distanceSegment(px, py, ax, ay, bx, by) {
-    const dx = bx - ax, dy = by - ay;
-    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  function pointProche(mx, my) {
+    let meilleur = null, dmin = 9;
+    donnees.famille.forEach((s, i) => {
+      const d = Math.hypot(versPadX(s.A) - mx, versPadY(s.B) - my);
+      if (d < dmin) { dmin = d; meilleur = i; }
+    });
+    return meilleur;
   }
 
   function constantes(s) {
     return ordre === 2 ? `A = ${fmt(s.A)}, B = ${fmt(s.B)}` : `A = ${fmt(s.A)}`;
   }
 
+  function survoler(i) {
+    if (i !== survol) { survol = i; dessiner(); }
+  }
+
+  function choisir(a, b, delai) {
+    $("part-a").value = a;
+    if (ordre === 2) $("part-b").value = b;
+    ["part-a", "part-b"].forEach(afficherCurseur);
+    dessinerPad(couleurs());
+    changerParticuliere(delai);
+  }
+
   canvas.addEventListener("mousemove", ev => {
     if (!donnees) return;
     const r = canvas.getBoundingClientRect();
     const mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    const proche = plusProche(mx, my);
-    if (proche !== survol) { survol = proche; dessiner(); }
+    const proche = courbeProche(mx, my);
+    survoler(proche);
 
     const tip = $("tip");
     tip.innerHTML = "";
@@ -381,24 +539,44 @@
     tip.style.top = Math.max(0, my - tip.offsetHeight - 10) + "px";
   });
 
-  canvas.addEventListener("mouseleave", () => {
-    $("tip").hidden = true;
-    if (survol !== null) { survol = null; dessiner(); }
-  });
+  canvas.addEventListener("mouseleave", () => { $("tip").hidden = true; survoler(null); });
 
   canvas.addEventListener("click", ev => {
     if (!donnees) return;
     const r = canvas.getBoundingClientRect();
-    const i = plusProche(ev.clientX - r.left, ev.clientY - r.top);
-    if (i === null) return;
-    const s = donnees.famille[i];
-    $("part-a").value = s.A;
-    if (ordre === 2) $("part-b").value = s.B;
-    ["part-a", "part-b"].forEach(afficherCurseur);
-    planifier(0, true);
+    const i = courbeProche(ev.clientX - r.left, ev.clientY - r.top);
+    if (i !== null) choisir(donnees.famille[i].A, donnees.famille[i].B, 0);
   });
 
-  /* ── Événements ───────────────────────────────────────── */
+  // Plan (A, B) : glisser le point orange, survoler les points gris
+  let glisse = false;
+  function positionPad(ev) {
+    const r = pad.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  }
+
+  pad.addEventListener("pointerdown", ev => {
+    if (!donnees) return;
+    glisse = true;
+    pad.setPointerCapture(ev.pointerId);
+    const [mx, my] = positionPad(ev);
+    const i = pointProche(mx, my);
+    // Un clic sur un point de la famille le sélectionne exactement
+    if (i !== null) choisir(donnees.famille[i].A, donnees.famille[i].B, 0);
+    else choisir(...depuisPad(mx, my), 30);
+  });
+
+  pad.addEventListener("pointermove", ev => {
+    if (!donnees) return;
+    const [mx, my] = positionPad(ev);
+    if (glisse) { choisir(...depuisPad(mx, my), 30); return; }
+    survoler(pointProche(mx, my));
+  });
+
+  ["pointerup", "pointercancel"].forEach(t => pad.addEventListener(t, () => { glisse = false; }));
+  pad.addEventListener("pointerleave", () => { if (!glisse) survoler(null); });
+
+  /* ── Événements du formulaire ─────────────────────────── */
   document.querySelectorAll("input[name=ordre]").forEach(radio => radio.addEventListener("change", () => {
     appliquerOrdre(+radio.value);
     chargerExemple(EXEMPLES[ordre][0]);
@@ -420,11 +598,10 @@
     planifier(400);
   }));
   ["a-n", "b-n"].forEach(id => $(id).addEventListener("input", () => { $(id + "-val").textContent = $(id).value; planifier(120); }));
-  // En ne faisant varier qu'une constante, l'autre est celle de la solution particulière : la famille change aussi
   ["part-a", "part-b"].forEach(id => $(id).addEventListener("input", () => {
     afficherCurseur(id);
-    const fixe = (id === "part-a" && varie() === "B") || (id === "part-b" && varie() === "A");
-    planifier(40, !fixe);
+    if (donnees) dessinerPad(couleurs());
+    changerParticuliere(40);
   }));
   $("varie").addEventListener("change", () => { afficherBlocs(); planifier(0); });
 

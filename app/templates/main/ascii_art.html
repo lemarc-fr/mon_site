@@ -3,8 +3,12 @@
 
 {% block head %}
 <style>
-  .ascii-out { font-size: 6px; line-height: 1.1; min-height: 6rem; white-space: pre; }
-  #textOutput { font-size: .8rem; line-height: 1.15; }
+  .ascii-out {
+    margin: 0; padding: 0; background: none; overflow: hidden;
+    line-height: 1; letter-spacing: 0; white-space: pre;
+    font-family: var(--mono); color: var(--ink);
+  }
+  .ascii-vide { border: 1px dashed var(--line-strong); border-radius: .25rem; padding: 3rem 1rem; text-align: center; color: var(--muted); }
 </style>
 {% endblock %}
 
@@ -12,143 +16,138 @@
 <div class="page-wide">
   <div class="page-head">
     <h1>ASCII</h1>
-    <p>Une image ou un texte, rendu avec des caractères.</p>
+    <p>Une image rendue avec des caractères.</p>
   </div>
 
-  <ul class="nav nav-tabs mb-4" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-image" type="button">Image</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-text" type="button">Texte</button></li>
-  </ul>
-
-  <div class="tab-content">
-    <div class="tab-pane show active" id="tab-image">
-      <div class="row g-3 align-items-end mb-3">
-        <div class="col-md-5">
-          <label class="form-label" for="imageInput">Image</label>
-          <input type="file" id="imageInput" accept="image/*" class="form-control">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="widthSlider">Largeur : <span id="widthValue" class="num">100</span> caractères</label>
-          <input type="range" id="widthSlider" class="form-range" min="40" max="200" value="100">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="charSet">Caractères, du plus dense au plus clair</label>
-          <input type="text" id="charSet" class="form-control mono" value="@#S%?*+;:,.">
-        </div>
-      </div>
-      <canvas id="hiddenCanvas" class="d-none"></canvas>
-      <pre id="asciiOutput" class="ascii-out"></pre>
+  <div class="row g-4 align-items-end mb-4">
+    <div class="col-md-4">
+      <label class="drop mb-0" id="drop">
+        <input type="file" id="imageInput" accept="image/*">
+        <span id="drop-label">Choisir une image</span>
+      </label>
     </div>
-
-    <div class="tab-pane" id="tab-text">
-      <div class="row g-3 mb-3">
-        <div class="col-md-8">
-          <label class="form-label" for="textInput">Texte</label>
-          <input type="text" id="textInput" class="form-control" placeholder="Hello">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="fontSelect">Police</label>
-          <select id="fontSelect" class="form-select">
-            <option value="block">Block</option>
-            <option value="bubble">Bubble</option>
-            <option value="banner">Banner</option>
-          </select>
-        </div>
-      </div>
-      <pre id="textOutput" class="ascii-out"></pre>
+    <div class="col-md-4">
+      <label class="form-label" for="widthSlider">Largeur : <span id="widthValue" class="num">100</span> caractères</label>
+      <input type="range" id="widthSlider" class="form-range" min="20" max="240" value="100">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="charSet">Caractères, du plus dense au plus clair</label>
+      <input type="text" id="charSet" class="form-control mono" value="@#S%?*+;:,. " spellcheck="false">
     </div>
   </div>
 
-  <p class="small">
-    <button type="button" class="link-button" id="copy">Copier</button>
-    · <button type="button" class="link-button" id="download">Télécharger en .txt</button>
+  <div class="form-check mb-4">
+    <input class="form-check-input" type="checkbox" id="inverser">
+    <label class="form-check-label" for="inverser">Inverser (pour un fond sombre)</label>
+  </div>
+
+  <div id="sortie">
+    <p class="ascii-vide" id="vide">L'image en caractères apparaîtra ici.</p>
+    <pre id="asciiOutput" class="ascii-out" hidden></pre>
+  </div>
+
+  <p class="small mt-3">
+    <button type="button" class="link-button" id="copy" disabled>Copier</button>
+    · <button type="button" class="link-button" id="download" disabled>Télécharger en .txt</button>
     <span class="text-muted ms-2" id="copy-status"></span>
   </p>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/figlet/lib/figlet.js"></script>
 <script>
-figlet.defaults({ fontPath: "{{ url_for('static', filename='fonts/') }}" });
+(function () {
+  const imageInput = document.getElementById("imageInput");
+  const widthSlider = document.getElementById("widthSlider");
+  const charSet = document.getElementById("charSet");
+  const inverser = document.getElementById("inverser");
+  const sortie = document.getElementById("asciiOutput");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-// --- Image → ASCII ---
-const imageInput = document.getElementById("imageInput");
-const widthSlider = document.getElementById("widthSlider");
-const charSet = document.getElementById("charSet");
+  // Image décodée une seule fois : les réglages la redessinent sans la recharger
+  let image = null;
+  let enAttente = false;
 
-function rendreImage() {
-  if (!imageInput.files[0]) return;
-  const img = new Image();
-  img.onload = () => renderImageASCII(img);
-  img.src = URL.createObjectURL(imageInput.files[0]);
-}
-imageInput.addEventListener("change", rendreImage);
-charSet.addEventListener("input", rendreImage);
-widthSlider.addEventListener("input", () => {
-  document.getElementById("widthValue").textContent = widthSlider.value;
-  rendreImage();
-});
+  imageInput.addEventListener("change", () => {
+    const fichier = imageInput.files[0];
+    if (!fichier) return;
+    document.getElementById("drop-label").textContent = fichier.name;
+    document.getElementById("drop").classList.add("ok");
+    const img = new Image();
+    img.onload = () => { image = img; rendre(); };
+    img.src = URL.createObjectURL(fichier);
+  });
 
-function renderImageASCII(img) {
-  const width = parseInt(widthSlider.value);
-  const chars = charSet.value || "@.";
-  const canvas = document.getElementById("hiddenCanvas");
-  const ctx = canvas.getContext("2d");
-
-  // Ratio 0.55 pour compenser que les caractères sont plus hauts que larges
-  const height = Math.floor((img.height / img.width) * width * 0.55);
-  canvas.width = width;
-  canvas.height = height;
-
-  ctx.drawImage(img, 0, 0, width, height);
-  const pixels = ctx.getImageData(0, 0, width, height).data;
-
-  let ascii = "";
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      // Luminosité perceptuelle
-      const brightness = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
-      const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
-      ascii += chars[chars.length - 1 - charIndex]; // inverser : sombre = dense
-    }
-    ascii += "\n";
+  // Au plus un rendu par image affichée, même si le curseur envoie beaucoup d'événements
+  function planifier() {
+    document.getElementById("widthValue").textContent = widthSlider.value;
+    if (!image || enAttente) return;
+    enAttente = true;
+    requestAnimationFrame(() => { enAttente = false; rendre(); });
   }
-  document.getElementById("asciiOutput").textContent = ascii;
-}
 
-// --- Texte → ASCII avec figlet.js ---
-["Block", "Bubble", "Banner"].forEach(f => figlet.loadFont(f, () => {}));
+  widthSlider.addEventListener("input", planifier);
+  charSet.addEventListener("input", planifier);
+  inverser.addEventListener("change", planifier);
+  window.addEventListener("resize", ajuster);
 
-document.getElementById("textInput").addEventListener("input", renderTextASCII);
-document.getElementById("fontSelect").addEventListener("change", renderTextASCII);
+  function rendre() {
+    if (!image) return;
+    const largeur = parseInt(widthSlider.value, 10);
+    let chars = charSet.value || "@. ";
+    if (inverser.checked) chars = [...chars].reverse().join("");
 
-function renderTextASCII() {
-  const text = document.getElementById("textInput").value || "Hello";
-  const font = document.getElementById("fontSelect").value;
-  figlet.text(text, { font }, (err, result) => {
-    document.getElementById("textOutput").textContent = err ? "Police indisponible" : result;
+    // Une case de caractère fait 0.6 em de large pour 1 em de haut (line-height: 1)
+    const hauteur = Math.max(1, Math.round((image.height / image.width) * largeur * 0.6));
+    canvas.width = largeur;
+    canvas.height = hauteur;
+    ctx.clearRect(0, 0, largeur, hauteur);
+    ctx.drawImage(image, 0, 0, largeur, hauteur);
+    const pixels = ctx.getImageData(0, 0, largeur, hauteur).data;
+
+    const lignes = [];
+    for (let y = 0; y < hauteur; y++) {
+      let ligne = "";
+      for (let x = 0; x < largeur; x++) {
+        const i = (y * largeur + x) * 4;
+        // Luminosité perceptuelle ; un pixel transparent compte comme clair
+        const a = pixels[i + 3] / 255;
+        const lum = (0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]) * a + 255 * (1 - a);
+        const index = Math.min(chars.length - 1, Math.floor((lum / 256) * chars.length));
+        ligne += chars[index];
+      }
+      lignes.push(ligne);
+    }
+    sortie.textContent = lignes.join("\n");
+    sortie.hidden = false;
+    document.getElementById("vide").hidden = true;
+    document.getElementById("copy").disabled = false;
+    document.getElementById("download").disabled = false;
+    ajuster();
+  }
+
+  // Taille de police telle que l'image tienne toujours dans la largeur de la page
+  function ajuster() {
+    if (sortie.hidden) return;
+    const largeur = parseInt(widthSlider.value, 10);
+    const dispo = document.getElementById("sortie").clientWidth;
+    sortie.style.fontSize = Math.min(14, dispo / (largeur * 0.6)) + "px";
+  }
+
+  document.getElementById("copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(sortie.textContent).then(() => {
+      const s = document.getElementById("copy-status");
+      s.textContent = "Copié";
+      setTimeout(() => { s.textContent = ""; }, 1500);
+    });
   });
-}
 
-// --- Export ---
-function sortieActive() {
-  return document.querySelector(".tab-pane.active pre").textContent;
-}
-
-document.getElementById("copy").addEventListener("click", () => {
-  navigator.clipboard.writeText(sortieActive()).then(() => {
-    const s = document.getElementById("copy-status");
-    s.textContent = "Copié";
-    setTimeout(() => { s.textContent = ""; }, 1500);
+  document.getElementById("download").addEventListener("click", () => {
+    const blob = new Blob([sortie.textContent], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ascii_art.txt";
+    a.click();
   });
-});
-
-document.getElementById("download").addEventListener("click", () => {
-  const blob = new Blob([sortieActive()], { type: "text/plain" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "ascii_art.txt";
-  a.click();
-});
+})();
 </script>
 {% endblock %}

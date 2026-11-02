@@ -133,7 +133,7 @@ Affiche les derniers commits Git du dépôt (via `subprocess`) et le calendrier 
 - Téléchargement unitaire ou en bulk (ZIP).
 
 ### ∑ Maths (`/maths`)
-- **Équations différentielles** (`/maths/equations_differentielles`) : on saisit la solution générale d'une équation du premier ordre (constante `A`) ou du second ordre (constantes `A` et `B`) ; la page trace la famille de solutions pour une plage de valeurs des constantes, et une solution particulière réglable. Les expressions sont analysées par une liste blanche sur l'AST (`app/utils/edo.py`), sans `eval`.
+- **Équations différentielles** (`/maths/equations_differentielles`) : on saisit la solution générale d'une équation du premier ordre (constante `A`) ou du second ordre (constantes `A` et `B`) ; la page trace la famille de solutions pour une plage de valeurs des constantes, et une solution particulière réglable. Au second ordre, un plan (A, B) range les solutions (un point = une courbe, point orange à faire glisser) et la solution particulière montre y(x₀) et sa tangente y′(x₀). Les expressions sont analysées par une liste blanche sur l'AST (`app/utils/edo.py`), sans `eval`.
 - **Épicycles de Fourier** (`/maths/fourier`, ancienne URL `/Art_Fourier` redirigée) : bundle webpack `webpack_src/myFourierEpicycles`.
 - **Figure GeoGebra** (`/maths/geogebra`).
 

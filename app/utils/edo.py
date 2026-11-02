@@ -167,3 +167,13 @@ def famille(solution, fen, valeurs_a, valeurs_b=(0.0,), nb_points=360):
             y = solution(x=x, A=np.full_like(x, a), B=np.full_like(x, b))
             courbes.append({"A": a, "B": b, "points": _polyligne(x, y, fen)})
     return courbes
+
+
+def conditions_initiales(solution, x0, a, b):
+    """y(x0) et y'(x0) (différence centrée) ; None si non défini."""
+    h = 1e-5
+    x = np.array([x0 - h, x0, x0 + h])
+    y = solution(x=x, A=np.full(3, a), B=np.full(3, b))
+    y0 = float(y[1]) if np.isfinite(y[1]) else None
+    pente = float((y[2] - y[0]) / (2 * h)) if np.all(np.isfinite(y)) else None
+    return {"x0": x0, "y0": y0, "pente": pente}

@@ -90,3 +90,19 @@ def test_fenetre_invalide(client):
 def test_compiler_alias_et_constantes():
     f = edo.compiler("a*pi + b^2", ("x", "A", "B"))
     assert float(f(x=0.0, A=1.0, B=2.0)) == pytest.approx(3.14159 + 4, abs=1e-4)
+
+
+def test_conditions_initiales_exactes(client):
+    # y = A cos x + B sin x : y(0) = A, y'(0) = B, même si 0 n'est pas un point d'échantillonnage
+    r = _edo(
+        client,
+        ordre=2,
+        solution="A*cos(x) + B*sin(x)",
+        xmin=-7,
+        xmax=7,
+        particuliere={"A": 1.5, "B": -0.75},
+    )
+    ci = r.get_json()["particuliere"]["initiale"]
+    assert ci["x0"] == 0
+    assert ci["y0"] == pytest.approx(1.5)
+    assert ci["pente"] == pytest.approx(-0.75, abs=1e-6)

@@ -134,6 +134,10 @@ def api_edo():
             valeurs_a = valeurs_a[::2]
 
     particuliere = edo.famille(solution, fen, [a_part], [b_part])[0]
+    # Conditions initiales en x0 = 0 (ou au milieu de la fenêtre si 0 n'y est pas)
+    (xmin, xmax), _ = fen
+    x0 = 0.0 if xmin < 0 < xmax else (xmin + xmax) / 2
+    particuliere["initiale"] = edo.conditions_initiales(solution, x0, a_part, b_part)
     # Quand seule la solution particulière bouge, inutile de renvoyer la famille
     if donnees.get("famille") is False:
         return jsonify(particuliere=particuliere)

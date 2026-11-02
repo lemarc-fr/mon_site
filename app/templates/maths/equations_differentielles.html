@@ -36,6 +36,10 @@
   .edo-legend span { display: inline-flex; align-items: center; gap: .45rem; }
   .sw-ramp { width: 2.5rem; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--edo-seq-from), var(--edo-seq-to)); }
   .sw-part { width: 1.25rem; height: 3px; border-radius: 2px; background: var(--edo-part); }
+  .sw-gris { width: 1.25rem; height: 2px; border-radius: 2px; background: var(--edo-gris); }
+  .edo { --edo-gris: rgba(38, 41, 51, .24); }
+  :root[data-bs-theme="dark"] .edo { --edo-gris: rgba(255, 255, 255, .24); }
+  #pad { display: block; width: 100%; max-width: 280px; aspect-ratio: 1; cursor: crosshair; touch-action: none; margin-bottom: .4rem; }
 </style>
 {% endblock %}
 
@@ -117,6 +121,10 @@
         </div>
 
         <p class="label">Solution particulière</p>
+        <div id="bloc-pad" class="mb-3">
+          <canvas id="pad" role="img" aria-label="Plan des constantes A et B : chaque point est une solution"></canvas>
+          <p class="form-text mb-0" id="pad-texte">Chaque point du plan (A, B) est une solution. Fais glisser le point orange, ou survole un point gris pour voir sa courbe.</p>
+        </div>
         <div class="edo-curseur mb-2">
           <b>A</b><input type="range" class="form-range" id="part-a" step="any" aria-label="A de la solution particulière">
           <output id="part-a-val"></output>
@@ -125,7 +133,7 @@
           <b>B</b><input type="range" class="form-range" id="part-b" step="any" aria-label="B de la solution particulière">
           <output id="part-b-val"></output>
         </div>
-        <p class="form-text mb-4">Ou clique sur une courbe du graphique pour la sélectionner.</p>
+        <p class="form-text mb-4" id="part-aide">Ou clique sur une courbe du graphique pour la sélectionner.</p>
 
         <p class="label">Fenêtre</p>
         <div class="edo-plage mb-4">
@@ -147,7 +155,7 @@
         <div class="edo-tip" id="tip" hidden></div>
       </div>
       <div class="edo-legend">
-        <span id="leg-famille"><i class="sw-ramp"></i><span id="leg-famille-texte"></span></span>
+        <span id="leg-famille"><i class="sw-ramp" id="leg-famille-swatch"></i><span id="leg-famille-texte"></span></span>
         <span><i class="sw-part"></i><span id="leg-part-texte"></span></span>
       </div>
       <p class="small text-muted mt-2" id="statut"></p>
@@ -162,9 +170,11 @@
       une solution : la figure en trace toute une famille.
     </p>
     <p class="mb-0">
-      Fixer une condition initiale, par exemple <i>y</i>(0) et <i>y</i>′(0), revient à choisir une seule de ces courbes :
-      c'est la solution particulière. Au premier ordre, deux courbes de la famille ne se croisent jamais ;
-      au second ordre elles le peuvent, puisque seule la donnée de <i>y</i> <em>et</em> de <i>y</i>′ en un point détermine la solution.
+      Fixer une condition initiale revient à choisir une seule de ces courbes : c'est la solution particulière.
+      Au premier ordre, la valeur <i>y</i>(<i>x</i>₀) suffit, et deux courbes de la famille ne se croisent jamais.
+      Au second ordre, il faut <i>y</i>(<i>x</i>₀) <em>et</em> <i>y</i>′(<i>x</i>₀) : la figure les montre par le point et la
+      tangente orange. Deux solutions peuvent donc passer par un même point, avec des pentes différentes.
+      Le plan (<i>A</i>, <i>B</i>) à gauche range toutes les solutions : un point, une courbe.
     </p>
   </section>
 </div>

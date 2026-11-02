@@ -16,7 +16,7 @@ OUTILS = [
         "Qui parle le plus, quand et de quoi, à partir de l'export d'une discussion.",
     ),
     ("plan_de_classe.index", "Plan de classe", "Placer une classe en respectant des contraintes."),
-    ("main.asciiart", "ASCII", "Transformer une image ou un texte en art ASCII."),
+    ("main.asciiart", "ASCII", "Transformer une image en art ASCII."),
     ("drive.drive", "Drive", "Fichiers partagés : cours, TP, documents."),
     ("film_stream.index", "Stream", "Films à regarder en ligne."),
 ]
