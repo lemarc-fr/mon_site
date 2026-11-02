@@ -1,5 +1,5 @@
 [Unit]
-Description=lemarc.fr (mon_site + mon_api) via Gunicorn
+Description=lemarc.fr (mon_site) via Gunicorn
 After=network.target
 
 [Service]
@@ -29,10 +29,9 @@ ProtectKernelTunables=true
 ProtectKernelModules=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
-# mon_api : arp-scan (détection des ordinateurs) a besoin de CAP_NET_RAW et des sockets AF_PACKET
-CapabilityBoundingSet=CAP_NET_RAW
-AmbientCapabilities=CAP_NET_RAW
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK AF_PACKET
+# mon_api (et son arp-scan) est désactivé : plus aucune capacité ni socket brut nécessaire
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 # film_stream : archives des films dans ~/Film (« - » : ignoré si le dossier n'existe pas)
 ReadWritePaths=/home/Marc/Web/mon_site -/home/Marc/Film
 

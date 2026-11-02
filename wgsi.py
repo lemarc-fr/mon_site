@@ -1,25 +1,13 @@
 """
-Point d'entrée WSGI unique (service systemd mon_site) :
-  - api.lemarc.fr → mon_api (application Flask séparée)
-  - tout le reste → mon_site (lemarc.fr)
+Point d'entrée WSGI unique (service systemd mon_site) : lemarc.fr.
 
-En local, http://api.localhost:5000 sert mon_api.
+mon_api (surveillance du réseau + interface web sur api.lemarc.fr) est désactivé :
+son code reste dans mon_api/ mais n'est plus chargé ni démarré.
 """
 
 from app import create_app
-from mon_api.api_app import start_monitor
-from mon_api.api_web import app as mon_api_app
 
-MON_API_HOSTS = {"api.lemarc.fr", "api.localhost"}
-
-site_app = create_app()
-start_monitor()
-
-
-def app(environ, start_response):
-    host = environ.get("HTTP_HOST", "").split(":")[0].lower()
-    target = mon_api_app if host in MON_API_HOSTS else site_app
-    return target(environ, start_response)
+app = create_app()
 
 
 if __name__ == "__main__":
