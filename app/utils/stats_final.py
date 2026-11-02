@@ -52,7 +52,8 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     if message_en_cours:
         messages.append(message_en_cours.strip())
 
-    # === ANALYSE DES MESSAGES ===
+    # === EXTRACTION DES MESSAGES ===
+    messages_parses = []
     for message in messages:
         match = re.match(message_pattern, message)
         if match:
@@ -61,23 +62,45 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
                 date = datetime.strptime(date_str, FORMAT_DATE)
             except ValueError:
                 continue
-            if date >= datedebut:
-                jour = date.date()
-                messages_par_jour[auteur][jour] += 1
-                caracteres_par_jour[auteur][jour] += len(contenu)
-                emojis_par_jour[auteur][jour] += count_emojis(contenu)
-                if "<Médias omis>" in contenu or "<Media omitted>" in contenu:
-                    medias_par_jour[auteur][jour] += 1
-                heure = date.hour
-                tranche = (heure // 2) * 2
-                heures_messages[tranche] += 1
-                jours_semaine_messages[date.strftime("%A")] += 1
-                timestamps.append(date)
+            messages_parses.append((date, auteur, contenu))
 
-                if len(contenu) > taille_plus_grand_message:
-                    taille_plus_grand_message = len(contenu)
-                    plus_grand_message = contenu
-                    auteur_plus_grand_message = auteur
+    if not messages_parses:
+        with open(f"{dossiersortie}/statistiques.txt", "w", encoding="utf-8") as f:
+            f.write(
+                "❌ Aucun message reconnu dans l'export. Vérifie qu'il s'agit bien d'un export "
+                "WhatsApp Android (format « JJ/MM/AAAA, HH:MM - Auteur: message »)."
+            )
+        return
+
+    # Si la date de début exclut tous les messages, on analyse toute la discussion
+    premier = min(date for date, _, _ in messages_parses)
+    dernier = max(date for date, _, _ in messages_parses)
+    if dernier < datedebut:
+        lignes_stats.append(
+            f"⚠️ Aucun message après le {datedebut:%d/%m/%Y} (la discussion va du "
+            f"{premier:%d/%m/%Y} au {dernier:%d/%m/%Y}) : toute la discussion est analysée."
+        )
+        datedebut = premier
+
+    # === ANALYSE DES MESSAGES ===
+    for date, auteur, contenu in messages_parses:
+        if date >= datedebut:
+            jour = date.date()
+            messages_par_jour[auteur][jour] += 1
+            caracteres_par_jour[auteur][jour] += len(contenu)
+            emojis_par_jour[auteur][jour] += count_emojis(contenu)
+            if "<Médias omis>" in contenu or "<Media omitted>" in contenu:
+                medias_par_jour[auteur][jour] += 1
+            heure = date.hour
+            tranche = (heure // 2) * 2
+            heures_messages[tranche] += 1
+            jours_semaine_messages[date.strftime("%A")] += 1
+            timestamps.append(date)
+
+            if len(contenu) > taille_plus_grand_message:
+                taille_plus_grand_message = len(contenu)
+                plus_grand_message = contenu
+                auteur_plus_grand_message = auteur
 
     # === CONVERTIR EN DATAFRAMES ===
     def to_dataframe(dictionnaire):
