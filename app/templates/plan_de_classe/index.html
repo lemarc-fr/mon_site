@@ -1,239 +1,178 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plan de Classe — Générateur</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='plan_de_classe/style_web_api.css') }}" />
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Plan de classe{% endblock %}
 
-<!-- HEADER -->
-<header>
-  <div class="header-brand">
-    <h1>Plan de <em>Classe</em></h1>
-    <span class="sub">Générateur</span>
-  </div>
-  <nav class="tabs">
-    <button class="tab-btn active" onclick="switchTab('editor',this)">
-      ✏️ Éditeur <span class="tab-badge" id="tbadge-eleves">0</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('generator',this)">
-      ⚡ Générer <span class="tab-badge" id="tbadge-score">—</span>
-    </button>
-  </nav>
-  <div class="api-pill">
-    <div class="api-dot" id="api-dot"></div>
-    <span id="api-status">api</span>
-  </div>
-</header>
+{% block head %}
+<style>
+  .pdc h1 { text-align: left; padding: 0; font-size: 1.6rem; margin: 1rem 0 .25rem; }
+  .pdc h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .pdc .compte { font-weight: normal; color: var(--bs-secondary-color); }
+  .pdc textarea#eleves { font-size: .9rem; line-height: 1.5; resize: vertical; }
+  .pdc .choix-multiples {
+    max-height: 9.5rem; overflow-y: auto;
+    border: 1px solid var(--bs-border-color); border-radius: .375rem;
+    padding: .35rem .6rem; columns: 2; column-gap: 1rem; font-size: .85rem;
+  }
+  .pdc .choix-multiples label { display: block; break-inside: avoid; cursor: pointer; }
+  .pdc .contrainte { cursor: pointer; }
+  .pdc .contrainte:hover { background: var(--bs-tertiary-bg); }
+  .pdc .contrainte.active { background: var(--bs-secondary-bg); }
+  .pdc .contrainte-detail { font-size: .85rem; color: var(--bs-secondary-color); }
+  .pdc .resultat { position: sticky; top: 1rem; }
+  .pdc #plan-img { max-width: 100%; border: 1px solid var(--bs-border-color); }
+  .pdc .vide { border: 1px dashed var(--bs-border-color); border-radius: .375rem; padding: 3rem 1rem; text-align: center; color: var(--bs-secondary-color); }
+  @media (max-width: 575px) { .pdc .choix-multiples { columns: 1; } }
+</style>
+{% endblock %}
 
-<!-- ═══ ONGLET ÉDITEUR ══════════════════════════════════ -->
-<div class="tab-panel active" id="panel-editor">
-<div class="editor-grid">
+{% block content %}
+<div class="pdc mb-5">
+  <h1>Plan de classe</h1>
+  <p class="text-body-secondary mb-4">Liste les élèves, ajoute les contraintes, génère. Tout est gardé dans ce navigateur.</p>
 
-  <!-- COLONNE GAUCHE -->
-  <div class="col-left">
+  <div class="row g-5">
 
-    <!-- Élèves -->
-    <div class="card">
-      <div class="section-head">
-        <h2>Élèves</h2>
-        <span class="badge" id="badge-eleves">0</span>
-        <span class="badge" style="background:#666;margin-left:auto;font-size:.64rem">max 32</span>
-      </div>
+    <!-- Données -->
+    <div class="col-lg-5">
 
-      <div class="eleves-add">
-        <input type="text" id="input-eleve" placeholder="NOM Prénom"
-          onkeydown="if(event.key==='Enter')ajouterEleve()">
-        <button class="btn-add" onclick="ajouterEleve()">+ Ajouter</button>
-      </div>
-
-      <div class="eleves-list" id="eleves-list"></div>
-
-      <p class="eleves-hint">Format conseillé : NOM Prénom · ex : MARTIN Alice</p>
-    </div>
-
-    <!-- Liste contraintes -->
-    <div class="card">
-      <div class="section-head">
-        <h2>Contraintes définies</h2>
-        <span class="badge green" id="badge-contraintes">0</span>
-      </div>
-
-      <div id="contraintes-list">
-        <div class="empty-state">
-          Aucune contrainte définie
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-
-  <!-- COLONNE DROITE -->
-  <div class="col-right">
-
-    <div class="card">
-      <div class="section-head">
-        <h2>Ajouter une contrainte</h2>
-      </div>
-
-      <div class="contrainte-form">
-
-        <div>
-          <label>Élève concerné</label>
-          <select id="sel-eleve"></select>
-        </div>
-
-        <div>
-          <label>Ne doit pas être à côté de</label>
-          <div class="checkbox-list" id="sel-pas-cote"></div>
-        </div>
-
-        <div>
-          <label>Ne doit pas être dans la même colonne</label>
-          <div class="checkbox-list" id="sel-pas-ensemble"></div>
-        </div>
-
-        <div>
-          <label>Intervalle de rangs</label>
-          <div class="rang-row">
-            <input type="number" id="rang-min" min="1" max="6" placeholder="min">
-            <input type="number" id="rang-max" min="1" max="6" placeholder="max">
+      <section class="mb-5">
+        <div class="d-flex align-items-baseline justify-content-between mb-2">
+          <h2>Élèves <span class="compte" id="nb-eleves"></span></h2>
+          <div class="small">
+            <a href="#" id="charger-exemple">Charger l'exemple</a>
+            · <a href="#" id="tout-effacer" class="text-danger">Tout effacer</a>
           </div>
         </div>
+        <textarea id="eleves" class="form-control" rows="10" spellcheck="false"
+                  placeholder="Un élève par ligne, ex. MARTIN Alice"></textarea>
+        <div class="form-text">Un élève par ligne, 32 au maximum.</div>
+      </section>
 
-        <div>
-          <label>Double colonne</label>
-          <div class="radio-group">
-            <div class="radio-pill"><input type="radio" id="col-none" name="col" value="" checked><label for="col-none">Libre</label></div>
-            <div class="radio-pill"><input type="radio" id="col-1" name="col" value="1"><label for="col-1">Col 1</label></div>
-            <div class="radio-pill"><input type="radio" id="col-2" name="col" value="2"><label for="col-2">Col 2</label></div>
-            <div class="radio-pill"><input type="radio" id="col-3" name="col" value="3"><label for="col-3">Col 3</label></div>
+      <section class="mb-5">
+        <h2 class="mb-2">Contraintes <span class="compte" id="nb-contraintes"></span></h2>
+        <div class="list-group mb-2" id="contraintes"></div>
+        <p class="small text-body-secondary" id="contraintes-vide">Aucune contrainte. Cliquer sur une contrainte pour la modifier.</p>
+      </section>
+
+      <section class="mb-5">
+        <h2 class="mb-3" id="titre-formulaire">Nouvelle contrainte</h2>
+        <form id="form-contrainte">
+          <div class="mb-3">
+            <label class="form-label" for="c-eleve">Élève</label>
+            <select id="c-eleve" class="form-select" required></select>
           </div>
-        </div>
 
-        <div>
-          <label>Doit être à côté de</label>
-          <select id="sel-voisinage-eleve">
-            <option value="">— Aucun —</option>
-          </select>
-        </div>
-
-        <div id="voisinage-type-row" style="display:none">
-          <label>Type de voisinage</label>
-          <div class="radio-group" id="voisinage-type-group">
-            <div class="radio-pill"><input type="radio" id="vois-table" name="voisinage" value="voisin_table" checked><label for="vois-table">Table</label></div>
-            <div class="radio-pill"><input type="radio" id="vois-dd" name="voisinage" value="voisin_devant_derriere"><label for="vois-dd">Devant/Derrière</label></div>
-            <div class="radio-pill"><input type="radio" id="vois-cote" name="voisinage" value="a_cote"><label for="vois-cote">À côté</label></div>
-            <div class="radio-pill"><input type="radio" id="vois-diag" name="voisinage" value="diagonale"><label for="vois-diag">Diagonale</label></div>
+          <div class="mb-3">
+            <label class="form-label">Pas à côté de</label>
+            <div class="choix-multiples" id="c-pas-cote"></div>
           </div>
+
+          <div class="mb-3">
+            <label class="form-label">Pas dans la même double colonne que</label>
+            <div class="choix-multiples" id="c-pas-ensemble"></div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="c-rang-min">Rangs</label>
+              <div class="input-group">
+                <input type="number" id="c-rang-min" class="form-control" min="1" max="6" placeholder="de">
+                <input type="number" id="c-rang-max" class="form-control" min="1" max="6" placeholder="à">
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="c-colonne">Double colonne</label>
+              <select id="c-colonne" class="form-select">
+                <option value="">Indifférent</option>
+                <option value="1">1 (gauche)</option>
+                <option value="2">2 (milieu)</option>
+                <option value="3">3 (droite)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-7">
+              <label class="form-label" for="c-voisin">Doit être près de</label>
+              <select id="c-voisin" class="form-select"></select>
+            </div>
+            <div class="col-5">
+              <label class="form-label" for="c-voisin-type">Comment</label>
+              <select id="c-voisin-type" class="form-select" disabled>
+                <option value="voisin_table">Même table</option>
+                <option value="voisin_devant_derriere">Devant / derrière</option>
+                <option value="a_cote">De l'autre côté de l'allée</option>
+                <option value="diagonale">En diagonale</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary" id="c-enregistrer">Ajouter</button>
+            <button type="button" class="btn btn-link text-body-secondary" id="c-annuler">Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <h2 class="mb-2">Fichier</h2>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="exporter">Enregistrer en JSON</button>
+          <label class="btn btn-sm btn-outline-secondary mb-0">
+            Ouvrir un JSON <input type="file" id="importer" accept=".json,application/json" hidden>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Résultat -->
+    <div class="col-lg-7">
+      <div class="resultat">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-primary" id="generer">Générer le plan</button>
+          <button type="button" class="btn btn-outline-secondary" id="verifier">Vérifier les contraintes</button>
         </div>
 
-        <button class="btn-ajouter" onclick="ajouterContrainte()">
-          Ajouter la contrainte
-        </button>
+        <details class="mb-3 small">
+          <summary class="text-body-secondary">Réglages du calcul</summary>
+          <div class="row g-2 mt-1" style="max-width: 420px;">
+            <div class="col-4">
+              <label class="form-label mb-0" for="gen-restarts">Redémarrages</label>
+              <input type="number" id="gen-restarts" class="form-control form-control-sm" value="30" min="1" max="200">
+            </div>
+            <div class="col-4">
+              <label class="form-label mb-0" for="gen-iters">Itérations</label>
+              <input type="number" id="gen-iters" class="form-control form-control-sm" value="3000" min="100" max="50000">
+            </div>
+            <div class="col-4">
+              <label class="form-label mb-0" for="gen-seed">Graine</label>
+              <input type="number" id="gen-seed" class="form-control form-control-sm" value="100" min="0" max="999999">
+            </div>
+          </div>
+          <p class="text-body-secondary mt-2 mb-0">Changer la graine donne un autre plan avec les mêmes contraintes.</p>
+        </details>
 
+        <div id="message" class="mb-3"></div>
+
+        <div id="resultat-infos" class="mb-3" hidden>
+          <div class="d-flex flex-wrap align-items-baseline gap-3">
+            <strong id="score"></strong>
+            <span class="text-body-secondary small" id="nb-violations"></span>
+            <span class="ms-auto small">
+              <a href="#" id="dl-img">Télécharger l'image</a>
+              · <a href="#" id="dl-json">Télécharger le placement</a>
+            </span>
+          </div>
+          <ul class="small mt-2 mb-0 ps-3" id="violations"></ul>
+        </div>
+
+        <div class="vide" id="vide">Le plan apparaîtra ici.</div>
+        <img id="plan-img" alt="Plan de classe généré" hidden>
       </div>
     </div>
 
   </div>
-
 </div>
-<div class="floating-export">
-
-  <div class="floating-stats">
-    <div class="stat"><div class="stat-num" id="stat-eleves">0</div><div class="stat-label">Élèves</div></div>
-    <div class="stat"><div class="stat-num" id="stat-contraintes">0</div><div class="stat-label">Contraintes</div></div>
-  </div>
-
-  <button class="gen" onclick="allerGenerer()">
-    Générer le plan
-  </button>
-  <button class="gen" onclick="showIncompatibilites()">
-    Afficher les incompatibilités
-  </button>
-  <button onclick="exporterJSON()">Télécharger JSON</button>
-  <button class="btn-reset" onclick="toutReinitialiser()">↺ Réinitialiser</button>
-  <button class="btn-export" onclick="chargerExemple()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px"> Charger exemple </button>
-  <button class="btn-export" onclick="initEleve()" style="background:#6b5b3e;font-size:.77rem;padding:10px 18px"> Charger élèves </button>
-
-</div>
-</div>
-
-<!-- ═══ ONGLET GÉNÉRATEUR ═══════════════════════════════ -->
-<div class="tab-panel" id="panel-generator">
-<div class="generator-layout">
-
-  <aside class="gen-panel">
-
-    <div class="gen-section">
-      <div class="gen-label">Données chargées</div>
-      <div class="gen-summary">
-        <div><div class="gen-sum-n" id="gen-nb-eleves">0</div><div class="gen-sum-l">Élèves</div></div>
-        <div><div class="gen-sum-n" id="gen-nb-contraintes">0</div><div class="gen-sum-l">Contraintes</div></div>
-      </div>
-    </div>
-
-    <div class="gen-section">
-      <div class="gen-label">Paramètres</div>
-      <div class="param-row"><label>Redémarrages</label><input type="number" id="gen-restarts" value="30" min="1" max="200"></div>
-      <div class="param-row"><label>Itérations</label><input type="number" id="gen-iters" value="3000" min="100" max="50000"></div>
-      <div class="param-row"><label>Seed</label><input type="number" id="gen-seed" value="100" min="0" max="999999"></div>
-      <button class="btn-generate" id="btn-generate" onclick="generer()" disabled>
-        <span id="btn-generate-label">⚡ Générer le plan</span>
-      </button>
-    </div>
-
-    <div class="gen-section" id="gen-score-section" style="display:none">
-      <div class="gen-label">Résultat</div>
-      <div class="score-display">
-        <div class="score-big" id="gen-score-num">—</div>
-        <div><div class="score-lbl">Score</div><div class="score-lbl">/ 5</div></div>
-        <div style="margin-left:auto;font-family:'DM Mono',monospace;font-size:.74rem;color:var(--ink-faint)" id="gen-viol-count"></div>
-      </div>
-      <div class="score-bar-wrap"><div class="score-bar-fill" id="gen-score-bar" style="width:0%"></div></div>
-      <div class="dl-row">
-        <button class="btn-dl" onclick="dlImg()">↓ JPG</button>
-        <button class="btn-dl" onclick="dlJson()">↓ JSON</button>
-      </div>
-    </div>
-
-    <div class="gen-section scrollable" id="gen-viol-section" style="display:none">
-      <div class="gen-label">Violations</div>
-      <div id="gen-viol-list"></div>
-    </div>
-
-  </aside>
-
-  <section class="gen-canvas">
-    <div class="gen-toolbar">
-      <span class="toolbar-info" id="gen-toolbar-info">En attente de génération…</span>
-      <span style="font-family:'DM Mono',monospace;font-size:.71rem;color:var(--ink-faint)">A4 portrait · 794×1123px</span>
-    </div>
-    <div class="gen-body">
-      <div class="gen-empty" id="gen-empty">
-        <div class="gen-empty-icon">🏫</div>
-        <h3>Aucun plan généré</h3>
-        <p>Configurez vos élèves dans l'onglet <strong>Éditeur</strong>,<br>puis cliquez sur <strong>Générer le plan</strong>.</p>
-      </div>
-      <div class="gen-loader" id="gen-loader">
-        <div class="loader-ring"></div>
-        <div class="loader-step" id="gen-loader-step">Initialisation…</div>
-      </div>
-      <img class="plan-img" id="plan-img" alt="Plan de classe">
-    </div>
-  </section>
-
-</div>
-</div>
-
-<div id="toast-container"></div>
 
 <script>window.PDC_API_BASE = {{ url_for('plan_de_classe.index').rstrip('/')|tojson }};</script>
 <script src="{{ url_for('static', filename='plan_de_classe/script_api_web.js') }}"></script>
-</body>
-</html>
+{% endblock %}

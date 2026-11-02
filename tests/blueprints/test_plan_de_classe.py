@@ -6,7 +6,8 @@ ELEVES = ["ALPHA Anne", "BRAVO Bob", "CHARLIE Cléo", "DELTA Dan"]
 def test_pdc_index_page(client):
     r = client.get("/plan_de_classe/")
     assert r.status_code == 200
-    assert b"Plan de <em>Classe</em>" in r.data
+    assert b"<h1>Plan de classe</h1>" in r.data
+    assert b"navbar" in r.data  # intégré à base.html
     # Le frontend appelle l'API sous le préfixe du blueprint
     assert b'window.PDC_API_BASE = "/plan_de_classe"' in r.data
     assert b"/static/plan_de_classe/script_api_web.js" in r.data

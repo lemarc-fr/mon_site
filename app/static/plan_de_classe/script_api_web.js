@@ -1,411 +1,448 @@
+/* Plan de classe : édition des élèves et contraintes, appel de l'API de génération. */
+(function () {
+  const API = window.PDC_API_BASE;  // préfixe du blueprint, défini par le template
+  const MAX_ELEVES = 32;
+  const CLE_STOCKAGE = 'plan_de_classe';
 
-/* ─── STATE ────────────────────────────────────────────── */
-const API = window.PDC_API_BASE;  // préfixe du blueprint, défini par le template
-let eleves = [], contraintes = [], lastResult = null, generating = false;
+  const ELEVES_PAR_DEFAUT = [
+    "BELLO Yi Nuo", "BERTHIER Hector", "BICLET Guillaume", "BOUQUET Cléophée",
+    "BRUNET Marc", "BRUNET Alice", "BURTIN Pauline", "CLEMENTIN César",
+    "DEUCHER Hortense", "ESCOFFIER Pierre", "GREGET Abel", "HAJJAR Sébastien",
+    "DE LA FOUCHARDIERE Louise", "LACHAT Gauthier", "LAGIER Maximilien",
+    "LASBLEIZ Colombe", "LEE Naeun", "LEGRIS Grégoire", "LEYRE Juliette",
+    "MOURROUX Clément", "PAILLARD Louise", "DE PIREY Aubin",
+    "POINT-MULON Aliénor", "RAMBEAU Apolline", "REGNIER Lucie", "RICARD Ombline",
+    "RIPOLL-GRANJOUX Astrid", "SERANE Arnaud", "VAILLANT Camille",
+    "VALÉRY Enguerrand", "VETILLART Louise", "YANG Winston",
+  ];
 
-const BASE = {
-  eleves:[
-    "BELLO Yi Nuo","BERTHIER Hector","BICLET Guillaume","BOUQUET Cléophée",
-    "BRUNET Marc","BRUNET Alice","BURTIN Pauline","CLEMENTIN César",
-    "DEUCHER Hortense","ESCOFFIER Pierre","GREGET Abel","HAJJAR Sébastien",
-    "DE LA FOUCHARDIERE Louise","LACHAT Gauthier","LAGIER Maximilien",
-    "LASBLEIZ Colombe","LEE Naeun","LEGRIS Grégoire","LEYRE Juliette",
-    "MOURROUX Clément","PAILLARD Louise","DE PIREY Aubin",
-    "POINT-MULON Aliénor","RAMBEAU Apolline","REGNIER Lucie","RICARD Ombline",
-    "RIPOLL-GRANJOUX Astrid","SERANE Arnaud","VAILLANT Camille",
-    "VALÉRY Enguerrand","VETILLART Louise","YANG Winston"
-  ]
-};
-const TYPE_VOISINAGE_LABELS = {
-  voisin_table: "Voisin table",
-  voisin_devant_derriere: "Devant/Derrière",
-  a_cote: "À côté (couloir)",
-  diagonale: "Diagonale",
-};
-/* ─── TABS ─────────────────────────────────────────────── */
-function switchTab(name, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('panel-'+name).classList.add('active');
-  if(name==='generator') syncGenPanel();
-}
-function allerGenerer() {
-  if(!eleves.length){toast('Ajoutez des élèves d\'abord');return}
-  switchTab('generator', document.querySelectorAll('.tab-btn')[1]);
-}
+  const VOISINAGES = {
+    voisin_table: 'même table',
+    voisin_devant_derriere: 'devant / derrière',
+    a_cote: "de l'autre côté de l'allée",
+    diagonale: 'en diagonale',
+  };
 
-/* ─── API HEALTH ───────────────────────────────────────── */
-async function checkApi() {
-  try {
-    const r = await fetch(`${API}/api/health`, { method: 'GET' });
-    if(r.ok){document.getElementById('api-dot').className='api-dot ok';document.getElementById('api-status').textContent='api · connecté'}
-    else throw 0;
-  } catch {
-    document.getElementById('api-dot').className='api-dot err';
-    document.getElementById('api-status').textContent='api · hors ligne';
+  let eleves = [];
+  let contraintes = [];
+  let dernierResultat = null;
+  let enCours = false;
+
+  const $ = id => document.getElementById(id);
+
+  /* ── Stockage local ─────────────────────────────────── */
+  function sauvegarder() {
+    try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ eleves, contraintes })); } catch (e) {}
   }
-}
-checkApi();
 
-/* ─── TOAST ────────────────────────────────────────────── */
-function toast(msg){
-  const container=document.getElementById('toast-container');
-  const el=document.createElement('div');
-  el.className='toast';
-  el.textContent=msg;
-  container.appendChild(el);
-  // trigger animation after paint
-  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('show')));
-  setTimeout(()=>{
-    el.classList.remove('show');
-    setTimeout(()=>el.remove(),350);
-  },2600);
-}
-
-/* ─── EDITOR HELPERS ───────────────────────────────────── */
-function refreshSelects() {
-  // Regular single selects
-  ['sel-eleve','sel-voisinage-eleve'].forEach(id=>{
-    const sel=document.getElementById(id);
-    if(!sel)return;
-    const prev=sel.value;
-    sel.innerHTML=id==='sel-voisinage-eleve'?'<option value="">— Aucun —</option>':'<option value="">— Choisir un élève —</option>';
-    eleves.forEach(e=>{const opt=document.createElement('option');opt.value=e;opt.textContent=e;sel.appendChild(opt)});
-    sel.value=prev;
-  });
-  // Checkbox lists
-  ['sel-pas-cote','sel-pas-ensemble'].forEach(id=>{
-    const container=document.getElementById(id);
-    if(!container)return;
-    const prevSelected=Array.from(container.querySelectorAll('input:checked')).map(cb=>cb.value);
-    container.innerHTML='';
-    eleves.forEach(e=>{
-      const lbl=document.createElement('label');
-      lbl.className='checkbox-item';
-      const cb=document.createElement('input');
-      cb.type='checkbox';cb.value=e;
-      if(prevSelected.includes(e))cb.checked=true;
-      const span=document.createElement('span');span.textContent=e;
-      lbl.appendChild(cb);lbl.appendChild(span);
-      container.appendChild(lbl);
-    });
-  });
-}
-document.getElementById('sel-voisinage-eleve').addEventListener('change', function(){
-  document.getElementById('voisinage-type-row').style.display = this.value ? '' : 'none';
-});
-
-function refreshElevesList() {
-  const list=document.getElementById('eleves-list');
-  list.innerHTML='';
-  eleves.forEach((e,i)=>{
-    const tag=document.createElement('div');tag.className='eleve-tag';
-    const nameSpan=document.createElement('span');
-    nameSpan.className='eleve-tag-name';nameSpan.textContent=e;
-    nameSpan.title='Cliquer pour éditer la contrainte';
-    nameSpan.addEventListener('click',()=>remplirFormulaireParEleve(e));
-    const btn=document.createElement('button');
-    btn.title='Supprimer';btn.textContent='×';
-    btn.addEventListener('click',()=>supprimerEleve(i));
-    tag.appendChild(nameSpan);tag.appendChild(btn);
-    list.appendChild(tag);
-  });
-  const n=eleves.length;
-  document.getElementById('badge-eleves').textContent=n;
-  document.getElementById('tbadge-eleves').textContent=n;
-}
-
-function refreshContraintesList() {
-  const list=document.getElementById('contraintes-list');
-  const n=contraintes.length;
-  document.getElementById('badge-contraintes').textContent=n;
-  if(!n){
-    list.innerHTML=`<div class="empty-state"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>Aucune contrainte définie</div>`;
-    return;
+  function restaurer() {
+    try {
+      const data = JSON.parse(localStorage.getItem(CLE_STOCKAGE));
+      if (data && Array.isArray(data.eleves)) return data;
+    } catch (e) {}
+    return null;
   }
-  const wrap=document.createElement('div');wrap.className='contraintes-list';
-  contraintes.forEach((c,i)=>{
-    const item=document.createElement('div');item.className='contrainte-item';
-    let chips='';
-    c.pas_cote.forEach(n=>chips+=`<span class="chip cote">≠ côté: ${n}</span>`);
-    c.pas_ensemble.forEach(n=>chips+=`<span class="chip ensemble">≠ col: ${n}</span>`);
-    if(c.intervalle_rang)chips+=`<span class="chip rang">R${c.intervalle_rang[0]}→R${c.intervalle_rang[1]}</span>`;
-    if(c.colonne)chips+=`<span class="chip col">Col. ${c.colonne}</span>`;
-    if(c.doit_etre_a_cote_de)chips+=`<span class="chip voisinage">↔ ${TYPE_VOISINAGE_LABELS[c.doit_etre_a_cote_de.type]||c.doit_etre_a_cote_de.type}: ${c.doit_etre_a_cote_de.eleve}</span>`;
-    if(!chips)chips=`<span class="chip" style="background:#f0f0f0;color:#aaa;border-color:#e0e0e0">aucune restriction</span>`;
-    item.innerHTML=`<div class="contrainte-item-body"><div class="contrainte-nom">${c.eleve}</div><div class="contrainte-chips">${chips}</div></div><button class="btn-del" title="Supprimer">×</button>`;
-    item.querySelector('.btn-del').addEventListener('click',(ev)=>{ev.stopPropagation();supprimerContrainte(i)});
-    item.addEventListener('click',()=>remplirFormulaire(c));
-    wrap.appendChild(item);
-  });
-  list.innerHTML='';list.appendChild(wrap);
-}
 
-function syntaxHighlight(json) {
-  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*([eE][+-]?\d+)?)/g,m=>{
-    if(/^"/.test(m))return/:$/.test(m)?`<span class="key">${m}</span>`:`<span class="str">${m}</span>`;
-    if(/null/.test(m))return`<span class="null">${m}</span>`;
-    return`<span class="num">${m}</span>`;
-  });
-}
-
-function resetFormulaire() {
-  document.getElementById('sel-eleve').value='';
-  document.querySelectorAll('#sel-pas-cote input[type=checkbox]').forEach(cb=>cb.checked=false);
-  document.querySelectorAll('#sel-pas-ensemble input[type=checkbox]').forEach(cb=>cb.checked=false);
-  document.getElementById('rang-min').value='';
-  document.getElementById('rang-max').value='';
-  document.getElementById('col-none').checked=true;
-  document.getElementById('sel-voisinage-eleve').value='';
-  document.getElementById('voisinage-type-row').style.display='none';
-  document.getElementById('vois-table').checked=true;
-}
-
-function remplirFormulaire(c) {
-  document.getElementById('sel-eleve').value=c.eleve;
-  document.querySelectorAll('#sel-pas-cote input[type=checkbox]').forEach(cb=>cb.checked=c.pas_cote.includes(cb.value));
-  document.querySelectorAll('#sel-pas-ensemble input[type=checkbox]').forEach(cb=>cb.checked=c.pas_ensemble.includes(cb.value));
-  document.getElementById('rang-min').value=c.intervalle_rang?c.intervalle_rang[0]:'';
-  document.getElementById('rang-max').value=c.intervalle_rang?c.intervalle_rang[1]:'';
-  const colVal=c.colonne?String(c.colonne):'';
-  document.querySelectorAll('input[name="col"]').forEach(r=>r.checked=r.value===colVal);
-  const ve=c.doit_etre_a_cote_de;
-  document.getElementById('sel-voisinage-eleve').value=ve?ve.eleve:'';
-  document.getElementById('voisinage-type-row').style.display=ve?'':'none';
-  if(ve){document.querySelectorAll('input[name="voisinage"]').forEach(r=>r.checked=r.value===ve.type);}
-  else{document.getElementById('vois-table').checked=true;}
-}
-
-function remplirFormulaireParEleve(nom) {
-  const c=contraintes.find(x=>x.eleve===nom);
-  if(c){remplirFormulaire(c);}
-  else{resetFormulaire();document.getElementById('sel-eleve').value=nom;}
-}
-
-function refreshPreview() {
-  document.getElementById('stat-eleves').textContent=eleves.length;
-  document.getElementById('stat-contraintes').textContent=contraintes.length;
-}
-
-function syncGenPanel() {
-  document.getElementById('gen-nb-eleves').textContent=eleves.length;
-  document.getElementById('gen-nb-contraintes').textContent=contraintes.length;
-  document.getElementById('btn-generate').disabled=eleves.length===0;
-}
-
-/* ─── EDITOR ACTIONS ───────────────────────────────────── */
-function ajouterEleve() {
-  const inp=document.getElementById('input-eleve');
-  const val=inp.value.trim();
-  if(!val){toast("Entrez un nom d'élève");return}
-  if(eleves.includes(val)){toast("Cet élève existe déjà");return}
-  if(eleves.length>=32){toast("Maximum 32 élèves");return}
-  eleves.push(val);inp.value='';inp.focus();
-  refreshElevesList();refreshSelects();refreshPreview();
-}
-
-function supprimerEleve(i) {
-  const nom=eleves[i];eleves.splice(i,1);
-  contraintes=contraintes.filter(c=>c.eleve!==nom);
-  contraintes.forEach(c=>{c.pas_cote=c.pas_cote.filter(n=>n!==nom);c.pas_ensemble=c.pas_ensemble.filter(n=>n!==nom)});
-  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
-}
-
-function ajouterContrainte() {
-  const eleve=document.getElementById('sel-eleve').value;
-  if(!eleve){toast("Sélectionnez un élève");return}
-  const pasCote=Array.from(document.querySelectorAll('#sel-pas-cote input:checked')).map(cb=>cb.value);
-  const pasEnsemble=Array.from(document.querySelectorAll('#sel-pas-ensemble input:checked')).map(cb=>cb.value);
-  const rangMin=document.getElementById('rang-min').value;
-  const rangMax=document.getElementById('rang-max').value;
-  const col=document.querySelector('input[name="col"]:checked').value;
-  const voisinageEleve=document.getElementById('sel-voisinage-eleve').value;
-  const voisinageType=voisinageEleve?(document.querySelector('input[name="voisinage"]:checked')?.value||'diagonale'):null;
-  let intervalle_rang=null;
-  if(rangMin&&rangMax){
-    const mn=parseInt(rangMin),mx=parseInt(rangMax);
-    if(mn>mx){toast("Rang min ≤ rang max");return}
-    if(mn<1||mx>6){toast("Rangs entre 1 et 6");return}
-    intervalle_rang=[mn,mx];
+  /* ── Messages ───────────────────────────────────────── */
+  function message(texte, type = 'secondary') {
+    const zone = $('message');
+    zone.innerHTML = '';
+    if (!texte) return;
+    const div = document.createElement('div');
+    div.className = `alert alert-${type} py-2 mb-0`;
+    if (Array.isArray(texte)) {
+      const ul = document.createElement('ul');
+      ul.className = 'mb-0 ps-3';
+      texte.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+      div.appendChild(ul);
+    } else {
+      div.textContent = texte;
+    }
+    zone.appendChild(div);
   }
-  const doit_etre_a_cote_de=voisinageEleve?{eleve:voisinageEleve,type:voisinageType}:null;
-  const c={eleve,pas_cote:pasCote,pas_ensemble:pasEnsemble,intervalle_rang,colonne:col?parseInt(col):null,doit_etre_a_cote_de};
-  const idx=contraintes.findIndex(x=>x.eleve===eleve);
-  if(idx>=0){contraintes[idx]=c;toast("Contrainte mise à jour")}else{contraintes.push(c);toast("Contrainte ajoutée ✓")}
-  resetFormulaire();
-  refreshContraintesList();refreshPreview();
-}
 
-function supprimerContrainte(i){contraintes.splice(i,1);refreshContraintesList();refreshPreview()}
-
-function exporterJSON() {
-  if(!eleves.length){toast("Ajoutez des élèves d'abord");return}
-  const blob=new Blob([JSON.stringify({eleves,contraintes},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='eleves.json';a.click();
-  toast("eleves.json téléchargé ✓");
-}
-function copierJSON(){
-  navigator.clipboard.writeText(JSON.stringify({eleves,contraintes},null,2))
-    .then(()=>toast("JSON copié ✓")).catch(()=>toast("Erreur de copie"));
-}
-function toutReinitialiser(){
-  if(!eleves.length&&!contraintes.length)return;
-  eleves=[];contraintes=[];
-  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
-  toast("Données réinitialisées");
-}
-
-function initEleve(){
-  eleves=[...BASE.eleves];
-  refreshElevesList();refreshSelects();refreshContraintesList();refreshPreview();
-}
-
-async function chargerExemple(){
-  try {
-    const r = await fetch(`${API}/api/example`);
-    if(!r.ok) throw new Error(`HTTP ${r.status}`);
-
-    const data = await r.json();
-
-    eleves = [...data.eleves];
-    contraintes = data.contraintes.map(c => ({
+  /* ── Normalisation ──────────────────────────────────── */
+  function normaliserContrainte(c) {
+    return {
       eleve: c.eleve,
       pas_cote: [...(c.pas_cote || [])],
       pas_ensemble: [...(c.pas_ensemble || [])],
       intervalle_rang: c.intervalle_rang ? [...c.intervalle_rang] : null,
       colonne: c.colonne ?? null,
       doit_etre_a_cote_de: c.doit_etre_a_cote_de
-        ? {eleve: c.doit_etre_a_cote_de.eleve, type: c.doit_etre_a_cote_de.type}
-        : null
-    }));
-
-    refreshElevesList();
-    refreshSelects();
-    refreshContraintesList();
-    refreshPreview();
-
-    toast(`Exemple chargé depuis l'API — ${eleves.length} élèves, ${contraintes.length} contraintes ✓`);
-
-  } catch(err) {
-    toast(`Erreur chargement exemple : ${err.message}`);
+        ? { eleve: c.doit_etre_a_cote_de.eleve, type: c.doit_etre_a_cote_de.type }
+        : null,
+    };
   }
-}
 
-/* ─── GENERATOR ────────────────────────────────────────── */
-async function generer() {
-  await checkApi();
-  if(!eleves.length||generating)return;
-  generating=true;
-  const btn=document.getElementById('btn-generate');
-  btn.disabled=true;
-  document.getElementById('btn-generate-label').textContent='⏳ Calcul en cours…';
-  document.getElementById('gen-empty').style.display='none';
-  document.getElementById('plan-img').classList.remove('on');
-  document.getElementById('gen-loader').classList.add('on');
+  // Contraintes sans les élèves absents de la liste (on garde l'original : un nom
+  // en cours de correction ne doit pas faire perdre sa contrainte)
+  function contraintesValides() {
+    const present = new Set(eleves);
+    return contraintes
+      .filter(c => present.has(c.eleve))
+      .map(c => ({
+        ...normaliserContrainte(c),
+        pas_cote: c.pas_cote.filter(n => present.has(n)),
+        pas_ensemble: c.pas_ensemble.filter(n => present.has(n)),
+        doit_etre_a_cote_de: c.doit_etre_a_cote_de && present.has(c.doit_etre_a_cote_de.eleve)
+          ? { ...c.doit_etre_a_cote_de } : null,
+      }));
+  }
 
-  const steps=['Initialisation du placement…','Hill-climbing en cours…','Évaluation des contraintes…','Recherche du meilleur score…','Rendu de l\'image…'];
-  let si=0;
-  const t=setInterval(()=>{document.getElementById('gen-loader-step').textContent=steps[Math.min(si++,steps.length-1)]},900);
+  function chargerDonnees(data) {
+    eleves = [...new Set((data.eleves || []).map(e => e.trim()).filter(Boolean))].slice(0, MAX_ELEVES);
+    contraintes = (data.contraintes || []).map(normaliserContrainte);
+    $('eleves').value = eleves.join('\n');
+    resetFormulaire();
+    toutRafraichir();
+  }
 
-  try {
-    const r=await fetch(`${API}/api/generate`,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        eleves,
-        contraintes: contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],pas_ensemble:c.pas_ensemble||[],intervalle_rang:c.intervalle_rang||null,colonne:c.colonne||null, doit_etre_a_cote_de:c.doit_etre_a_cote_de||null})),
-        nb_redemarrages:parseInt(document.getElementById('gen-restarts').value)||30,
-        nb_iterations:parseInt(document.getElementById('gen-iters').value)||3000,
-        seed:parseInt(document.getElementById('gen-seed').value)??42,
-      })
+  /* ── Élèves ─────────────────────────────────────────── */
+  function lireEleves() {
+    const lignes = $('eleves').value.split('\n').map(l => l.trim()).filter(Boolean);
+    const uniques = [...new Set(lignes)];
+    eleves = uniques.slice(0, MAX_ELEVES);
+
+    const nb = $('nb-eleves');
+    if (uniques.length > MAX_ELEVES) {
+      nb.textContent = `(${uniques.length} — seuls les ${MAX_ELEVES} premiers seront placés)`;
+      nb.classList.add('text-danger');
+    } else {
+      nb.textContent = `(${eleves.length})`;
+      nb.classList.remove('text-danger');
+    }
+    if (lignes.length !== uniques.length) {
+      nb.textContent += ' · doublons ignorés';
+    }
+  }
+
+  function remplirSelect(select, vide) {
+    const avant = select.value;
+    select.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = ''; opt0.textContent = vide;
+    select.appendChild(opt0);
+    eleves.forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e; opt.textContent = e;
+      select.appendChild(opt);
     });
-    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.detail||`HTTP ${r.status}`)}
-    const result=await r.json();
-    lastResult=result;
-    afficherResultat(result);
-  } catch(err) {
-    toast(`Erreur : ${err.message}`);
-    document.getElementById('gen-empty').style.display='';
-  } finally {
-    clearInterval(t);
-    document.getElementById('gen-loader').classList.remove('on');
-    generating=false;btn.disabled=false;
-    document.getElementById('btn-generate-label').textContent='⚡ Générer le plan';
+    select.value = eleves.includes(avant) ? avant : '';
   }
-}
 
-function afficherResultat(result) {
-  const img=document.getElementById('plan-img');
-  img.src=`data:image/jpeg;base64,${result.image_base64}`;
-  img.classList.add('on');
-
-  const sn=document.getElementById('gen-score-num');
-  const sb=document.getElementById('gen-score-bar');
-  sn.textContent=`${result.score}/5`;
-  sn.className='score-big'+(result.score===5?' perfect':result.score<=2?' bad':'');
-  sb.style.width=(result.score/5*100)+'%';
-  sb.className='score-bar-fill'+(result.score===5?' perfect':result.score<=2?' bad':'');
-  document.getElementById('gen-viol-count').textContent=result.nb_violations===0?'✓ 0 violation':`⚠ ${result.nb_violations} violation${result.nb_violations>1?'s':''}`;
-  document.getElementById('gen-score-section').style.display='';
-
-  const vlist=document.getElementById('gen-viol-list');
-  vlist.innerHTML=result.violations.length===0
-    ?'<div class="no-violations">✓ Toutes les contraintes sont respectées</div>'
-    :result.violations.map(v=>`<div class="violation-item">• ${v}</div>`).join('');
-  if(result.violations.length>0){
-    result.violations.forEach((v,i)=>setTimeout(()=>toast(v),i*350));
-  }
-  document.getElementById('gen-viol-section').style.display='';
-
-  const nb=Object.keys(result.placement).length;
-  document.getElementById('gen-toolbar-info').textContent=`${nb} élèves placés · Score ${result.score}/5 · ${result.nb_violations} violation(s)`;
-  document.getElementById('tbadge-score').textContent=`${result.score}/5`;
-  toast(result.score===5?'✓ Score parfait 5/5 !': `Plan généré · Score ${result.score}/5`);
-}
-
-function dlImg() {
-  if(!lastResult)return;
-  const a=document.createElement('a');
-  a.href=`data:image/jpeg;base64,${lastResult.image_base64}`;
-  a.download=`plan_de_classe_${lastResult.score}.jpg`;a.click();
-}
-function dlJson() {
-  if(!lastResult)return;
-  const blob=new Blob([JSON.stringify({score:lastResult.score,nb_violations:lastResult.nb_violations,violations:lastResult.violations,placement:lastResult.placement},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`plan_de_classe_${lastResult.score}.json`;a.click();
-}
-
-async function checkerIncompatibilites() {
-  if(!eleves.length){toast("Ajoutez des élèves d'abord");return}
-  try {
-    const r=await fetch(`${API}/api/incompatibilites`,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        eleves,
-        contraintes: contraintes.map(c=>({eleve:c.eleve,pas_cote:c.pas_cote||[],
-          pas_ensemble:c.pas_ensemble||[],
-          intervalle_rang:c.intervalle_rang??null,
-          colonne:c.colonne??null, 
-          doit_etre_a_cote_de:c.doit_etre_a_cote_de??null})),
-      })
+  function remplirCases(conteneur) {
+    const coches = new Set([...conteneur.querySelectorAll('input:checked')].map(cb => cb.value));
+    conteneur.innerHTML = '';
+    eleves.forEach(e => {
+      const label = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = e; cb.checked = coches.has(e);
+      cb.className = 'form-check-input me-1';
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(e));
+      conteneur.appendChild(label);
     });
-    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.detail||`HTTP ${r.status}`)}
-    const data = await r.json();
-    return data.incompatibilites;
-  } catch(err) {
-    toast(`Erreur : ${err.message}`);
-    return;
   }
-}
-async function showIncompatibilites() {
-  const liste = await checkerIncompatibilites();
-  if(liste === undefined) return; // erreur réseau déjà toastée
-  if(!liste.length){
-    toast("✓ Aucune incompatibilité détectée");
-    return;
-  }
-  liste.forEach((msg, i) => setTimeout(() => toast(msg), i * 400));
-}
 
-/* ─── INIT ─────────────────────────────────────────────── */
-initEleve();
+  function rafraichirFormulaire() {
+    remplirSelect($('c-eleve'), 'Choisir…');
+    remplirSelect($('c-voisin'), 'Personne en particulier');
+    remplirCases($('c-pas-cote'));
+    remplirCases($('c-pas-ensemble'));
+    masquerElevesSelectionne();
+  }
+
+  // Un élève ne peut pas avoir de contrainte avec lui-même
+  function masquerElevesSelectionne() {
+    const choisi = $('c-eleve').value;
+    ['c-pas-cote', 'c-pas-ensemble'].forEach(id => {
+      $(id).querySelectorAll('label').forEach(l => {
+        l.hidden = l.querySelector('input').value === choisi;
+      });
+    });
+    [...$('c-voisin').options].forEach(o => { o.hidden = o.value !== '' && o.value === choisi; });
+  }
+
+  /* ── Contraintes ────────────────────────────────────── */
+  function decrire(c) {
+    const parties = [];
+    if (c.pas_cote.length) parties.push(`pas à côté de ${c.pas_cote.join(', ')}`);
+    if (c.pas_ensemble.length) parties.push(`pas dans la même double colonne que ${c.pas_ensemble.join(', ')}`);
+    if (c.intervalle_rang) parties.push(`rangs ${c.intervalle_rang[0]} à ${c.intervalle_rang[1]}`);
+    if (c.colonne) parties.push(`double colonne ${c.colonne}`);
+    if (c.doit_etre_a_cote_de) {
+      const v = c.doit_etre_a_cote_de;
+      parties.push(`près de ${v.eleve} (${VOISINAGES[v.type] || v.type})`);
+    }
+    return parties.join(' · ') || 'aucune restriction';
+  }
+
+  function rafraichirContraintes() {
+    const liste = $('contraintes');
+    const enEdition = $('c-eleve').dataset.edition || '';
+    liste.innerHTML = '';
+    contraintes.forEach((c, i) => {
+      const item = document.createElement('div');
+      item.className = 'list-group-item contrainte d-flex gap-2 align-items-start';
+      if (c.eleve === enEdition) item.classList.add('active');
+      if (!eleves.includes(c.eleve)) {
+        item.classList.add('opacity-50');
+        item.title = "Élève absent de la liste : contrainte ignorée";
+      }
+
+      const corps = document.createElement('div');
+      corps.className = 'flex-grow-1';
+      const nom = document.createElement('div');
+      nom.textContent = c.eleve;
+      const detail = document.createElement('div');
+      detail.className = 'contrainte-detail';
+      detail.textContent = decrire(c);
+      corps.appendChild(nom); corps.appendChild(detail);
+
+      const suppr = document.createElement('button');
+      suppr.type = 'button';
+      suppr.className = 'btn-close btn-sm';
+      suppr.title = 'Supprimer';
+      suppr.addEventListener('click', ev => {
+        ev.stopPropagation();
+        contraintes.splice(i, 1);
+        if (c.eleve === enEdition) resetFormulaire();
+        toutRafraichir();
+      });
+
+      item.appendChild(corps); item.appendChild(suppr);
+      item.addEventListener('click', () => editer(c));
+      liste.appendChild(item);
+    });
+    $('nb-contraintes').textContent = contraintes.length ? `(${contraintes.length})` : '';
+    $('contraintes-vide').hidden = contraintes.length > 0;
+  }
+
+  function cocher(id, noms) {
+    $(id).querySelectorAll('input').forEach(cb => { cb.checked = noms.includes(cb.value); });
+  }
+
+  function editer(c) {
+    $('c-eleve').value = c.eleve;
+    $('c-eleve').dataset.edition = c.eleve;
+    cocher('c-pas-cote', c.pas_cote);
+    cocher('c-pas-ensemble', c.pas_ensemble);
+    $('c-rang-min').value = c.intervalle_rang ? c.intervalle_rang[0] : '';
+    $('c-rang-max').value = c.intervalle_rang ? c.intervalle_rang[1] : '';
+    $('c-colonne').value = c.colonne ? String(c.colonne) : '';
+    $('c-voisin').value = c.doit_etre_a_cote_de ? c.doit_etre_a_cote_de.eleve : '';
+    $('c-voisin-type').value = c.doit_etre_a_cote_de ? c.doit_etre_a_cote_de.type : 'voisin_table';
+    $('c-voisin-type').disabled = !c.doit_etre_a_cote_de;
+    $('titre-formulaire').textContent = `Contrainte de ${c.eleve}`;
+    $('c-enregistrer').textContent = 'Enregistrer';
+    masquerElevesSelectionne();
+    rafraichirContraintes();
+    $('form-contrainte').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetFormulaire() {
+    $('form-contrainte').reset();
+    delete $('c-eleve').dataset.edition;
+    $('c-voisin-type').disabled = true;
+    $('titre-formulaire').textContent = 'Nouvelle contrainte';
+    $('c-enregistrer').textContent = 'Ajouter';
+    masquerElevesSelectionne();
+  }
+
+  function lireFormulaire() {
+    const eleve = $('c-eleve').value;
+    const coches = id => [...$(id).querySelectorAll('input:checked')]
+      .map(cb => cb.value).filter(n => n !== eleve);
+    const min = $('c-rang-min').value, max = $('c-rang-max').value;
+    let intervalle_rang = null;
+    if (min || max) {
+      const mn = parseInt(min || '1'), mx = parseInt(max || '6');
+      if (mn < 1 || mx > 6 || mn > mx) throw new Error('Rangs : de 1 à 6, et « de » ≤ « à ».');
+      intervalle_rang = [mn, mx];
+    }
+    const voisin = $('c-voisin').value;
+    return {
+      eleve,
+      pas_cote: coches('c-pas-cote'),
+      pas_ensemble: coches('c-pas-ensemble'),
+      intervalle_rang,
+      colonne: $('c-colonne').value ? parseInt($('c-colonne').value) : null,
+      doit_etre_a_cote_de: voisin && voisin !== eleve ? { eleve: voisin, type: $('c-voisin-type').value } : null,
+    };
+  }
+
+  /* ── Rafraîchissement global ────────────────────────── */
+  function toutRafraichir() {
+    lireEleves();
+    rafraichirFormulaire();
+    rafraichirContraintes();
+    $('generer').disabled = eleves.length === 0 || enCours;
+    sauvegarder();
+  }
+
+  /* ── API ────────────────────────────────────────────── */
+  function corpsRequete() {
+    return { eleves, contraintes: contraintesValides() };
+  }
+
+  async function appeler(chemin, corps) {
+    const r = await fetch(`${API}${chemin}`, {
+      method: corps ? 'POST' : 'GET',
+      headers: corps ? { 'Content-Type': 'application/json' } : {},
+      body: corps ? JSON.stringify(corps) : undefined,
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      const detail = err.detail || err.error;
+      throw new Error(typeof detail === 'string' ? detail : (detail ? JSON.stringify(detail) : `erreur ${r.status}`));
+    }
+    return r.json();
+  }
+
+  async function generer() {
+    if (!eleves.length || enCours) return;
+    enCours = true;
+    $('generer').disabled = true;
+    $('generer').textContent = 'Calcul en cours…';
+    message('');
+    try {
+      const resultat = await appeler('/api/generate', {
+        ...corpsRequete(),
+        nb_redemarrages: parseInt($('gen-restarts').value) || 30,
+        nb_iterations: parseInt($('gen-iters').value) || 3000,
+        seed: parseInt($('gen-seed').value) || 0,
+      });
+      dernierResultat = resultat;
+      afficherResultat(resultat);
+    } catch (err) {
+      message(`La génération a échoué : ${err.message}`, 'danger');
+    } finally {
+      enCours = false;
+      $('generer').disabled = eleves.length === 0;
+      $('generer').textContent = 'Générer le plan';
+    }
+  }
+
+  function afficherResultat(r) {
+    $('vide').hidden = true;
+    const img = $('plan-img');
+    img.src = `data:image/jpeg;base64,${r.image_base64}`;
+    img.hidden = false;
+
+    $('resultat-infos').hidden = false;
+    $('score').textContent = `Score ${r.score}/5`;
+    $('nb-violations').textContent = r.nb_violations === 0
+      ? 'toutes les contraintes sont respectées'
+      : `${r.nb_violations} contrainte${r.nb_violations > 1 ? 's' : ''} non respectée${r.nb_violations > 1 ? 's' : ''}`;
+    const ul = $('violations');
+    ul.innerHTML = '';
+    r.violations.forEach(v => { const li = document.createElement('li'); li.textContent = v; ul.appendChild(li); });
+  }
+
+  async function verifier() {
+    if (!eleves.length) { message("Ajoute d'abord des élèves.", 'warning'); return; }
+    try {
+      const data = await appeler('/api/incompatibilites', corpsRequete());
+      if (!data.incompatibilites.length) message('Aucune contrainte incompatible.', 'success');
+      else message(data.incompatibilites, 'warning');
+    } catch (err) {
+      message(`Vérification impossible : ${err.message}`, 'danger');
+    }
+  }
+
+  /* ── Téléchargements ────────────────────────────────── */
+  function telecharger(url, nom) {
+    const a = document.createElement('a');
+    a.href = url; a.download = nom; a.click();
+  }
+
+  function telechargerJson(objet, nom) {
+    const blob = new Blob([JSON.stringify(objet, null, 2)], { type: 'application/json' });
+    telecharger(URL.createObjectURL(blob), nom);
+  }
+
+  /* ── Événements ─────────────────────────────────────── */
+  $('eleves').addEventListener('input', toutRafraichir);
+
+  $('c-eleve').addEventListener('change', function () {
+    const existante = contraintes.find(c => c.eleve === this.value);
+    if (existante) { editer(existante); return; }
+    // On passait d'une contrainte existante à un autre élève : repartir d'un formulaire vide
+    if (this.dataset.edition) {
+      const choisi = this.value;
+      resetFormulaire();
+      this.value = choisi;
+    }
+    masquerElevesSelectionne();
+    rafraichirContraintes();
+  });
+
+  $('c-voisin').addEventListener('change', function () {
+    $('c-voisin-type').disabled = !this.value;
+  });
+
+  $('form-contrainte').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    let c;
+    try { c = lireFormulaire(); } catch (err) { message(err.message, 'warning'); return; }
+    const i = contraintes.findIndex(x => x.eleve === c.eleve);
+    if (i >= 0) contraintes[i] = c; else contraintes.push(c);
+    message('');
+    resetFormulaire();
+    toutRafraichir();
+  });
+
+  $('c-annuler').addEventListener('click', () => { resetFormulaire(); rafraichirContraintes(); });
+
+  $('generer').addEventListener('click', generer);
+  $('verifier').addEventListener('click', verifier);
+
+  $('charger-exemple').addEventListener('click', async ev => {
+    ev.preventDefault();
+    if ((eleves.length || contraintes.length) && !confirm("Remplacer la liste actuelle par l'exemple ?")) return;
+    try {
+      chargerDonnees(await appeler('/api/example'));
+      message('');
+    } catch (err) {
+      message(`Impossible de charger l'exemple : ${err.message}`, 'danger');
+    }
+  });
+
+  $('tout-effacer').addEventListener('click', ev => {
+    ev.preventDefault();
+    if (!confirm('Effacer tous les élèves et toutes les contraintes ?')) return;
+    chargerDonnees({ eleves: [], contraintes: [] });
+  });
+
+  $('exporter').addEventListener('click', () => telechargerJson(corpsRequete(), 'plan_de_classe.json'));
+
+  $('importer').addEventListener('change', async function () {
+    const fichier = this.files[0];
+    this.value = '';
+    if (!fichier) return;
+    try {
+      const data = JSON.parse(await fichier.text());
+      if (!Array.isArray(data.eleves)) throw new Error('pas de liste « eleves »');
+      chargerDonnees(data);
+      message(`${fichier.name} ouvert.`, 'success');
+    } catch (err) {
+      message(`Fichier illisible : ${err.message}`, 'danger');
+    }
+  });
+
+  $('dl-img').addEventListener('click', ev => {
+    ev.preventDefault();
+    if (dernierResultat) telecharger(`data:image/jpeg;base64,${dernierResultat.image_base64}`, 'plan_de_classe.jpg');
+  });
+
+  $('dl-json').addEventListener('click', ev => {
+    ev.preventDefault();
+    if (!dernierResultat) return;
+    const { score, nb_violations, violations, placement } = dernierResultat;
+    telechargerJson({ score, nb_violations, violations, placement }, 'placement.json');
+  });
+
+  /* ── Démarrage ──────────────────────────────────────── */
+  chargerDonnees(restaurer() || { eleves: ELEVES_PAR_DEFAUT, contraintes: [] });
+})();

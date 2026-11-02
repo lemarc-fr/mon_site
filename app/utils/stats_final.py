@@ -15,7 +15,6 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     compteur = 0
     # === CONFIGURATION ===
     FORMAT_DATE = "%d/%m/%Y, %H:%M"
-    plt.rcParams["font.family"] = "Segoe UI Emoji"
     ligne_pattern = r"^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} - "
     message_pattern = r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}) - ([^:]+): (.+)"
 
@@ -216,15 +215,15 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         ax.set_ylabel(ylabel)
         ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), title="Utilisateurs")
 
-    plot_subplot(axes[0], df_messages, "📨 Nombre de messages par jour", "Messages")
-    plot_subplot(axes[1], df_medias, "🖼️ Nombre de médias par jour", "Médias")
+    plot_subplot(axes[0], df_messages, "Nombre de messages par jour", "Messages")
+    plot_subplot(axes[1], df_medias, "Nombre de médias par jour", "Médias")
     plot_subplot(
         axes[2],
         df_moyenne_caracteres,
-        "✍️ Moyenne de caractères par message",
+        "Moyenne de caractères par message",
         "Caractères / message",
     )
-    plot_subplot(axes[3], df_emojis, "😊 Nombre d'emojis par jour", "Emojis")
+    plot_subplot(axes[3], df_emojis, "Nombre d'emojis par jour", "Emojis")
 
     axes[3].set_xlabel("Date")
     plt.xticks(rotation=45)
@@ -241,7 +240,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
     plt.figure(figsize=(10, 5))
     plt.imshow(wordcloud, interpolation="bilinear")
     plt.axis("off")
-    plt.title("🧠 Nuage de mots")
+    plt.title("Nuage de mots")
     plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
     plt.close()
@@ -256,7 +255,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         heatmap_data.loc[t.hour, t.strftime("%A")] += 1
     plt.figure(figsize=(10, 6))
     sns.heatmap(heatmap_data, cmap="YlGnBu", linewidths=0.5, annot=True, fmt=".0f")
-    plt.title("🌡️ Activité par heure et jour de la semaine")
+    plt.title("Activité par heure et jour de la semaine")
     plt.ylabel("Heure")
     plt.xlabel("Jour de la semaine")
     plt.savefig(f"{dossiersortie}/image_{compteur}.png")
@@ -273,7 +272,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
         startangle=90,
         colors=["#66b3ff", "#ff9999"],
     )
-    plt.title("📊 Répartition Textes / Médias")
+    plt.title("Répartition Textes / Médias")
     plt.axis("equal")
     plt.savefig(f"{dossiersortie}/image_{compteur}.png")
     compteur += 1
@@ -284,7 +283,7 @@ def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
 
     plt.figure(figsize=(10, 6))
     sns.barplot(x=top_auteurs.values, y=top_auteurs.index, palette="viridis")
-    plt.title("🏆 Top 10 des auteurs par nombre de messages")
+    plt.title("Top 10 des auteurs par nombre de messages")
     plt.xlabel("Nombre de messages")
     plt.ylabel("Auteur")
     plt.grid(axis="x", linestyle="--", alpha=0.4)
