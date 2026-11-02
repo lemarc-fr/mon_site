@@ -80,8 +80,10 @@ def create_app(test_config=None):
     # Nettoie les handlers hérités
     for handler in logging.root.handlers[:]:
         logging.root.removeHandler(handler)
+    # Les workers Gunicorn démarrent en parallèle et font tous ce nettoyage :
+    # le dossier peut disparaître sous nos pieds, ce n'est pas une erreur.
     if os.path.exists(app.config["LOG_DIR"]):
-        shutil.rmtree(app.config["LOG_DIR"])
+        shutil.rmtree(app.config["LOG_DIR"], ignore_errors=True)
     os.makedirs(app.config["LOG_DIR"], exist_ok=True)
 
     loggers = ["app", "drive", "whatsapp", "nasa", "auth", "film_stream"]
