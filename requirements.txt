@@ -44,6 +44,7 @@ nodeenv==1.10.0
 numpy==2.3.5
 packaging==25.0
 pandas==2.3.3
+passlib==1.7.4
 pillow==12.0.0
 pip-tools==7.5.2
 platformdirs==4.5.1
