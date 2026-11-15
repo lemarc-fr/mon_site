@@ -25,6 +25,7 @@
     <meta property="og:url" content="{{ request.url }}">
     <title>{% block title %}Accueil{% endblock %} · Marc Brunet</title>
     {% block head %}{% endblock %}
+    {% include "_analytics.html" %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
 <script>

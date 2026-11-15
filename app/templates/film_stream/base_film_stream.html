@@ -21,6 +21,7 @@
     const STREAM_API = STREAM_ROOT + "api";
     const STREAM_VIDEO = {{ url_for('static', filename='film_stream/video/')|tojson }};
   </script>
+    {% include "_analytics.html" %}
 </head>
 <body>
   {% block body %}{% endblock %}
