@@ -21,12 +21,12 @@ jobs:
 
       - name: Deploy to Raspberry Pi
         run: |
-          ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
+          ssh -o StrictHostKeyChecking=no -p 18005 web@lemarc.fr << 'EOF'
           set -e
-          cd /home/Marc/Web/mon_site
+          cd /srv/web/mon_site
           
           echo "Stop service"
-          sudo systemctl stop mon_site
+          systemctl stop mon_site
           
           echo "Pulling latest code..."
           git fetch --all
@@ -40,17 +40,17 @@ jobs:
           bash bin/build-webpack.sh
           
           echo "Restarting systemd service..."
-          sudo systemctl start mon_site
+          systemctl start mon_site
 
           EOF
           
       - name: Update external submodule
         run: |
-          ssh -o StrictHostKeyChecking=no -p 18005 Marc@lemarc.fr << 'EOF'
+          ssh -o StrictHostKeyChecking=no -p 18005 web@lemarc.fr << 'EOF'
           set -e
 
           echo "[Updating external submodule]"
-          cd /home/Marc/Web/mon_site/app/static/drive/drive
+          cd /srv/web/mon_site/app/static/drive/drive
           git fetch --all
           git reset --hard origin/main
 
