@@ -1,7 +1,7 @@
 import subprocess
 
 import markdown
-from flask import Blueprint, redirect, render_template, url_for
+from flask import Blueprint, current_app, redirect, render_template, url_for
 
 main_bp = Blueprint(
     "main", __name__, template_folder="../templates/main", static_folder="../static/main"
@@ -49,12 +49,17 @@ def get_last_commit(path="."):
 # ---------------------------------------------------
 
 
+def _actifs(entrees):
+    """Ne garde que les entrées dont le blueprint est enregistré (évite un BuildError)."""
+    return [e for e in entrees if e[0] in current_app.view_functions]
+
+
 @main_bp.route("/")
 def index():
     return render_template(
         "index.html",
-        outils=OUTILS,
-        ailleurs=AILLEURS,
+        outils=_actifs(OUTILS),
+        ailleurs=_actifs(AILLEURS),
         last_commit=get_last_commit(),
         last_drive_commit=get_last_commit("app/static/drive/drive"),
     )

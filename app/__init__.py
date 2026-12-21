@@ -117,7 +117,7 @@ def create_app(test_config=None):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
     app.register_blueprint(plan_de_classe_bp, url_prefix="/plan_de_classe")
-    #app.register_blueprint(film_stream_bp, url_prefix="/stream")
+    app.register_blueprint(film_stream_bp, url_prefix="/stream")
     # app.register_blueprint(nasa_bp, url_prefix="/nasa")
     # app.register_blueprint(sat_bp, url_prefix="/sat")
     app.register_blueprint(base_bp)
