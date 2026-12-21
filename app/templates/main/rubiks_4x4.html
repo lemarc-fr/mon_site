@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Rubik's cube 4x4{% endblock %}
+
+{% block head %}
+<meta name="description" content="Résoudre le Rubik's cube 4x4 en quatre étapes : centres, paires d'arêtes, résolution comme un 3x3, parités.">
+<script type="module" src="https://cdn.cubing.net/v0/js/cubing/twisty"></script>
+<style>
+  .etapes { list-style: none; counter-reset: etape; margin: 0 0 2.5rem; padding: 0; border-bottom: 1px solid var(--line); }
+  .etapes > li { counter-increment: etape; border-top: 1px solid var(--line); padding: .6rem 0; display: flex; gap: 1rem; }
+  .etapes > li::before { content: counter(etape); color: var(--muted); font-variant-numeric: tabular-nums; width: 1rem; }
+  .etapes a { color: var(--ink); }
+
+  .rubik h2 { font-family: var(--serif); font-size: 1.5rem; margin-top: 3.5rem; }
+  .rubik h2 .num { color: var(--muted); margin-right: .5rem; }
+  .rubik h3 { margin-top: 2rem; }
+
+  .notation { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .925rem; }
+  .notation th, .notation td { border-top: 1px solid var(--line); padding: .5rem .75rem .5rem 0; vertical-align: top; }
+  .notation th { font-weight: 400; color: var(--muted); font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; }
+  .notation tr:last-child td { border-bottom: 1px solid var(--line); }
+  .notation td:first-child { white-space: nowrap; }
+
+  .alg {
+    display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: center;
+    border-top: 1px solid var(--line); padding: 1.25rem 0; margin: 0;
+  }
+  .alg + .alg { border-top-style: dashed; }
+  .alg-last { border-bottom: 1px solid var(--line); }
+  .alg twisty-player { width: 11rem; height: 11rem; }
+  .alg figcaption h3, .alg figcaption .alg-titre { color: var(--ink); font-weight: 500; margin: 0 0 .35rem; }
+  .alg figcaption p { color: var(--ink-2); font-size: .925rem; margin: 0 0 .6rem; }
+  .moves { font-family: var(--mono); font-size: 1rem; line-height: 1.9; color: var(--ink); word-spacing: .3em; margin: 0; }
+  .moves .groupe { white-space: nowrap; }
+  .moves .sep { color: var(--muted); }
+
+  .aparte { border-left: 2px solid var(--accent); padding-left: 1rem; color: var(--ink-2); }
+  .source { margin-top: 4rem; }
+
+  @media (max-width: 34rem) {
+    .alg { grid-template-columns: 1fr; gap: .75rem; }
+    .alg twisty-player { margin: 0 auto; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{#
+  Les algorithmes viennent de la méthode de Chris Hardwick, adaptée par Cyril
+  Castella sur francocube.com. Notation des animations : « 2R » = tranche interne
+  seule, « Rw » = deux couches, x/y/z = rotation du cube.
+  Les centres et les arêtes non concernés sont grisés grâce aux masques :
+  CORNERS = 8 coins, EDGES = 24 arêtes, CENTERS = 24 centres (« - » visible,
+  « I » ignoré/grisé).
+#}
+{% set masque_centres = "CORNERS:IIIIIIII,EDGES:IIIIIIIIIIIIIIIIIIIIIIII,CENTERS:------------------------" %}
+{% set masque_aretes = "CORNERS:IIIIIIII,EDGES:------------------------,CENTERS:------------------------" %}
+
+<article class="page rubik">
+  <div class="page-head">
+    <a class="back" href="{{ url_for('main.index') }}">← Accueil</a>
+    <h1>Résoudre le Rubik's cube 4x4</h1>
+    <p>Une méthode simple, en quatre étapes, pour qui sait déjà résoudre un 3x3. Trois formules à apprendre, pas une de plus.</p>
+  </div>
+
+  <section>
+    <p class="label">Le principe : la réduction</p>
+    <p>
+      On ramène petit à petit le 4x4 à un problème déjà connu : le 3x3. Si l'on regroupe les quatre pièces centrales
+      de chaque couleur, puis les arêtes identiques deux par deux, le 4x4 se comporte exactement comme un « gros » 3x3.
+      Pour s'en convaincre, il suffit de mélanger un cube résolu en ne tournant que les faces externes : les centres
+      restent groupés et les arêtes restent par paires.
+    </p>
+    <ol class="etapes">
+      <li><a href="#centres">Résoudre les centres</a></li>
+      <li><a href="#aretes">Former les paires d'arêtes</a></li>
+      <li><a href="#trois">Résoudre comme un 3x3</a></li>
+      <li><a href="#parites">Régler les parités</a></li>
+    </ol>
+  </section>
+
+  <section>
+    <p class="label">Notation</p>
+    <p>Les lettres désignent les faces : <span class="mono">R</span> droite, <span class="mono">L</span> gauche, <span class="mono">U</span> haut, <span class="mono">D</span> bas, <span class="mono">F</span> devant, <span class="mono">B</span> derrière. On tourne dans le sens des aiguilles d'une montre en regardant la face.</p>
+    <table class="notation">
+      <thead><tr><th>Écriture</th><th>Mouvement</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">R</td><td>Quart de tour de la face externe seule.</td></tr>
+        <tr><td class="mono">R'</td><td>Quart de tour dans l'autre sens.</td></tr>
+        <tr><td class="mono">R2</td><td>Demi-tour.</td></tr>
+        <tr><td class="mono">2R</td><td>Tranche interne seule, juste à côté de la face R (la face externe ne bouge pas).</td></tr>
+        <tr><td class="mono">Rw</td><td>Les deux couches de droite ensemble (face externe et tranche interne).</td></tr>
+        <tr><td class="mono">y</td><td>Rotation du cube entier, comme un <span class="mono">U</span>.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Chaque animation se rejoue avec le bouton ▶ et peut se faire tourner à la souris. Les pièces sans importance pour l'étape sont grisées.</p>
+  </section>
+
+  <section id="centres">
+    <h2><span class="num">1</span>Résoudre les centres</h2>
+    <p>
+      Pas de formule ici, un peu de méthode suffit. Sur un 4x4, les centres bougent les uns par rapport aux autres :
+      il faut donc d'abord savoir quelles couleurs sont opposées. Repérez les quatre coins qui contiennent du blanc :
+      la couleur qui n'apparaît sur aucun d'eux est celle de la face opposée au blanc (souvent le jaune).
+    </p>
+
+    <h3>Blanc et jaune</h3>
+    <p>
+      Placez les pièces centrales blanches et jaunes côte à côte, <strong>par groupes de deux uniquement</strong>.
+      Chaque paire terminée est « mise à l'abri » sur la deuxième ligne en partant du haut, qu'on ne touche plus tant que
+      les quatre paires ne sont pas prêtes. On redescend alors deux paires et on finit les deux centres d'un coup :
+    </p>
+
+    <figure class="alg">
+      <twisty-player puzzle="4x4x4" alg="2L'" experimental-setup-anchor="end"
+        experimental-stickering-mask-orbits="{{ masque_centres }}"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <p class="alg-titre">Mettre une paire à l'abri</p>
+        <p>Une tranche interne remonte la paire sur la deuxième ligne.</p>
+        <p class="moves">2L'</p>
+      </figcaption>
+    </figure>
+    <figure class="alg">
+      <twisty-player puzzle="4x4x4" alg="D2 R 2F R' 2D' B' L' 2D' L'" experimental-setup-anchor="end"
+        experimental-stickering-mask-orbits="{{ masque_centres }}"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <p class="alg-titre">Grouper les jaunes deux par deux</p>
+        <p>Exemple : on rassemble une paire avec les faces externes, on la sauve par une tranche, sans défaire les blancs.</p>
+        <p class="moves">D2 R 2F R' 2D' B' L' 2D' L'</p>
+      </figcaption>
+    </figure>
+    <figure class="alg alg-last">
+      <twisty-player puzzle="4x4x4" alg="R2 L2 2D'" experimental-setup-anchor="end"
+        experimental-stickering-mask-orbits="{{ masque_centres }}"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <p class="alg-titre">Finir le blanc et le jaune</p>
+        <p>Les paires sauvées redescendent et complètent les deux centres en même temps.</p>
+        <p class="moves">R2 L2 2D'</p>
+      </figcaption>
+    </figure>
+
+    <h3>Les quatre faces latérales</h3>
+    <p>
+      Placez les deux centres terminés en haut et en bas, puis recommencez : groupez les pièces d'une couleur deux par deux
+      en n'utilisant que les faces <span class="mono">F</span>, <span class="mono">B</span>, <span class="mono">L</span> et
+      <span class="mono">R</span>, sauvez-les sur la deuxième ligne, puis finissez deux centres opposés (orange et rouge).
+      Les deux derniers (vert et bleu) se font de la même façon. Vérifiez enfin avec un coin que les couleurs sont dans le bon
+      ordre : un coin jaune-rouge-vert doit toucher les centres jaune, rouge et vert.
+    </p>
+    <figure class="alg alg-last">
+      <twisty-player puzzle="4x4x4" alg="F R2 y2 R 2D F' R R2 L2 2D' F L' 2D2 R2 2D2" experimental-setup-anchor="end"
+        experimental-stickering-mask-orbits="{{ masque_centres }}"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <p class="alg-titre">Exemple complet</p>
+        <p>Orange, puis rouge, finition des deux, puis vert et bleu.</p>
+        <p class="moves">
+          <span class="groupe">F R2</span> <span class="sep">·</span>
+          <span class="groupe">y2 R 2D F' R</span> <span class="sep">·</span>
+          <span class="groupe">R2 L2 2D'</span> <span class="sep">·</span>
+          <span class="groupe">F L' 2D2 R2 2D2</span>
+        </p>
+      </figcaption>
+    </figure>
+    <p class="note">
+      Si cette étape résiste, la <a href="https://www.francocube.com/deadalnix/4x4x4pochmann">méthode Pochmann</a>
+      résout les centres de façon systématique.
+    </p>
+  </section>
+
+  <section id="aretes">
+    <h2><span class="num">2</span>Former les paires d'arêtes</h2>
+    <p>
+      Il faut maintenant regrouper les 24 pièces d'arête deux par deux. Cherchez deux arêtes identiques et amenez-les
+      <strong>sur la face avant, sur la même ligne horizontale, en montrant la même couleur</strong> : l'une à gauche
+      (sur l'arête avant-gauche), l'autre à droite (sur l'arête avant-droite), en haut ou en bas.
+    </p>
+    <p>
+      Pour les mettre en place, n'utilisez que les faces externes : les centres ne bougent pas. Puis appliquez la
+      formule, la même que la paire soit en haut ou en bas. Les paires déjà formées ne sont pas touchées.
+    </p>
+    <figure class="alg alg-last">
+      <twisty-player puzzle="4x4x4" alg="Dw R F' U R' F Dw'" experimental-setup-anchor="end"
+        experimental-stickering-mask-orbits="{{ masque_aretes }}"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <h3>Apparier deux arêtes</h3>
+        <p>La seule formule de l'étape.</p>
+        <p class="moves">Dw R F' U R' F Dw'</p>
+      </figcaption>
+    </figure>
+
+    <h3>Se ramener à la bonne position</h3>
+    <p>Quelques exemples ; avec un peu d'habitude, ces mouvements viennent tout seuls.</p>
+    <table class="notation">
+      <thead><tr><th>Situation</th><th>Mise en place</th></tr></thead>
+      <tbody>
+        <tr><td>Les deux pièces ne sont pas sur la même ligne</td><td class="mono">R U' B' R2</td></tr>
+        <tr><td>Les deux pièces ne sont pas sur la même face</td><td class="mono">U2 R'</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Repérer les paires prend un peu de temps au début, mais les douze se forment finalement assez vite.</p>
+  </section>
+
+  <section id="trois">
+    <h2><span class="num">3</span>Résoudre comme un 3x3</h2>
+    <p>
+      Le cube se résout maintenant comme un 3x3, avec la méthode de votre choix. Seule précaution : pour un mouvement
+      de tranche du milieu (comme <span class="mono">M</span> sur un 3x3), tournez les <strong>deux</strong> tranches
+      internes ensemble. Comme on ne tourne que des faces entières, ni les centres ni les paires ne se défont.
+    </p>
+    <p>
+      Mais deux situations impossibles sur un 3x3 peuvent apparaître à la fin : ce sont les parités.
+    </p>
+  </section>
+
+  <section id="parites">
+    <h2><span class="num">4</span>Régler les parités</h2>
+    <p>
+      Chaque parité apparaît une fois sur deux : on n'y échappe qu'une fois sur quatre. Elles sont indépendantes,
+      se règlent dans n'importe quel ordre et à n'importe quel moment du dernier étage, quelle que soit la méthode 3x3 utilisée.
+    </p>
+
+    <figure class="alg">
+      <twisty-player puzzle="4x4x4" alg="2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2" experimental-setup-anchor="end"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <h3>Une arête retournée</h3>
+        <p>Une paire d'arêtes est à sa place mais mal orientée (parité d'orientation, ou « OLL parity »). Tenez-la devant, en haut.</p>
+        <p class="moves">
+          <span class="groupe">2R2 B2 U2</span> <span class="groupe">2L U2 2R'</span> <span class="groupe">U2 2R U2</span>
+          <span class="groupe">F2 2R F2</span> <span class="groupe">2L' B2 2R2</span>
+        </p>
+      </figcaption>
+    </figure>
+
+    <figure class="alg">
+      <twisty-player puzzle="4x4x4" alg="2R2 U2 2R2 Uw2 2R2 2U2" experimental-setup-anchor="end"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <h3>Deux arêtes opposées à échanger</h3>
+        <p>Deux paires d'arêtes opposées du dernier étage doivent s'échanger pour finir la croix (parité de permutation, ou « PLL parity »).</p>
+        <p class="moves">2R2 U2 2R2 Uw2 2R2 2U2</p>
+      </figcaption>
+    </figure>
+
+    <figure class="alg alg-last">
+      <twisty-player puzzle="4x4x4" alg="R U R' U' R' F R2 U' R' U' R U R' F' y 2R2 U2 2R2 Uw2 2R2 2U2" experimental-setup-anchor="end"
+        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      <figcaption>
+        <h3>Deux coins à échanger, croix finie</h3>
+        <p>
+          C'est la même parité, sous une autre forme. La première partie échange les deux coins de droite et deux paires
+          d'arêtes ; on se retrouve dans le cas précédent, qu'on finit après une rotation <span class="mono">y</span>.
+        </p>
+        <p class="moves">
+          <span class="groupe">R U R' U' R' F R2 U' R' U' R U R' F'</span><br>
+          <span class="groupe">y</span> <span class="sep">·</span>
+          <span class="groupe">2R2 U2 2R2 Uw2 2R2 2U2</span>
+        </p>
+      </figcaption>
+    </figure>
+
+    <p class="aparte">
+      En résumé, trois formules suffisent pour passer du 3x3 au 4x4 : celle des paires d'arêtes et les deux parités.
+      La troisième ligne ci-dessus n'est qu'une formule du 3x3 (la permutation en T) suivie de la parité.
+    </p>
+  </section>
+
+  <p class="source small text-muted">
+    Méthode de <a href="http://www.speedcubing.com/chris/4-solution.html">Chris Hardwick</a>, d'après la
+    <a href="https://www.francocube.com/cyril/rubiks-cube-4x4">traduction et adaptation de Cyril Castella</a> sur francocube.com.
+    Animations : <a href="https://js.cubing.net/cubing/">cubing.js</a>.
+  </p>
+</article>
+{% endblock %}

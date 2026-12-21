@@ -27,3 +27,18 @@ def test_index_with_git_monkeypatched(monkeypatch, client):
     # The page should reference the fake commit message
     assert b"Test commit" in resp.data
     assert b"Drive commit" in resp.data
+
+
+def test_rubiks_4x4_page(client):
+    resp = client.get("/rubiks-4x4")
+    assert resp.status_code == 200
+    page = resp.data.decode()
+    # Les trois formules de la méthode sont présentes
+    assert "Dw R F' U R' F Dw'" in page
+    assert "2R2 U2 2R2 Uw2 2R2 2U2" in page
+    assert "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2" in page
+
+
+def test_index_links_rubiks_4x4(client):
+    resp = client.get("/")
+    assert b"/rubiks-4x4" in resp.data

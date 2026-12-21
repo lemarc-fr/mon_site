@@ -17,6 +17,7 @@ OUTILS = [
     ),
     ("plan_de_classe.index", "Plan de classe", "Placer une classe en respectant des contraintes."),
     ("main.asciiart", "ASCII", "Transformer une image en art ASCII."),
+    ("main.rubiks_4x4", "Rubik's cube 4x4", "Résoudre le 4x4 en quatre étapes, avec les formules animées."),
     ("drive.drive", "Drive", "Fichiers partagés : cours, TP, documents."),
     ("film_stream.index", "Stream", "Films à regarder en ligne."),
 ]
@@ -87,6 +88,11 @@ def about():
 @main_bp.route("/ascii_art")
 def asciiart():
     return render_template("ascii_art.html")
+
+
+@main_bp.route("/rubiks-4x4")
+def rubiks_4x4():
+    return render_template("rubiks_4x4.html")
 
 
 @main_bp.route("/Art_Fourier")
