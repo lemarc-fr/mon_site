@@ -3,7 +3,6 @@
 
 {% block head %}
 <meta name="description" content="Résoudre le Rubik's cube 4x4 en quatre étapes : centres, paires d'arêtes, résolution comme un 3x3, parités.">
-<script type="module" src="https://cdn.cubing.net/v0/js/cubing/twisty"></script>
 <style>
   .etapes { list-style: none; counter-reset: etape; margin: 0 0 2.5rem; padding: 0; border-bottom: 1px solid var(--line); }
   .etapes > li { counter-increment: etape; border-top: 1px solid var(--line); padding: .6rem 0; display: flex; gap: 1rem; }
@@ -20,40 +19,74 @@
   .notation tr:last-child td { border-bottom: 1px solid var(--line); }
   .notation td:first-child { white-space: nowrap; }
 
+  /* Une animation et sa légende */
   .alg {
     display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: center;
     border-top: 1px solid var(--line); padding: 1.25rem 0; margin: 0;
   }
   .alg + .alg { border-top-style: dashed; }
   .alg-last { border-bottom: 1px solid var(--line); }
-  .alg twisty-player { width: 11rem; height: 11rem; }
-  .alg figcaption h3, .alg figcaption .alg-titre { color: var(--ink); font-weight: 500; margin: 0 0 .35rem; }
+  .alg figcaption .alg-titre { color: var(--ink); font-weight: 500; margin: 0 0 .35rem; }
   .alg figcaption p { color: var(--ink-2); font-size: .925rem; margin: 0 0 .6rem; }
-  .moves { font-family: var(--mono); font-size: 1rem; line-height: 1.9; color: var(--ink); word-spacing: .3em; margin: 0; }
-  .moves .groupe { white-space: nowrap; }
-  .moves .sep { color: var(--muted); }
+  .paire-figures { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+
+  .cube4 { width: 11rem; }
+  .cube4-vue { display: block; width: 11rem; height: 11rem; cursor: grab; touch-action: none; }
+  .cube4-vue:active { cursor: grabbing; }
+  .cube4-barre { display: flex; align-items: center; gap: .15rem; margin-top: .25rem; }
+  .cube4-barre button {
+    background: none; border: 0; padding: .15rem .3rem; font: inherit; font-size: .8rem; line-height: 1;
+    color: var(--ink-2); cursor: pointer; border-radius: .2rem;
+  }
+  .cube4-barre button:hover { color: var(--ink); background: var(--bg-2); }
+  .cube4-piste { flex: 1; min-width: 0; accent-color: var(--accent); }
+
+  .moves { font-family: var(--mono); font-size: 1rem; line-height: 1.9; color: var(--ink); margin: 0; }
+  .moves .coup { cursor: pointer; padding: 0 .05em; border-radius: .15rem; }
+  .moves .coup.fait { color: var(--muted); }
+  .moves .coup.actuel { color: var(--bg); background: var(--accent); }
 
   .aparte { border-left: 2px solid var(--accent); padding-left: 1rem; color: var(--ink-2); }
   .source { margin-top: 4rem; }
 
   @media (max-width: 34rem) {
     .alg { grid-template-columns: 1fr; gap: .75rem; }
-    .alg twisty-player { margin: 0 auto; }
+    .alg .cube4 { margin: 0 auto; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 {#
-  Les algorithmes viennent de la méthode de Chris Hardwick, adaptée par Cyril
-  Castella sur francocube.com. Notation des animations : « 2R » = tranche interne
-  seule, « Rw » = deux couches, x/y/z = rotation du cube.
-  Les centres et les arêtes non concernés sont grisés grâce aux masques :
-  CORNERS = 8 coins, EDGES = 24 arêtes, CENTERS = 24 centres (« - » visible,
-  « I » ignoré/grisé).
+  Animations : mêmes paramètres que celles de la page francocube (séquence,
+  type, séquence initiale, autocollants, palette, angles de vue -45/-36/-30).
+  Voir app/static/main/cube4.js pour la notation lue.
 #}
-{% set masque_centres = "CORNERS:IIIIIIII,EDGES:IIIIIIIIIIIIIIIIIIIIIIII,CENTERS:------------------------" %}
-{% set masque_aretes = "CORNERS:IIIIIIII,EDGES:------------------------,CENTERS:------------------------" %}
+{% set gris = "6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6" %}
+{% set palette_a = "0x003373,0xff4600,0xf8f8f8,0x00732f,0x8c000f,0xffd200,#404040" %}
+{% set palette_b = "0xffff00,0xff4d00,0x0000cc,0xff0000,0x006600,0xffffff,0x666666,0x88ff44" %}
+
+{% macro cube(sequence, type="solver", init=None, faces=None, colors=None) -%}
+<div class="cube4" data-sequence="{{ sequence }}" data-type="{{ type }}" data-angles="-45,-36,-30"
+  {%- if init %} data-init="{{ init }}"{% endif %}
+  {%- if faces %}{% for f in ["u", "l", "f", "r", "b", "d"] %} data-{{ f }}="{{ faces[f] }}"{% endfor %}{% endif %}
+  {%- if colors %} data-colors="{{ colors }}"{% endif %}></div>
+{%- endmacro %}
+
+{# État des centres latéraux (animations 6, 8 et 9 de l'original) #}
+{% set lateraux = {
+  "u": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6", "l": "6,6,6,6,6,0,3,6,6,4,3,6,6,6,6,6",
+  "f": "6,6,6,6,6,1,3,6,6,1,0,6,6,6,6,6", "r": "6,6,6,6,6,4,0,6,6,1,1,6,6,6,6,6",
+  "b": "6,6,6,6,6,3,4,6,6,4,0,6,6,6,6,6", "d": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6"} %}
+{# Arêtes à apparier, en haut puis en bas (animations 10 à 13) #}
+{% set paire_haut = {
+  "u": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6", "l": "6,6,6,6,6,4,4,1,6,4,4,6,6,6,6,6",
+  "f": "6,6,6,6,5,0,0,5,6,0,0,6,6,6,6,6", "r": "6,6,6,6,1,1,1,6,6,1,1,6,6,6,6,6",
+  "b": "6,6,6,6,6,3,3,6,6,3,3,6,6,6,6,6", "d": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6"} %}
+{% set paire_bas = {
+  "u": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6", "l": "6,6,6,6,6,4,4,6,6,4,4,1,6,6,6,6",
+  "f": "6,6,6,6,6,0,0,6,5,0,0,5,6,6,6,6", "r": "6,6,6,6,6,1,1,6,1,1,1,6,6,6,6,6",
+  "b": "6,6,6,6,6,3,3,6,6,3,3,6,6,6,6,6", "d": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6"} %}
 
 <article class="page rubik">
   <div class="page-head">
@@ -70,7 +103,15 @@
       Pour s'en convaincre, il suffit de mélanger un cube résolu en ne tournant que les faces externes : les centres
       restent groupés et les arêtes restent par paires.
     </p>
-    <ol class="etapes">
+    <figure class="alg alg-last">
+      {{ cube("FURUR'L'DBFRD'L2U2", "generator") }}
+      <figcaption>
+        <p class="alg-titre">Mélange avec les faces externes</p>
+        <p>Centres et paires d'arêtes restent groupés : c'est un 3x3.</p>
+        <p class="moves">F U R U R' L' D B F R D' L2 U2</p>
+      </figcaption>
+    </figure>
+    <ol class="etapes mt-4">
       <li><a href="#centres">Résoudre les centres</a></li>
       <li><a href="#aretes">Former les paires d'arêtes</a></li>
       <li><a href="#trois">Résoudre comme un 3x3</a></li>
@@ -90,9 +131,14 @@
         <tr><td class="mono">2R</td><td>Tranche interne seule, juste à côté de la face R (la face externe ne bouge pas).</td></tr>
         <tr><td class="mono">Rw</td><td>Les deux couches de droite ensemble (face externe et tranche interne).</td></tr>
         <tr><td class="mono">y</td><td>Rotation du cube entier, comme un <span class="mono">U</span>.</td></tr>
+        <tr><td class="mono">↻</td><td>Tour complet du cube, pour le montrer sous tous les angles.</td></tr>
       </tbody>
     </table>
-    <p class="note">Chaque animation se rejoue avec le bouton ▶ et peut se faire tourner à la souris. Les pièces sans importance pour l'étape sont grisées.</p>
+    <p class="note">
+      Chaque animation se lit avec ▶, coup par coup avec les flèches, ou en cliquant sur un coup de la formule.
+      On peut faire tourner le cube à la souris. Les pièces grises sont sans importance pour l'étape, et les couleurs
+      changent d'une animation à l'autre : adaptez-les à votre cube.
+    </p>
   </section>
 
   <section id="centres">
@@ -100,68 +146,88 @@
     <p>
       Pas de formule ici, un peu de méthode suffit. Sur un 4x4, les centres bougent les uns par rapport aux autres :
       il faut donc d'abord savoir quelles couleurs sont opposées. Repérez les quatre coins qui contiennent du blanc :
-      la couleur qui n'apparaît sur aucun d'eux est celle de la face opposée au blanc (souvent le jaune).
+      la couleur qui n'apparaît sur aucun d'eux est celle de la face opposée au blanc.
     </p>
 
     <h3>Blanc et jaune</h3>
     <p>
       Placez les pièces centrales blanches et jaunes côte à côte, <strong>par groupes de deux uniquement</strong>.
       Chaque paire terminée est « mise à l'abri » sur la deuxième ligne en partant du haut, qu'on ne touche plus tant que
-      les quatre paires ne sont pas prêtes. On redescend alors deux paires et on finit les deux centres d'un coup :
+      les quatre paires ne sont pas prêtes. On redescend alors deux paires et on finit les deux centres :
     </p>
 
     <figure class="alg">
-      <twisty-player puzzle="4x4x4" alg="2L'" experimental-setup-anchor="end"
-        experimental-stickering-mask-orbits="{{ masque_centres }}"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      {{ cube("ML'", faces={"u": "6,6,6,6,6,6,6,6,6,6,5,6,6,6,6,6", "l": gris, "f": "6,6,6,6,6,2,2,6,6,6,5,6,6,6,6,6",
+               "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "b": "6,6,6,6,6,6,5,6,6,6,6,6,6,6,6,6",
+               "d": "6,6,6,6,6,6,6,6,6,5,6,6,6,6,6,6"}, colors=palette_a) }}
       <figcaption>
-        <p class="alg-titre">Mettre une paire à l'abri</p>
-        <p>Une tranche interne remonte la paire sur la deuxième ligne.</p>
+        <p class="alg-titre">Grouper les blancs deux par deux</p>
+        <p>Une paire formée est sauvée sur la deuxième ligne.</p>
         <p class="moves">2L'</p>
       </figcaption>
     </figure>
     <figure class="alg">
-      <twisty-player puzzle="4x4x4" alg="D2 R 2F R' 2D' B' L' 2D' L'" experimental-setup-anchor="end"
-        experimental-stickering-mask-orbits="{{ masque_centres }}"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      {{ cube("D2RMFR'MD'B'L'MD'L'CU4", faces={"u": gris, "l": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6",
+               "f": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6",
+               "b": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6", "d": gris}, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Grouper les jaunes deux par deux</p>
-        <p>Exemple : on rassemble une paire avec les faces externes, on la sauve par une tranche, sans défaire les blancs.</p>
-        <p class="moves">D2 R 2F R' 2D' B' L' 2D' L'</p>
+        <p>Même principe, sans détruire les paires blanches.</p>
+        <p class="moves">D2 R 2F R' 2D' B' L' 2D' L' ↻</p>
       </figcaption>
     </figure>
     <figure class="alg alg-last">
-      <twisty-player puzzle="4x4x4" alg="R2 L2 2D'" experimental-setup-anchor="end"
-        experimental-stickering-mask-orbits="{{ masque_centres }}"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      {{ cube("R2L2MD'CU2", faces={"u": gris, "l": gris, "f": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6", "r": gris,
+               "b": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6", "d": gris}, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Finir le blanc et le jaune</p>
-        <p>Les paires sauvées redescendent et complètent les deux centres en même temps.</p>
-        <p class="moves">R2 L2 2D'</p>
+        <p>Les paires sauvées redescendent et complètent les deux centres.</p>
+        <p class="moves">R2 L2 2D' y2</p>
       </figcaption>
     </figure>
 
     <h3>Les quatre faces latérales</h3>
     <p>
-      Placez les deux centres terminés en haut et en bas, puis recommencez : groupez les pièces d'une couleur deux par deux
+      Placez les deux centres terminés en haut et en bas, puis recommencez : groupez les pièces deux par deux
       en n'utilisant que les faces <span class="mono">F</span>, <span class="mono">B</span>, <span class="mono">L</span> et
-      <span class="mono">R</span>, sauvez-les sur la deuxième ligne, puis finissez deux centres opposés (orange et rouge).
-      Les deux derniers (vert et bleu) se font de la même façon. Vérifiez enfin avec un coin que les couleurs sont dans le bon
-      ordre : un coin jaune-rouge-vert doit toucher les centres jaune, rouge et vert.
+      <span class="mono">R</span>, sauvez-les sur la deuxième ligne, puis finissez deux centres opposés.
+      Les deux derniers se font de la même façon.
     </p>
-    <figure class="alg alg-last">
-      <twisty-player puzzle="4x4x4" alg="F R2 y2 R 2D F' R R2 L2 2D' F L' 2D2 R2 2D2" experimental-setup-anchor="end"
-        experimental-stickering-mask-orbits="{{ masque_centres }}"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+    <figure class="alg">
+      {{ cube("FR2", "generator", faces=lateraux, colors=palette_a) }}
       <figcaption>
-        <p class="alg-titre">Exemple complet</p>
-        <p>Orange, puis rouge, finition des deux, puis vert et bleu.</p>
-        <p class="moves">
-          <span class="groupe">F R2</span> <span class="sep">·</span>
-          <span class="groupe">y2 R 2D F' R</span> <span class="sep">·</span>
-          <span class="groupe">R2 L2 2D'</span> <span class="sep">·</span>
-          <span class="groupe">F L' 2D2 R2 2D2</span>
-        </p>
+        <p class="alg-titre">Grouper les oranges</p>
+        <p>Puis sauvegarde sur la deuxième ligne.</p>
+        <p class="moves">F R2</p>
+      </figcaption>
+    </figure>
+    <figure class="alg">
+      {{ cube("CU2RMDF'R", "generator", faces={"u": "6,6,6,6,6,0,0,6,6,0,0,6,6,6,6,6",
+               "l": "6,6,6,6,6,2,4,6,6,3,4,6,6,6,6,6", "f": "6,6,6,6,6,1,1,6,6,2,4,6,6,6,6,6",
+               "r": "6,6,6,6,6,1,1,6,6,2,3,6,6,6,6,6", "b": "6,6,6,6,6,4,3,6,6,3,2,6,6,6,6,6",
+               "d": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6"}, colors=palette_b) }}
+      <figcaption>
+        <p class="alg-titre">Grouper les rouges</p>
+        <p>Puis sauvegarde sur la deuxième ligne.</p>
+        <p class="moves">y2 R 2D F' R</p>
+      </figcaption>
+    </figure>
+    <figure class="alg">
+      {{ cube("R2L2MD'CU4", "generator", init="FR2CU2RMDF'R", faces=lateraux, colors=palette_a) }}
+      <figcaption>
+        <p class="alg-titre">Finir le rouge et l'orange</p>
+        <p class="moves">R2 L2 2D' ↻</p>
+      </figcaption>
+    </figure>
+    <figure class="alg alg-last">
+      {{ cube("FL'MD2R2MD2", "generator", init="FR2CU2RMDF'RL2R2MD'", faces={
+               "u": "6,6,6,6,6,5,5,6,6,5,5,6,4,6,6,6", "l": "6,6,6,3,6,0,3,6,6,4,3,6,6,6,6,6",
+               "f": "5,6,6,6,6,1,3,6,6,1,0,6,6,6,6,6", "r": lateraux.r, "b": lateraux.b, "d": lateraux.d},
+             colors=palette_a) }}
+      <figcaption>
+        <p class="alg-titre">Le vert, le bleu, et c'est fini</p>
+        <p>Le coin visible prouve que les centres sont à la bonne place : ses trois couleurs touchent les centres de mêmes couleurs.</p>
+        <p class="moves">F L' 2D2 R2 2D2</p>
       </figcaption>
     </figure>
     <p class="note">
@@ -173,34 +239,56 @@
   <section id="aretes">
     <h2><span class="num">2</span>Former les paires d'arêtes</h2>
     <p>
-      Il faut maintenant regrouper les 24 pièces d'arête deux par deux. Cherchez deux arêtes identiques et amenez-les
-      <strong>sur la face avant, sur la même ligne horizontale, en montrant la même couleur</strong> : l'une à gauche
-      (sur l'arête avant-gauche), l'autre à droite (sur l'arête avant-droite), en haut ou en bas.
+      Il faut maintenant regrouper les pièces d'arête identiques deux par deux. Cherchez deux arêtes identiques et
+      amenez-les dans l'une des deux positions ci-dessous : <strong>devant vous, sur la même ligne, en montrant la même
+      couleur</strong>, l'une sur l'arête avant gauche, l'autre sur l'arête avant droite.
     </p>
+    <div class="paire-figures mb-3">
+      {{ cube("CU4", faces=paire_haut) }}
+      {{ cube("CU4", faces=paire_bas) }}
+    </div>
     <p>
-      Pour les mettre en place, n'utilisez que les faces externes : les centres ne bougent pas. Puis appliquez la
-      formule, la même que la paire soit en haut ou en bas. Les paires déjà formées ne sont pas touchées.
+      Pour les mettre en place, n'utilisez que les faces externes : les centres ne bougent pas. Le plus simple est de
+      regarder celle de gauche et de n'amener que celle de droite. Puis appliquez la formule : la même groupe les pièces
+      du haut et celles du bas, et les paires déjà formées ne sont pas touchées.
     </p>
-    <figure class="alg alg-last">
-      <twisty-player puzzle="4x4x4" alg="Dw R F' U R' F Dw'" experimental-setup-anchor="end"
-        experimental-stickering-mask-orbits="{{ masque_aretes }}"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+    <figure class="alg">
+      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_haut) }}
       <figcaption>
-        <h3>Apparier deux arêtes</h3>
+        <p class="alg-titre">Apparier deux arêtes (en haut)</p>
         <p>La seule formule de l'étape.</p>
+        <p class="moves">Dw R F' U R' F Dw'</p>
+      </figcaption>
+    </figure>
+    <figure class="alg alg-last">
+      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_bas) }}
+      <figcaption>
+        <p class="alg-titre">Apparier deux arêtes (en bas)</p>
+        <p>Exactement la même formule.</p>
         <p class="moves">Dw R F' U R' F Dw'</p>
       </figcaption>
     </figure>
 
     <h3>Se ramener à la bonne position</h3>
     <p>Quelques exemples ; avec un peu d'habitude, ces mouvements viennent tout seuls.</p>
-    <table class="notation">
-      <thead><tr><th>Situation</th><th>Mise en place</th></tr></thead>
-      <tbody>
-        <tr><td>Les deux pièces ne sont pas sur la même ligne</td><td class="mono">R U' B' R2</td></tr>
-        <tr><td>Les deux pièces ne sont pas sur la même face</td><td class="mono">U2 R'</td></tr>
-      </tbody>
-    </table>
+    <figure class="alg">
+      {{ cube("RU'B'R2", "generator", faces={"u": paire_haut.u, "l": paire_haut.l,
+               "f": "6,6,6,6,5,0,0,6,6,0,0,1,6,6,6,6", "r": "6,6,6,6,6,1,1,6,5,1,1,6,6,6,6,6",
+               "b": paire_haut.b, "d": paire_haut.d}) }}
+      <figcaption>
+        <p class="alg-titre">Les deux pièces ne sont pas sur la même ligne</p>
+        <p class="moves">R U' B' R2</p>
+      </figcaption>
+    </figure>
+    <figure class="alg alg-last">
+      {{ cube("U2R'", "generator", faces={"u": "6,6,6,6,6,2,2,6,5,2,2,6,6,6,6,6",
+               "l": "6,6,1,6,6,4,4,1,6,4,4,6,6,6,6,6", "f": "6,6,6,6,5,0,0,6,6,0,0,6,6,6,6,6",
+               "r": "6,6,6,6,6,1,1,6,6,1,1,6,6,6,6,6", "b": paire_haut.b, "d": paire_haut.d}) }}
+      <figcaption>
+        <p class="alg-titre">Les deux pièces ne sont pas sur la même face</p>
+        <p class="moves">U2 R'</p>
+      </figcaption>
+    </figure>
     <p class="note">Repérer les paires prend un peu de temps au début, mais les douze se forment finalement assez vite.</p>
   </section>
 
@@ -211,7 +299,15 @@
       de tranche du milieu (comme <span class="mono">M</span> sur un 3x3), tournez les <strong>deux</strong> tranches
       internes ensemble. Comme on ne tourne que des faces entières, ni les centres ni les paires ne se défont.
     </p>
-    <p>
+    <figure class="alg alg-last">
+      {{ cube("R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U'B D' B U2 B' D B U2 B U") }}
+      <figcaption>
+        <p class="alg-titre">Exemple de résolution</p>
+        <p>Avec la méthode de Lars Petrus. Aucun centre et aucune paire ne se défont.</p>
+        <p class="moves">R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U' B D' B U2 B' D B U2 B U</p>
+      </figcaption>
+    </figure>
+    <p class="mt-3">
       Mais deux situations impossibles sur un 3x3 peuvent apparaître à la fin : ce sont les parités.
     </p>
   </section>
@@ -224,55 +320,57 @@
     </p>
 
     <figure class="alg">
-      <twisty-player puzzle="4x4x4" alg="2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2" experimental-setup-anchor="end"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      {{ cube("MR2B2U2MLU2MR' U2MRU2F2MRF2ML'B2MR2") }}
       <figcaption>
-        <h3>Une arête retournée</h3>
-        <p>Une paire d'arêtes est à sa place mais mal orientée (parité d'orientation, ou « OLL parity »). Tenez-la devant, en haut.</p>
-        <p class="moves">
-          <span class="groupe">2R2 B2 U2</span> <span class="groupe">2L U2 2R'</span> <span class="groupe">U2 2R U2</span>
-          <span class="groupe">F2 2R F2</span> <span class="groupe">2L' B2 2R2</span>
-        </p>
+        <p class="alg-titre">Une arête retournée</p>
+        <p>Deux arêtes adjacentes sont à leur place mais mal orientées (parité d'orientation, ou « OLL parity »).</p>
+        <p class="moves">2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2</p>
       </figcaption>
     </figure>
 
     <figure class="alg">
-      <twisty-player puzzle="4x4x4" alg="2R2 U2 2R2 Uw2 2R2 2U2" experimental-setup-anchor="end"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+      {{ cube("MR2U2MR2TU2MR2MU2") }}
       <figcaption>
-        <h3>Deux arêtes opposées à échanger</h3>
-        <p>Deux paires d'arêtes opposées du dernier étage doivent s'échanger pour finir la croix (parité de permutation, ou « PLL parity »).</p>
+        <p class="alg-titre">Deux arêtes opposées à échanger</p>
+        <p>Deux groupes d'arêtes opposés doivent s'échanger pour finir la croix (parité de permutation, ou « PLL parity »).</p>
         <p class="moves">2R2 U2 2R2 Uw2 2R2 2U2</p>
       </figcaption>
     </figure>
 
-    <figure class="alg alg-last">
-      <twisty-player puzzle="4x4x4" alg="R U R' U' R' F R2 U' R' U' R U R' F' y 2R2 U2 2R2 Uw2 2R2 2U2" experimental-setup-anchor="end"
-        background="none" control-panel="bottom-row" hint-facelets="none"></twisty-player>
+    <p class="mt-4">
+      La parité de permutation peut aussi se présenter autrement : <strong>deux coins à échanger alors que la croix est
+      finie</strong> (en général deux coins adjacents). On apprend alors une dernière combinaison, qui échange les deux
+      coins de droite en même temps que deux paires d'arêtes ; on se retrouve dans le cas précédent.
+    </p>
+    <figure class="alg">
+      {{ cube("R U R' U' R' F R2 U' R' U' R U R'F'") }}
       <figcaption>
-        <h3>Deux coins à échanger, croix finie</h3>
-        <p>
-          C'est la même parité, sous une autre forme. La première partie échange les deux coins de droite et deux paires
-          d'arêtes ; on se retrouve dans le cas précédent, qu'on finit après une rotation <span class="mono">y</span>.
-        </p>
-        <p class="moves">
-          <span class="groupe">R U R' U' R' F R2 U' R' U' R U R' F'</span><br>
-          <span class="groupe">y</span> <span class="sep">·</span>
-          <span class="groupe">2R2 U2 2R2 Uw2 2R2 2U2</span>
-        </p>
+        <p class="alg-titre">Échange de deux coins et deux paires d'arêtes</p>
+        <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F'</p>
+      </figcaption>
+    </figure>
+    <figure class="alg alg-last">
+      {{ cube("R U R' U' R' F R2 U' R' U' R U R' F' CU MR2U2MR2TU2MR2MU2") }}
+      <figcaption>
+        <p class="alg-titre">Idem, avec l'échange de paires d'arêtes qui suit</p>
+        <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F' y 2R2 U2 2R2 Uw2 2R2 2U2</p>
       </figcaption>
     </figure>
 
-    <p class="aparte">
+    <p class="aparte mt-4">
       En résumé, trois formules suffisent pour passer du 3x3 au 4x4 : celle des paires d'arêtes et les deux parités.
-      La troisième ligne ci-dessus n'est qu'une formule du 3x3 (la permutation en T) suivie de la parité.
+      L'échange de coins n'est qu'une formule du 3x3 (la permutation en T) suivie de la parité.
     </p>
   </section>
 
   <p class="source small text-muted">
     Méthode de <a href="http://www.speedcubing.com/chris/4-solution.html">Chris Hardwick</a>, d'après la
-    <a href="https://www.francocube.com/cyril/rubiks-cube-4x4">traduction et adaptation de Cyril Castella</a> sur francocube.com.
-    Animations : <a href="https://js.cubing.net/cubing/">cubing.js</a>.
+    <a href="https://www.francocube.com/cyril/rubiks-cube-4x4">traduction et adaptation de Cyril Castella</a> sur francocube.com,
+    dont les animations sont reproduites ici avec les mêmes séquences et les mêmes points de vue.
   </p>
 </article>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('main.static', filename='cube4.js') }}"></script>
 {% endblock %}
