@@ -175,7 +175,7 @@ cd mon_site
 # Créer un environnement virtuel et installer les dépendances
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Lancer en développement (http://localhost:5000)
 python wgsi.py
@@ -183,19 +183,36 @@ python wgsi.py
 
 ### Variables d'environnement / configuration
 
-Éditer `app/config.py` (ou définir des variables d'environnement) :
-
-| Variable | Description |
-|---|---|
-| `NASA_API_KEY` | Clé API NASA (APOD + Earth Imagery) |
-| `GOOGLE_CLIENT_ID` | ID client Google OAuth |
-| `GOOGLE_CLIENT_SECRET` | Secret client Google OAuth |
-| `SECRET_KEY` | Clé secrète Flask (sessions) |
-| `DATABASE_URI` | URI SQLAlchemy (SQLite par défaut) |
+Aucun secret n'est dans le dépôt. Copier `.env.example` en `.env` (ignoré par git) ; chaque variable y est décrite. Tout est facultatif en local : sans `DATABASE_URL`, le site utilise SQLite, et sans `R2_*`, le disque.
 
 ---
 
 ## Déploiement
+
+### Vercel
+
+`vercel.json` lance `bin/vercel-build.sh` (webpack, tables de la base), puis Vercel sert `wsgi.py` dans une fonction Python.
+
+- **Base** : Neon (Postgres), par `DATABASE_URL`.
+- **Drive et films** : bucket privé Cloudflare R2 (`drive/`, `films/`). Le navigateur lit et envoie les fichiers directement, par des liens signés de 6 h.
+- **Limites de R2** : R2 n'a pas de plafond de dépense. Le site refuse donc les envois qui feraient dépasser `R2_QUOTA_GO` (9 Go par défaut, 10 Go gratuits). Les fichiers ajoutés depuis le tableau de bord Cloudflare échappent à ce contrôle.
+- **Films** : encoder sur son ordinateur avec `VIDEO_DIR=. ARCHIVE_DIR=./archive bash bin/change_film.sh 1 film.mkv`, puis envoyer le MP4 et le VTT depuis `/stream/admin`.
+- **Journaux** : onglet Logs du projet Vercel.
+
+```bash
+vercel deploy          # aperçu
+vercel deploy --prod   # production
+```
+
+Pour copier les données du Raspberry Pi (à lancer sur le Pi, avec `DATABASE_URL` et `R2_*` dans `.env`) :
+
+```bash
+python bin/migrer_donnees.py --simuler
+python bin/migrer_donnees.py
+```
+
+### Raspberry Pi
+
 
 Le site est déployé sur un **Raspberry Pi** via GitHub Actions (déclenchement manuel `.github/workflows/deploy.yml`) :
 
@@ -244,7 +261,7 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 
 | Fichier | Description |
 |---|---|
-| `wgsi.py` | Point d'entrée WSGI Gunicorn de lemarc.fr ; serveur de dev sur `0.0.0.0:5000`. |
+| `wgsi.py` | Ancien nom de `wsgi.py`, gardé pour Gunicorn sur le Pi ; serveur de dev sur `0.0.0.0:5000`. |
 | `app/__init__.py` | Factory Flask : initialise DB, login manager, blueprints, logs et threads de fond. |
 | `app/config.py` | Configuration centralisée : clés API, URIs, IDs satellites ISS et Hubble. |
 
@@ -281,7 +298,8 @@ Les tests utilisent une base SQLite temporaire et un répertoire de logs isolé 
 | Fichier | Description |
 |---|---|
 | `app/utils/plan_de_classe/` | Salle (`layout`), contraintes, solveur (recuit simulé), rendu JPEG, export JSON et CLI (`main`). |
-| `app/utils/film_stream_db.py` | Connexion et schéma de la base SQLite `films.db` de film_stream. |
+| `app/utils/stockage.py` | Fichiers du drive et des films : disque local ou Cloudflare R2, quota, ZIP en continu. |
+| `app/models/film.py` | Modèle `Film` (`films.db` en local, base principale sur Vercel). |
 | `app/utils/stats_final.py` | Analyse statistique des conversations WhatsApp (graphiques aux couleurs du site). |
 | `app/utils/edo.py` | Analyse sûre des expressions (liste blanche AST) et calcul des familles de solutions. |
 

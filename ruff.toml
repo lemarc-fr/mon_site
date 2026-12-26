@@ -47,5 +47,5 @@ exclude = [
 "app/models/__init__.py" = ["E402"]
 "app/routes/drive.py" = ["B007"]
 "app/routes/whatsapp.py" = ["E722", "E501"]
-"app/utils/stats_final.py" = ["E501", "C901"]
+"app/utils/stats_final.py" = ["E402", "E501", "C901"]
 "tests/blueprints/test_drive.py" = ["F841"]

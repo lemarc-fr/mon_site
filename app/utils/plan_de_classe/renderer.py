@@ -12,6 +12,7 @@ Disposition visuelle :
 from typing import Dict, List, Tuple
 from PIL import Image, ImageDraw, ImageFont
 import os
+from importlib.util import find_spec
 
 from .layout import DOUBLE_COLONNES, get_double_colonne
 
@@ -40,22 +41,27 @@ VIOLATION_COLOR = (160, 30, 30)
 GREY = (150, 150, 160)
 
 
-def _charger_police(taille: int):
-    for nom in ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Bold.ttf"):
+def _premiere_police(noms, taille: int):
+    # Sans police système (Vercel), on prend les DejaVu fournies avec matplotlib
+    matplotlib = find_spec("matplotlib")
+    dossier = os.path.dirname(matplotlib.origin) if matplotlib else ""
+    fournies = [os.path.join(dossier, "mpl-data", "fonts", "ttf", nom) for nom in noms]
+    for nom in (*noms, *fournies):
         try:
             return ImageFont.truetype(nom, taille)
         except OSError:
             pass
-    return ImageFont.load_default()
+    return ImageFont.load_default(taille)
+
+
+def _charger_police(taille: int):
+    return _premiere_police(
+        ("DejaVuSans-Bold.ttf", "DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Bold.ttf"), taille
+    )
 
 
 def _charger_police_fine(taille: int):
-    for nom in ("DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Regular.ttf"):
-        try:
-            return ImageFont.truetype(nom, taille)
-        except OSError:
-            pass
-    return ImageFont.load_default()
+    return _premiere_police(("DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Regular.ttf"), taille)
 
 
 def _x_double_colonne(dc: int) -> int:

@@ -1,14 +1,24 @@
 import os
 import re
 import secrets
+import tempfile
 import zipfile
 from datetime import datetime
 
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user
 
-from app.models.whatsapp_model import WhatsappUpload, db
-from app.utils.stats_final import analyser_chat_whatsapp
+from app.models.whatsapp_model import WhatsappFichier, WhatsappUpload, db
 
 whatsapp_bp = Blueprint(
     "whatsapp",
@@ -17,7 +27,7 @@ whatsapp_bp = Blueprint(
     static_folder="../static/whatsapp",
 )
 
-EXPORT_DIR = "app/static/whatsapp/whatsapp_export"
+TAILLE_MAX_TXT = 100 * 1024 * 1024  # texte décompressé (protège des « bombes » zip)
 
 # Date utilisée quand aucune date de début n'est donnée : toute la discussion est analysée
 DEBUT_PAR_DEFAUT = datetime(1970, 1, 1)
@@ -101,6 +111,41 @@ def _lire_rapport(rapport):
     return resume, avertissements
 
 
+def _extraire_discussion(archive):
+    """(nom, contenu) du fichier .txt de l'export. ValueError si l'archive ne convient pas."""
+    try:
+        with zipfile.ZipFile(archive) as zip_ref:
+            textes = [i for i in zip_ref.infolist() if i.filename.lower().endswith(".txt")]
+            if not textes:
+                raise ValueError("Aucun fichier .txt trouvé dans le zip.")
+            # La discussion est à la racine ; un média .txt peut être dans un sous-dossier
+            info = min(textes, key=lambda i: i.filename.count("/"))
+            if info.file_size > TAILLE_MAX_TXT:
+                raise ValueError("Discussion trop volumineuse.")
+            return os.path.basename(info.filename), zip_ref.read(info)
+    except (zipfile.BadZipFile, RuntimeError) as e:
+        raise ValueError("Archive ZIP invalide.") from e
+
+
+def _analyser(texte, start_date):
+    """Analyse la discussion dans un dossier temporaire : {nom du fichier: contenu}."""
+    # Import tardif : pandas et matplotlib ralentiraient le démarrage de tout le site
+    from app.utils.stats_final import analyser_chat_whatsapp
+
+    with tempfile.TemporaryDirectory() as dossier:
+        txt_path = os.path.join(dossier, "discussion.txt")
+        with open(txt_path, "wb") as f:
+            f.write(texte)
+        sortie = os.path.join(dossier, "sortie")
+        os.makedirs(sortie)
+        analyser_chat_whatsapp(txt_path, start_date, sortie)
+        fichiers = {}
+        for nom in os.listdir(sortie):
+            with open(os.path.join(sortie, nom), "rb") as f:
+                fichiers[nom] = f.read()
+        return fichiers
+
+
 @whatsapp_bp.route("/", methods=["GET"])
 def whatsapp_form():
     current_app.whatsapp_logger.info(f"[{request.remote_addr}] à ouvert la page whatsapp")
@@ -133,56 +178,28 @@ def upload():
     if not zipfile_obj or not zipfile_obj.filename.lower().endswith(".zip"):
         return _formulaire("Le fichier doit être une archive .zip.", valeurs)
 
-    author = valeurs["author"] or "Anonyme"
-    chat_name = valeurs["chat_name"] or _nom_discussion(zipfile_obj.filename)
-    password = valeurs["password"]
+    try:
+        nom_txt, texte = _extraire_discussion(zipfile_obj.stream)
+    except ValueError as e:
+        return _formulaire(str(e), valeurs)
 
-    # Enregistrement en base avec SQLAlchemy
+    fichiers = _analyser(texte, start_date)
+
     upload_entry = WhatsappUpload(
-        author=author,
+        author=valeurs["author"] or "Anonyme",
         start_date=start_date,
-        password=password,
-        chat_name=chat_name,
+        password=valeurs["password"],
+        chat_name=valeurs["chat_name"] or _nom_discussion(nom_txt),
         chat_os=chat_os,
         cur_date=cur_date,
     )
     db.session.add(upload_entry)
-    db.session.commit()
+    db.session.flush()  # attribue l'identifiant
     upload_id = upload_entry.id
+    for nom, contenu in fichiers.items():
+        db.session.add(WhatsappFichier(upload_id=upload_id, nom=nom, contenu=contenu))
+    db.session.commit()
 
-    # Sauvegarde du fichier
-    export_path = os.path.join(EXPORT_DIR, str(upload_id))
-    os.makedirs(export_path, exist_ok=True)
-
-    zip_path = os.path.join(export_path, "discussion.zip")
-    zipfile_obj.save(zip_path)
-
-    def is_safe_path(base_path, target):
-        return os.path.realpath(target).startswith(os.path.realpath(base_path))
-
-    with zipfile.ZipFile(zip_path, "r") as zip_ref:
-        for member in zip_ref.namelist():
-            member_path = os.path.join(export_path, member)
-            if not is_safe_path(export_path, member_path):
-                return _formulaire("Archive ZIP invalide ou potentiellement dangereuse.", valeurs)
-        zip_ref.extractall(export_path)
-
-    # Recherche du fichier texte
-    txt_file = next((f for f in os.listdir(export_path) if f.lower().endswith(".txt")), None)
-    if not txt_file:
-        return _formulaire("Aucun fichier .txt trouvé dans le zip.", valeurs)
-
-    txt_path = os.path.join(export_path, txt_file)
-
-    # Analyse du fichier
-    output_dir = os.path.join(export_path, "sortie")
-    os.makedirs(output_dir, exist_ok=True)
-
-    if not valeurs["chat_name"]:
-        upload_entry.chat_name = _nom_discussion(txt_file)
-        db.session.commit()
-
-    analyser_chat_whatsapp(txt_path, start_date, output_dir)
     current_app.whatsapp_logger.info(f"[{request.remote_addr}] à uploade qqch")
     # Celui qui vient de créer l'analyse n'a pas à retaper son mot de passe
     _deverrouiller(upload_id)
@@ -191,7 +208,7 @@ def upload():
 
 @whatsapp_bp.route("/stats/<int:upload_id>", methods=["GET", "POST"])
 def stats(upload_id):
-    upload_entry = WhatsappUpload.query.get(upload_id)
+    upload_entry = db.session.get(WhatsappUpload, upload_id)
 
     if not upload_entry:
         return "Projet introuvable", 404
@@ -208,19 +225,16 @@ def stats(upload_id):
     elif upload_id not in session.get("whatsapp_ouverts", []):
         return render_template("whatsapp_password.html", titre=titre)
 
-    export_path = os.path.join(EXPORT_DIR, str(upload_id), "sortie")
-    if not os.path.exists(export_path):
-        return f"Aucune sortie trouvée pour l’analyse « {titre} »", 404
-
-    fichiers = sorted(os.listdir(export_path))
+    noms = db.session.query(WhatsappFichier.nom).filter_by(upload_id=upload_id)
+    fichiers = sorted(nom for (nom,) in noms)
     images = [
         (f, LEGENDES_IMAGES.get(f, "")) for f in fichiers if f.lower().endswith((".png", ".jpg"))
     ]
 
     rapport = ""
     if "statistiques.txt" in fichiers:
-        with open(os.path.join(export_path, "statistiques.txt"), encoding="utf-8") as f:
-            rapport = f.read().strip()
+        contenu = db.session.get(WhatsappFichier, (upload_id, "statistiques.txt")).contenu
+        rapport = contenu.decode("utf-8").strip()
 
     resume, avertissements = _lire_rapport(rapport)
 
@@ -234,3 +248,14 @@ def stats(upload_id):
         avertissements=avertissements,
         rapport=rapport,
     )
+
+
+@whatsapp_bp.route("/stats/<int:upload_id>/<nom>")
+def image(upload_id, nom):
+    """Image d'une analyse, réservée à qui a donné le mot de passe."""
+    if upload_id not in session.get("whatsapp_ouverts", []) or nom not in LEGENDES_IMAGES:
+        abort(404)
+    fichier = db.get_or_404(WhatsappFichier, (upload_id, nom))
+    reponse = Response(fichier.contenu, mimetype="image/png")
+    reponse.headers["Cache-Control"] = "private, max-age=86400"
+    return reponse

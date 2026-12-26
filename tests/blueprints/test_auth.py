@@ -1,3 +1,5 @@
+from conftest import MOT_DE_PASSE_ADMIN
+
 from app.models.user import User
 
 
@@ -8,7 +10,7 @@ def test_auth_login_get(client):
 
 def test_auth_login_success_sets_session_and_redirects(client):
     # Do not follow redirect to avoid hitting index (which calls git)
-    form = {"username": "Marc", "password": "150718"}
+    form = {"username": "Marc", "password": MOT_DE_PASSE_ADMIN}
     resp = client.post("/auth/login", data=form, follow_redirects=False)
     assert resp.status_code in (301, 302)
     # Should redirect to main.index ("/")
@@ -23,7 +25,7 @@ def test_auth_login_failed_shows_error(client):
 
 
 def test_auth_login_with_remember_sets_cookie(client):
-    form = {"username": "Marc", "password": "150718", "remember": "y"}
+    form = {"username": "Marc", "password": MOT_DE_PASSE_ADMIN, "remember": "y"}
     resp = client.post("/auth/login", data=form, follow_redirects=False)
     assert resp.status_code in (301, 302)
     # Flask-Login sets a remember cookie (usually named 'remember_token')
@@ -44,7 +46,9 @@ def test_login_required_redirects_to_login_when_unauthenticated(client):
 def test_logout_redirects_and_protects_again(client):
     # Login first
     login = client.post(
-        "/auth/login", data={"username": "Marc", "password": "150718"}, follow_redirects=False
+        "/auth/login",
+        data={"username": "Marc", "password": MOT_DE_PASSE_ADMIN},
+        follow_redirects=False,
     )
     assert login.status_code in (301, 302)
 

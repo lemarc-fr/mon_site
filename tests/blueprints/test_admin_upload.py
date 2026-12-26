@@ -1,6 +1,8 @@
 import io
 import os
 
+from conftest import MOT_DE_PASSE_ADMIN
+
 from app.models import db
 from app.models.user import User
 
@@ -19,7 +21,7 @@ def setup_drive(monkeypatch, tmp_path):
     return base
 
 
-def login(client, username="Marc", password="150718"):
+def login(client, username="Marc", password=MOT_DE_PASSE_ADMIN):
     resp = client.post("/auth/login", data={"username": username, "password": password})
     assert resp.status_code in (301, 302)
 

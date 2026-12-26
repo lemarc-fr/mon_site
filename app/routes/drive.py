@@ -1,22 +1,44 @@
 import os
-import zipfile
-from io import BytesIO
 
-from flask import Blueprint, abort, current_app, render_template, request, send_file, make_response
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    stream_with_context,
+)
+
+from app.utils.stockage import CheminInterdit, flux_zip, stockage
 
 drive_bp = Blueprint(
     "drive", __name__, template_folder="../templates/drive", static_folder="../static/drive"
 )
 
-# Le dossier DRIVE réel
+# Dossier du drive sur le disque, utilisé quand R2 n'est pas configuré
 BASE_DRIVE = os.path.join(os.path.dirname(__file__), "..", "static", "drive", "drive")
 BASE_DRIVE = os.path.realpath(BASE_DRIVE)
+
+APERCU_BINAIRE = {".jpg", ".jpeg", ".png", ".gif", ".pdf"}
+APERCU_TEXTE = {".txt", ".md", ".csv", ".html", ".js", ".py", ".cpp", ".h", ".c"}
+
+
+def stockage_drive():
+    return stockage("drive/", BASE_DRIVE)
+
+
+@drive_bp.errorhandler(CheminInterdit)
+def chemin_interdit(_e):
+    return "Chemin interdit", 403
 
 
 @drive_bp.route("/")
 def drive():
-    current_app.drive_logger.debug(f"BASE_DRIVE défini sur {BASE_DRIVE}")
-
+    source = stockage_drive()
     rel_path = request.args.get("path", "")
     preview = request.args.get("preview")
 
@@ -27,122 +49,97 @@ def drive():
     # empêche ../
     if ".." in rel_path:
         abort(403)
-    # reconstruit le chemin absolu
-    current_path = os.path.realpath(os.path.join(BASE_DRIVE, rel_path))
-
-    # empêche de sortir du drive
-    if not current_path.startswith(BASE_DRIVE):
-        abort(403)
-
-    # vérifie que le dossier existe
-    if not os.path.exists(current_path):
+    if not source.est_dossier(rel_path):
         abort(404)
 
-    try:
-        entries = os.listdir(current_path)
-        items = [
-            {
-                "name": entry,
-                "is_dir": os.path.isdir(os.path.join(current_path, entry)),
-                "path": os.path.join(rel_path, entry).replace("\\", "/"),
-            }
-            for entry in entries
-            if "git" not in entry.lower()
-        ]
-        items.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
-        current_app.drive_logger.info(f"[{request.remote_addr}] Accès dossier: {current_path}")
-    except Exception as e:
-        current_app.drive_logger.error(f"[{request.remote_addr}] Erreur accès {current_path} : {e}")
-        abort(500)
+    items = [
+        {
+            "name": nom,
+            "is_dir": est_dossier,
+            "path": os.path.join(rel_path, nom).replace("\\", "/"),
+        }
+        for nom, est_dossier in source.lister(rel_path)
+        if "git" not in nom.lower()
+    ]
+    items.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
+    current_app.drive_logger.info(f"[{request.remote_addr}] Accès dossier: /{rel_path}")
 
     return render_template("drive.html", items=items, preview=preview, rel_path=rel_path)
 
 
+def _reponse_zip(source, fichiers, nom):
+    reponse = Response(stream_with_context(flux_zip(source, fichiers)), mimetype="application/zip")
+    reponse.headers.set("Content-Disposition", "attachment", filename=nom)
+    return reponse
+
+
 @drive_bp.route("/drive_download")
 def drive_download():
-    path = request.args.get("path")
+    source = stockage_drive()
+    path = request.args.get("path", "").strip("/")
 
-    abs_path = os.path.realpath(os.path.join(BASE_DRIVE, path))
-
-    if not abs_path.startswith(BASE_DRIVE):
-        abort(403)
-
-    if not os.path.exists(abs_path):
+    if source.est_fichier(path):
+        if source.distant:
+            return redirect(source.lien(path, telecharger=True))
+        return send_file(source.chemin_local(path), as_attachment=True)
+    if not source.est_dossier(path):
         abort(404)
 
-    if os.path.isfile(abs_path):
-        return send_file(abs_path, as_attachment=True)
-
-    # ZIP dossier
-    zip_buffer = BytesIO()
-    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zipf:
-        for root, dirs, files in os.walk(abs_path):
-            for f in files:
-                file_path = os.path.join(root, f)
-                arcname = os.path.relpath(file_path, abs_path)
-                zipf.write(file_path, arcname)
-
-    zip_buffer.seek(0)
-    return send_file(
-        zip_buffer, as_attachment=True, download_name=f"{os.path.basename(abs_path)}.zip"
-    )
+    # Dossier : ZIP, avec des noms relatifs à ce dossier
+    prefixe = f"{path}/" if path else ""
+    fichiers = [(f, f[len(prefixe) :]) for f in source.fichiers(path)]
+    return _reponse_zip(source, fichiers, f"{os.path.basename(path) or 'drive'}.zip")
 
 
 @drive_bp.route("/drive_download_bulk", methods=["POST"])
 def drive_download_bulk():
+    source = stockage_drive()
     selected_paths = request.form.getlist("selected_paths")
-    current_app.drive_logger.debug(f"selected_paths: {selected_paths}")
-
     if not selected_paths:
         abort(400)
 
-    zip_buffer = BytesIO()
-    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        for rel_path in selected_paths:
-            # chemin absolu correct
-            safe_path = os.path.realpath(os.path.join(BASE_DRIVE, rel_path))
+    fichiers = []
+    for rel_path in selected_paths:
+        rel_path = rel_path.strip("/")
+        try:
+            if source.est_fichier(rel_path):
+                fichiers.append((rel_path, rel_path))
+            elif source.est_dossier(rel_path):
+                fichiers += [(f, f) for f in source.fichiers(rel_path)]
+        except CheminInterdit:
+            continue
 
-            # sécurité
-            if not safe_path.startswith(BASE_DRIVE):
-                continue
-
-            if os.path.isdir(safe_path):
-                for root, dirs, files in os.walk(safe_path):
-                    for file in files:
-                        abs_file_path = os.path.join(root, file)
-                        arcname = os.path.relpath(abs_file_path, start=BASE_DRIVE)
-                        zip_file.write(abs_file_path, arcname)
-            elif os.path.isfile(safe_path):
-                arcname = os.path.relpath(safe_path, start=BASE_DRIVE)
-                zip_file.write(safe_path, arcname)
-
-    zip_buffer.seek(0)
     current_app.drive_logger.info(
         f"[{request.remote_addr}] Téléchargement : {len(selected_paths)} fichiers sélectionnés"
     )
+    return _reponse_zip(source, fichiers, "selection.zip")
 
-    return send_file(zip_buffer, as_attachment=True, download_name="selection.zip")
 
 @drive_bp.route("/drive_preview")
 def drive_preview():
-    path = request.args.get("path")
-    abs_path = os.path.realpath(os.path.join(BASE_DRIVE, path))
+    source = stockage_drive()
+    path = request.args.get("path", "")
+    if not source.est_fichier(path):
+        abort(404)
+    ext = os.path.splitext(path)[1].lower()
 
-    if not abs_path.startswith(BASE_DRIVE):
-        abort(403)
-    ext = os.path.splitext(abs_path)[1].lower()
+    if ext in APERCU_BINAIRE:
+        if source.distant:
+            return redirect(source.lien(path))
+        return send_file(source.chemin_local(path))
 
+    # Lus par fetch() (ou par Basthon) : servis par Flask, pour rester sur le même domaine
+    contenu = stream_with_context(source.lire(path))
     if ext == ".ipynb":
-        with open(abs_path, encoding="utf-8", errors="ignore") as f:
-            content = f.read()
-        resp = make_response(content)
+        resp = make_response(contenu)
         resp.headers["Content-Type"] = "application/json"
         resp.headers["Access-Control-Allow-Origin"] = "https://notebook.basthon.fr"
         return resp
-    elif ext in [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".docx"]:
-        return send_file(abs_path)
-    elif ext in [".txt", ".md", ".csv", ".html", ".js", ".py", ".cpp", ".h", ".c"]:
-        with open(abs_path, encoding="utf-8", errors="ignore") as f:
-            return f.read()
-    else:
-        abort(415)
+    if ext == ".docx":
+        return Response(contenu, mimetype="application/octet-stream")
+    if ext in APERCU_TEXTE:
+        # text/plain : un fichier .html du drive ne doit pas s'exécuter sur le domaine du site
+        resp = Response(contenu, content_type="text/plain; charset=utf-8")
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        return resp
+    abort(415)

@@ -1,9 +1,14 @@
 # Imports
 import re
+import threading
 from collections import defaultdict
 from datetime import datetime
 
 import emoji
+import matplotlib
+
+matplotlib.use("Agg")  # rendu en fichiers, sans interface graphique
+
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
@@ -44,8 +49,12 @@ STYLE = {
 }
 
 
+# pyplot garde un état global : une seule analyse à la fois par processus
+_verrou = threading.Lock()
+
+
 def analyser_chat_whatsapp(fichiertxt, datedebut, dossiersortie):
-    with plt.rc_context(STYLE):
+    with _verrou, plt.rc_context(STYLE):
         _analyser(fichiertxt, datedebut, dossiersortie)
 
 

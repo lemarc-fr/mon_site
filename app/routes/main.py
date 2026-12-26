@@ -1,3 +1,5 @@
+import json
+import os
 import subprocess
 
 import markdown
@@ -17,7 +19,11 @@ OUTILS = [
     ),
     ("plan_de_classe.index", "Plan de classe", "Placer une classe en respectant des contraintes."),
     ("main.asciiart", "ASCII", "Transformer une image en art ASCII."),
-    ("main.rubiks_4x4", "Rubik's cube 4x4", "Résoudre le 4x4 en quatre étapes, avec les formules animées."),
+    (
+        "main.rubiks_4x4",
+        "Rubik's cube 4x4",
+        "Résoudre le 4x4 en quatre étapes, avec les formules animées.",
+    ),
     ("drive.drive", "Drive", "Fichiers partagés : cours, TP, documents."),
     ("film_stream.index", "Stream", "Films à regarder en ligne."),
 ]
@@ -45,6 +51,16 @@ def get_last_commit(path="."):
     return {"sha": sha, "date": date, "message": msg}
 
 
+def derniers_commits():
+    """(site, drive). Sur Vercel, sans dépôt git, le build les note dans build_info.json."""
+    chemin = os.path.join(current_app.root_path, "build_info.json")
+    if os.path.exists(chemin):
+        with open(chemin, encoding="utf-8") as f:
+            infos = json.load(f)
+        return infos.get("site"), infos.get("drive")
+    return get_last_commit(), get_last_commit("app/static/drive/drive")
+
+
 # ---------------------------------------------------
 # Routes
 # ---------------------------------------------------
@@ -57,12 +73,13 @@ def _actifs(entrees):
 
 @main_bp.route("/")
 def index():
+    last_commit, last_drive_commit = derniers_commits()
     return render_template(
         "index.html",
         outils=_actifs(OUTILS),
         ailleurs=_actifs(AILLEURS),
-        last_commit=get_last_commit(),
-        last_drive_commit=get_last_commit("app/static/drive/drive"),
+        last_commit=last_commit,
+        last_drive_commit=last_drive_commit,
     )
 
 
@@ -80,7 +97,8 @@ def loup():
 
 @main_bp.route("/about")
 def about():
-    with open("app/static/main/about.md", encoding="utf-8") as f:
+    chemin = os.path.join(current_app.static_folder, "main", "about.md")
+    with open(chemin, encoding="utf-8") as f:
         content = markdown.markdown(f.read())
     return render_template("about.html", content=content)
 

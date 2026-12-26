@@ -29,17 +29,33 @@
         <label>Langue
           <input type="text" id="f-langue" value="fr" placeholder="fr / en / es…">
         </label>
+        {% if envoi_direct %}
+        <label>Vidéo * <small>(MP4 H.264/AAC, 5 Go max)</small>
+          <input type="file" id="f-video" accept="video/mp4,.mp4">
+        </label>
+        <label>Sous-titres <small>(VTT)</small>
+          <input type="file" id="f-vtt" accept=".vtt">
+        </label>
+        {% else %}
         <label>Chemin absolu source *
           <input type="text" id="f-chemin" placeholder="/home/Marc/Film/film.mkv">
         </label>
+        {% endif %}
         <label>Notes
           <input type="text" id="f-notes" placeholder="Optionnel">
         </label>
+        {% if not envoi_direct %}
         <label class="checkbox-label">
           <input type="checkbox" id="f-subs"> Sous-titres disponibles
         </label>
+        {% endif %}
       </div>
+      {% if envoi_direct %}
+      <p class="muted">Encoder d'abord le film sur son ordinateur : <code>bin/change_film.sh</code> produit le MP4 et le VTT.</p>
+      <button class="btn-primary" onclick="envoyerFilm()">Ajouter + Envoyer</button>
+      {% else %}
       <button class="btn-primary" onclick="addFilm()">Ajouter + Encoder</button>
+      {% endif %}
       <p id="add-status" class="status"></p>
     </section>
 
@@ -56,6 +72,7 @@
       </table>
     </section>
 
+    {% if not envoi_direct %}
     <!-- Archive -->
     <section class="card">
       <h3>Fichiers archivés <small>(~/Film)</small></h3>
@@ -69,6 +86,8 @@
         </tbody>
       </table>
     </section>
+
+    {% endif %}
 
     <!-- Modale édition -->
     <div id="edit-modal" class="modal" hidden>
@@ -162,7 +181,7 @@ async function loadSlots() {
       if (s.status === 'encoding') return `
         <tr class="slot-encoding">
           <td>${s.slot}</td>
-          <td colspan="4" class="encoding-label">⏳ ${esc(s.titre)} — encodage en cours…</td>
+          <td colspan="4" class="encoding-label">⏳ ${esc(s.titre)} — {{ "envoi" if envoi_direct else "encodage" }} en cours…</td>
           <td>
             <button class="btn-del" onclick="deleteFilm(${s.id})">✕</button>
           </td>
@@ -244,6 +263,67 @@ async function addFilm() {
     setStatus("add-status", err.message || "Erreur", "err");
   } finally {
     btn.disabled = false;
+  }
+}
+
+// ── Envoi direct vers R2 ──────────────────────────────────────────────────
+
+function envoyer(url, fichier, progression) {
+  // XMLHttpRequest plutôt que fetch, qui ne donne pas l'avancement d'un envoi
+  return new Promise((ok, echec) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) progression(e.loaded / e.total); };
+    xhr.onload = () => xhr.status < 300 ? ok() : echec(new Error(`Envoi refusé (${xhr.status})`));
+    xhr.onerror = () => echec(new Error("Envoi interrompu"));
+    xhr.send(fichier);
+  });
+}
+
+async function envoyerFilm() {
+  const titre = document.getElementById("f-titre").value.trim();
+  const video = document.getElementById("f-video").files[0];
+  const vtt   = document.getElementById("f-vtt").files[0];
+  if (!titre || !video) { setStatus("add-status", "Titre et vidéo requis.", "err"); return; }
+  if (video.size > 5 * 1024 ** 3) { setStatus("add-status", "Vidéo trop lourde : 5 Go maximum.", "err"); return; }
+
+  const btn = document.querySelector(".btn-primary[onclick='envoyerFilm()']");
+  const quitter = e => e.preventDefault();
+  btn.disabled = true;
+  window.addEventListener("beforeunload", quitter);
+  let film = null;
+  try {
+    let res = await fetch(STREAM_API + "/admin/films", {
+      method: "POST",
+      headers: { "X-Admin-Token": ADMIN_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        titre,
+        chemin_src:  video.name,
+        taille_video:       video.size,
+        taille_sous_titres: vtt ? vtt.size : 0,
+        langue:      document.getElementById("f-langue").value || "fr",
+        sous_titres: vtt ? 1 : 0,
+        notes:       document.getElementById("f-notes").value,
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Erreur API");
+    film = await res.json();
+    await envoyer(film.envoi_video, video, p =>
+      setStatus("add-status", `Envoi de la vidéo : ${Math.round(p * 100)} %`, ""));
+    if (vtt) await envoyer(film.envoi_sous_titres, vtt, () => {});
+
+    res = await fetch(`${STREAM_API}/admin/films/${film.id}/pret`, { method: "POST", ...ah() });
+    if (!res.ok) throw new Error((await res.json()).error || "Erreur API");
+    setStatus("add-status", `✓ Film ajouté (slot ${film.film_slot})`, "ok");
+    ["f-titre", "f-notes", "f-video", "f-vtt"].forEach(id => document.getElementById(id).value = "");
+  } catch (err) {
+    // Libère l'emplacement réservé
+    if (film) await fetch(`${STREAM_API}/admin/films/${film.id}`, { method: "DELETE", ...ah() }).catch(() => {});
+    setStatus("add-status", err.message || "Erreur", "err");
+  } finally {
+    btn.disabled = false;
+    window.removeEventListener("beforeunload", quitter);
+    loadSlots();
   }
 }
 

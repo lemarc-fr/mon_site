@@ -19,7 +19,6 @@
     // URLs du blueprint, utilisées par les scripts des pages
     const STREAM_ROOT = {{ url_for('film_stream.index')|tojson }};
     const STREAM_API = STREAM_ROOT + "api";
-    const STREAM_VIDEO = {{ url_for('static', filename='film_stream/video/')|tojson }};
   </script>
     {% include "_analytics.html" %}
 </head>

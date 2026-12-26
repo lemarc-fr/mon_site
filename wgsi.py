@@ -1,14 +1,12 @@
 """
-Point d'entrée WSGI unique (service systemd mon_site) : lemarc.fr.
+Ancien nom de wsgi.py, encore utilisé par le service systemd mon_site ; lance aussi le
+serveur de développement (python wgsi.py).
 
 mon_api (surveillance du réseau + interface web sur api.lemarc.fr) est désactivé :
 son code reste dans mon_api/ mais n'est plus chargé ni démarré.
 """
 
-from app import create_app
-
-app = create_app()
-
+from wsgi import app
 
 if __name__ == "__main__":
     from werkzeug.serving import run_simple

@@ -18,14 +18,14 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="text-muted">Aucun fichier de log.</p>
+      <p class="text-muted">{% if sur_vercel %}Les journaux sont dans l'onglet Logs du projet, sur <a href="https://vercel.com/dashboard">Vercel</a>.{% else %}Aucun fichier de log.{% endif %}</p>
       {% endif %}
     </div>
     <div class="col-md-9">
       {% if content %}
       <pre style="white-space: pre-wrap; max-height: 75vh;">{{ content }}</pre>
       {% else %}
-      <p class="text-muted">Choisis un fichier à gauche.</p>
+      {% if files %}<p class="text-muted">Choisis un fichier à gauche.</p>{% endif %}
       {% endif %}
     </div>
   </div>

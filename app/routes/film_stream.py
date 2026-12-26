@@ -1,17 +1,35 @@
 """
 film_stream.py — Catalogue et lecture de films (préfixe /stream).
 
-Les vidéos encodées (film_N.mp4 + film_N.vtt) sont dans FILM_STREAM_VIDEO_DIR,
-sous app/static : Nginx les sert directement en production.
+Avec R2, le navigateur lit et envoie les vidéos directement dans le bucket (films/film_N.mp4
+et .vtt), et l'encodage se fait avant l'envoi, sur son ordinateur. Sans R2, les vidéos sont
+dans FILM_STREAM_VIDEO_DIR et l'encodage tourne sur le serveur.
 """
 
+import hmac
 import logging
 import os
 import subprocess
 import threading
-from flask import Blueprint, jsonify, request, abort, render_template, current_app
 from functools import wraps
-from app.utils.film_stream_db import close_db, get_db, init_db
+
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    jsonify,
+    render_template,
+    request,
+    stream_with_context,
+    url_for,
+)
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+
+from app.models import db
+from app.models.film import Film
+from app.utils.stockage import QuotaDepasse, r2_actif, stockage
 
 logger = logging.getLogger("film_stream")
 
@@ -20,190 +38,220 @@ film_stream_bp = Blueprint("film_stream", __name__)
 
 @film_stream_bp.record_once
 def _init_storage(state):
-    app = state.app
-    init_db(app.config["FILM_STREAM_DATABASE"])
-    os.makedirs(app.config["FILM_STREAM_VIDEO_DIR"], exist_ok=True)
-    app.teardown_appcontext(close_db)
+    if not r2_actif(state.app.config) and not os.environ.get("VERCEL"):
+        os.makedirs(state.app.config["FILM_STREAM_VIDEO_DIR"], exist_ok=True)
 
-# Verrou global pour l'attribution des slots (évite les doublons lors d'ajouts simultanés)
-_slot_lock = threading.Lock()
+
+def stockage_films():
+    return stockage("films/", current_app.config["FILM_STREAM_VIDEO_DIR"])
 
 
 # ── Auth middleware ──────────────────────────────────────────────────────────
 
+
 def require_admin(f):
     @wraps(f)
     def decorated(*args, **kwargs):
+        attendu = current_app.config["FILM_STREAM_ADMIN_TOKEN"]
         token = request.headers.get("X-Admin-Token", "")
-        if token != current_app.config["FILM_STREAM_ADMIN_TOKEN"]:
+        if not attendu or not hmac.compare_digest(token.encode(), attendu.encode()):
             abort(401)
         return f(*args, **kwargs)
+
     return decorated
 
 
 # ── Pages HTML ───────────────────────────────────────────────────────────────
 
+
 @film_stream_bp.route("/")
 def index():
     return render_template("film_stream/index.html")
+
 
 @film_stream_bp.route("/watch/<int:film_id>")
 def watch(film_id):
     return render_template("film_stream/watch.html", film_id=film_id)
 
+
 @film_stream_bp.route("/admin")
 def admin():
-    return render_template("film_stream/admin.html")
+    return render_template("film_stream/admin.html", envoi_direct=stockage_films().distant)
 
 
 # ── API publique ─────────────────────────────────────────────────────────────
 
+
 @film_stream_bp.route("/api/films", methods=["GET"])
 def list_films():
-    db = get_db()
-    rows = db.execute(
-        "SELECT id, film_slot, titre, langue, sous_titres, notes FROM films WHERE status = 'ready' ORDER BY film_slot"
-    ).fetchall()
-    return jsonify([dict(r) for r in rows])
+    films = Film.query.filter_by(status="ready").order_by(Film.film_slot).all()
+    champs = ("id", "film_slot", "titre", "langue", "sous_titres", "notes")
+    return jsonify([{c: getattr(f, c) for c in champs} for f in films])
 
 
 @film_stream_bp.route("/api/films/<int:film_id>", methods=["GET"])
 def get_film(film_id):
-    db = get_db()
-    row = db.execute("SELECT * FROM films WHERE id = ?", (film_id,)).fetchone()
-    if not row:
+    film = db.get_or_404(Film, film_id)
+    source = stockage_films()
+    if source.distant:
+        video = source.lien(f"film_{film.film_slot}.mp4")
+        # Le lecteur charge les sous-titres par script : même domaine que la page
+        vtt = url_for("film_stream.sous_titres", film_id=film.id)
+    else:
+        base = url_for("static", filename="film_stream/video/")
+        video = f"{base}film_{film.film_slot}.mp4"
+        vtt = f"{base}film_{film.film_slot}.vtt"
+    return jsonify({**film.to_dict(), "url_video": video, "url_sous_titres": vtt})
+
+
+@film_stream_bp.route("/api/films/<int:film_id>/sous_titres.vtt")
+def sous_titres(film_id):
+    film = db.get_or_404(Film, film_id)
+    source = stockage_films()
+    nom = f"film_{film.film_slot}.vtt"
+    if not source.est_fichier(nom):
         abort(404)
-    return jsonify(dict(row))
+    return Response(stream_with_context(source.lire(nom)), content_type="text/vtt; charset=utf-8")
 
 
 # ── API admin ────────────────────────────────────────────────────────────────
+
+
+def _reserver_slot(data, chemin):
+    """Réserve le premier emplacement libre (status « encoding »), ou None s'il n'y en a plus.
+
+    L'unicité de film_slot en base évite les doublons lors d'ajouts simultanés.
+    """
+    for _ in range(3):
+        pris = {slot for (slot,) in db.session.query(Film.film_slot)}
+        maximum = current_app.config["FILM_STREAM_MAX_FILMS"]
+        libres = [i for i in range(1, maximum + 1) if i not in pris]
+        if not libres:
+            return None
+        film = Film(
+            film_slot=libres[0],
+            titre=data["titre"],
+            langue=data.get("langue", "fr"),
+            sous_titres=int(data.get("sous_titres", 0)),
+            chemin_src=chemin,
+            notes=data.get("notes", ""),
+            status="encoding",
+        )
+        db.session.add(film)
+        try:
+            db.session.commit()
+            return film
+        except IntegrityError:
+            db.session.rollback()
+    return None
+
 
 @film_stream_bp.route("/api/admin/films", methods=["POST"])
 @require_admin
 def add_film():
     """
-    Lance l'encodage d'un film.
-    Le slot est réservé immédiatement en base (status='encoding') pour éviter
-    les conflits lors d'ajouts simultanés. Le status passe à 'ready' après
-    l'encodage, ou la ligne est supprimée en cas d'échec.
-    Body JSON: { titre, langue, sous_titres, chemin_src, notes }
+    Ajoute un film.  Body JSON: { titre, langue, sous_titres, notes, chemin_src }
+
+    Avec R2 : réserve l'emplacement et retourne les liens d'envoi ; le navigateur envoie les
+    fichiers (taille_video et taille_sous_titres, en octets) puis appelle /pret.
+    Sans R2 : encode le fichier chemin_src du serveur.
     """
     data = request.get_json(force=True)
+    source = stockage_films()
 
-    # Validation
-    required = ("titre", "chemin_src")
-    for field in required:
+    for field in ("titre",) if source.distant else ("titre", "chemin_src"):
         if not data.get(field):
             return jsonify({"error": f"Champ requis: {field}"}), 400
 
-    chemin = data["chemin_src"]
-    if not os.path.isfile(chemin):
+    chemin = data.get("chemin_src") or ""
+    if not source.distant and not os.path.isfile(chemin):
         return jsonify({"error": f"Fichier introuvable sur le serveur: {chemin}"}), 400
 
-    max_slots = current_app.config["FILM_STREAM_MAX_FILMS"]
-    script = current_app.config["FILM_STREAM_SCRIPT"]
+    if source.distant:
+        try:
+            taille_video = int(data.get("taille_video", 0))
+            taille_vtt = int(data.get("taille_sous_titres", 0))
+        except (TypeError, ValueError):
+            taille_video = 0
+        if taille_video <= 0 or taille_vtt < 0:
+            return jsonify({"error": "Taille des fichiers invalide"}), 400
+        try:
+            source.verifier_quota(taille_video + taille_vtt)
+        except QuotaDepasse as e:
+            return jsonify({"error": str(e)}), 507
 
-    # Réservation atomique du slot : le verrou évite qu'un second appel concurrent
-    # lise les mêmes slots libres avant que le premier ait inséré sa ligne.
-    with _slot_lock:
-        db = get_db()
-        # Tous les statuts (encoding + ready) sont comptés : un slot en cours
-        # d'encodage est déjà réservé et ne doit pas être réattribué.
-        used = {r[0] for r in db.execute("SELECT film_slot FROM films").fetchall()}
-        free_slots = [i for i in range(1, max_slots + 1) if i not in used]
-
-        if not free_slots:
-            return jsonify({"error": f"Limite de {max_slots} films atteinte"}), 409
-
-        slot = free_slots[0]
-
-        # Insertion immédiate pour réserver le slot (état transitoire)
-        cur = db.execute(
-            """INSERT INTO films (film_slot, titre, langue, sous_titres, chemin_src, notes, status)
-               VALUES (?, ?, ?, ?, ?, ?, 'encoding')""",
-            (
-                slot,
-                data["titre"],
-                data.get("langue", "fr"),
-                int(data.get("sous_titres", 0)),
-                chemin,
-                data.get("notes", ""),
-            ),
-        )
-        film_id = cur.lastrowid
-        db.commit()
-
+    film = _reserver_slot(data, chemin)
+    if film is None:
+        maximum = current_app.config["FILM_STREAM_MAX_FILMS"]
+        return jsonify({"error": f"Limite de {maximum} films atteinte"}), 409
     logger.info(
-        "Ajout film demandé: titre=%r, slot=%d, chemin=%r (id=%d)",
-        data["titre"], slot, chemin, film_id,
+        "Ajout film demandé: titre=%r, slot=%d (id=%d)", film.titre, film.film_slot, film.id
     )
 
-    # Thread d'encodage
-    def encode(app, data, slot, film_id, chemin):
-        with app.app_context():
-            try:
-                cmd = ["bash", script, str(slot), chemin]
-                logger.info("[change_film] Lancement: %s", cmd)
+    if source.distant:
+        return jsonify(
+            {
+                "id": film.id,
+                "film_slot": film.film_slot,
+                "status": "envoi",
+                "envoi_video": source.lien_envoi(f"film_{film.film_slot}.mp4", taille_video),
+                "envoi_sous_titres": source.lien_envoi(f"film_{film.film_slot}.vtt", taille_vtt),
+            }
+        ), 201
 
-                result = subprocess.run(
-                    cmd,
-                    check=True,
-                    capture_output=True,
-                    env={
-                        **os.environ,
-                        "VIDEO_DIR": app.config["FILM_STREAM_VIDEO_DIR"],
-                        "ARCHIVE_DIR": app.config["FILM_STREAM_ARCHIVE_DIR"],
-                    },
-                )
+    threading.Thread(
+        target=_encoder,
+        args=(current_app._get_current_object(), film.id, film.film_slot, chemin),
+        daemon=True,
+    ).start()
+    return jsonify({"film_slot": film.film_slot, "status": "encoding_started"}), 202
 
-                logger.info("[change_film] Succès slot %d", slot)
-                if result.stdout:
-                    logger.debug("[change_film] stdout: %s", result.stdout.decode())
 
-                # Passage à l'état 'ready' après succès
-                db = get_db()
-                cur2 = db.execute(
-                    "UPDATE films SET status = 'ready', updated_at = datetime('now') WHERE id = ?",
-                    (film_id,),
-                )
-                db.commit()
+def _encoder(app, film_id, slot, chemin):
+    """Encodage en arrière-plan : le film passe à « ready », ou la réservation est annulée."""
+    with app.app_context():
+        cmd = ["bash", app.config["FILM_STREAM_SCRIPT"], str(slot), chemin]
+        logger.info("[change_film] Lancement: %s", cmd)
+        try:
+            subprocess.run(
+                cmd,
+                check=True,
+                capture_output=True,
+                env={
+                    **os.environ,
+                    "VIDEO_DIR": app.config["FILM_STREAM_VIDEO_DIR"],
+                    "ARCHIVE_DIR": app.config["FILM_STREAM_ARCHIVE_DIR"],
+                },
+            )
+        except subprocess.CalledProcessError as e:
+            logger.error("[change_film] Erreur encodage slot %d: %s", slot, e.stderr.decode())
+            Film.query.filter_by(id=film_id).delete()
+            db.session.commit()
+            return
+        if _marquer_pret(film_id):
+            logger.info("[change_film] Film prêt: id=%d, slot=%d", film_id, slot)
+        else:
+            logger.warning("[change_film] Film id=%d supprimé pendant l'encodage", film_id)
 
-                if cur2.rowcount:
-                    logger.info(
-                        "[change_film] Film prêt: id=%d, titre=%r, slot=%d",
-                        film_id, data["titre"], slot,
-                    )
-                else:
-                    logger.warning(
-                        "[change_film] Film id=%d supprimé pendant l'encodage (slot %d) – ignoré",
-                        film_id, slot,
-                    )
 
-            except subprocess.CalledProcessError as e:
-                logger.error(
-                    "[change_film] Erreur encodage slot %d: %s",
-                    slot, e.stderr.decode(),
-                )
-                # Suppression de la réservation en cas d'échec
-                try:
-                    db = get_db()
-                    db.execute("DELETE FROM films WHERE id = ?", (film_id,))
-                    db.commit()
-                    logger.info("[change_film] Réservation slot %d annulée (id=%d)", slot, film_id)
-                except Exception as ex:
-                    logger.error("[change_film] Impossible de supprimer la réservation id=%d: %s", film_id, ex)
-
-    thread = threading.Thread(
-        target=encode,
-        args=(current_app._get_current_object(), data, slot, film_id, chemin),
-        daemon=True
+def _marquer_pret(film_id):
+    modifies = Film.query.filter_by(id=film_id).update(
+        {"status": "ready", "updated_at": func.current_timestamp().cast(db.Text)},
+        synchronize_session=False,
     )
-    thread.start()
+    db.session.commit()
+    return modifies
 
-    return jsonify({
-        "film_slot": slot,
-        "status": "encoding_started"
-    }), 202
+
+@film_stream_bp.route("/api/admin/films/<int:film_id>/pret", methods=["POST"])
+@require_admin
+def film_pret(film_id):
+    """Fin de l'envoi vers R2 : le film devient visible si sa vidéo est bien arrivée."""
+    film = db.get_or_404(Film, film_id)
+    if not stockage_films().est_fichier(f"film_{film.film_slot}.mp4"):
+        return jsonify({"error": "La vidéo n'est pas arrivée dans le stockage"}), 409
+    _marquer_pret(film_id)
+    return jsonify({"ok": True})
 
 
 @film_stream_bp.route("/api/admin/films/<int:film_id>", methods=["PUT"])
@@ -216,15 +264,11 @@ def update_film(film_id):
     if not fields:
         return jsonify({"error": "Aucun champ modifiable fourni"}), 400
 
-    set_clause = ", ".join(f"{k} = ?" for k in fields)
-    values = list(fields.values()) + [film_id]
-
-    db = get_db()
-    db.execute(
-        f"UPDATE films SET {set_clause}, updated_at = datetime('now') WHERE id = ?",
-        values,
+    Film.query.filter_by(id=film_id).update(
+        {**fields, "updated_at": func.current_timestamp().cast(db.Text)},
+        synchronize_session=False,
     )
-    db.commit()
+    db.session.commit()
     logger.info("Film mis à jour: id=%d, champs=%s", film_id, list(fields.keys()))
     return jsonify({"ok": True})
 
@@ -232,22 +276,14 @@ def update_film(film_id):
 @film_stream_bp.route("/api/admin/films/<int:film_id>", methods=["DELETE"])
 @require_admin
 def delete_film(film_id):
-    db = get_db()
-    row = db.execute("SELECT film_slot FROM films WHERE id = ?", (film_id,)).fetchone()
-    if not row:
-        abort(404)
-
-    slot = row["film_slot"]
-    video_dir = current_app.config["FILM_STREAM_VIDEO_DIR"]
-
-    # Supprimer les fichiers encodés
+    film = db.get_or_404(Film, film_id)
+    slot = film.film_slot
+    source = stockage_films()
     for ext in ("mp4", "vtt"):
-        path = os.path.join(video_dir, f"film_{slot}.{ext}")
-        if os.path.exists(path):
-            os.remove(path)
+        source.supprimer(f"film_{slot}.{ext}")
 
-    db.execute("DELETE FROM films WHERE id = ?", (film_id,))
-    db.commit()
+    db.session.delete(film)
+    db.session.commit()
     logger.info("Film supprimé: id=%d, slot=%d", film_id, slot)
     return jsonify({"ok": True})
 
@@ -255,7 +291,7 @@ def delete_film(film_id):
 @film_stream_bp.route("/api/admin/archive", methods=["GET"])
 @require_admin
 def list_archive():
-    """Liste les fichiers vidéo présents dans ARCHIVE_DIR."""
+    """Liste les fichiers vidéo présents dans ARCHIVE_DIR (sans R2)."""
     archive_dir = current_app.config["FILM_STREAM_ARCHIVE_DIR"]
     if not os.path.isdir(archive_dir):
         return jsonify({"error": f"Dossier archive introuvable: {archive_dir}"}), 404
@@ -266,30 +302,31 @@ def list_archive():
         ext = os.path.splitext(name)[1].lower()
         if ext in extensions:
             full = os.path.join(archive_dir, name)
-            files.append({
-                "name": name,
-                "path": full,
-                "size_mb": round(os.path.getsize(full) / (1024 * 1024), 1),
-            })
+            files.append(
+                {
+                    "name": name,
+                    "path": full,
+                    "size_mb": round(os.path.getsize(full) / (1024 * 1024), 1),
+                }
+            )
     return jsonify(files)
 
 
 @film_stream_bp.route("/api/admin/slots", methods=["GET"])
 @require_admin
 def get_slots():
-    """Retourne l'état des slots (libres / en cours d'encodage / prêts)."""
-    max_slots = current_app.config["FILM_STREAM_MAX_FILMS"]
-    db = get_db()
-    rows = db.execute("SELECT id, film_slot, titre, status FROM films").fetchall()
-    used = {r["film_slot"]: {"id": r["id"], "titre": r["titre"], "status": r["status"]} for r in rows}
-    slots = [
-        {
-            "slot": i,
-            "libre": i not in used,
-            "id": used[i]["id"] if i in used else None,
-            "titre": used[i]["titre"] if i in used else None,
-            "status": used[i]["status"] if i in used else None,
-        }
-        for i in range(1, max_slots + 1)
-    ]
+    """Retourne l'état des slots (libres / en cours d'encodage ou d'envoi / prêts)."""
+    used = {f.film_slot: f for f in Film.query.all()}
+    slots = []
+    for i in range(1, current_app.config["FILM_STREAM_MAX_FILMS"] + 1):
+        film = used.get(i)
+        slots.append(
+            {
+                "slot": i,
+                "libre": film is None,
+                "id": film.id if film else None,
+                "titre": film.titre if film else None,
+                "status": film.status if film else None,
+            }
+        )
     return jsonify(slots)

@@ -8,6 +8,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -16,6 +17,7 @@ from flask import (
 from flask_login import current_user, login_required
 
 from app.models.user import User
+from app.utils.stockage import QuotaDepasse
 
 from . import drive as drive_routes
 
@@ -66,7 +68,9 @@ def list_logs():
         files = []
     else:
         files = sorted([f for f in os.listdir(log_dir) if f.endswith(".log")])
-    return render_template("admin/logs.html", files=files, content=None, selected=None)
+    return render_template(
+        "admin/logs.html", files=files, content=None, selected=None, sur_vercel=not log_dir
+    )
 
 
 @admin_bp.route("/logs/<path:filename>")
@@ -115,10 +119,13 @@ def show_ip():
 @admin_required
 def upload():
     """Ajoute des documents dans un dossier du drive."""
-    base = drive_routes.BASE_DRIVE
-    folders = _drive_folders(base)
+    source = drive_routes.stockage_drive()
+    folders = _drive_folders(source)
 
     if request.method == "POST":
+        if source.distant:
+            abort(405)  # avec R2, le navigateur envoie directement (upload_lien)
+        base = source.base
         folder = request.form.get("folder", "")
         files = [f for f in request.files.getlist("files") if f and f.filename]
         if folder not in folders:
@@ -154,17 +161,52 @@ def upload():
         return redirect(url_for("admin.upload", folder=folder))
 
     selected = request.args.get("folder", "")
-    return render_template("admin/upload.html", folders=folders, selected=selected)
+    return render_template(
+        "admin/upload.html", folders=folders, selected=selected, envoi_direct=source.distant
+    )
 
 
-def _drive_folders(base):
+@admin_bp.route("/upload/lien", methods=["POST"])
+@login_required
+@admin_required
+def upload_lien():
+    """Lien d'envoi direct vers R2 pour un fichier.  Body JSON : {folder, name, size}"""
+    source = drive_routes.stockage_drive()
+    if not source.distant:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    folder = data.get("folder", "")
+    name = _safe_filename(str(data.get("name", "")))
+    size = data.get("size")
+    if folder not in _drive_folders(source):
+        return jsonify(error="Dossier de destination invalide."), 400
+    if name is None:
+        return jsonify(error="Nom de fichier invalide."), 400
+    if not isinstance(size, int) or size < 0:
+        return jsonify(error="Taille de fichier invalide."), 400
+
+    destination = f"{folder}/{name}" if folder else name
+    if source.est_fichier(destination):
+        return jsonify(error=f"« {name} » existe déjà dans ce dossier."), 409
+    try:
+        source.verifier_quota(size)
+    except QuotaDepasse as e:
+        return jsonify(error=str(e)), 507
+    current_app.drive_logger.info(
+        f"[{request.remote_addr}] Upload par {current_user.username} : {destination}"
+    )
+    source.oublier_cache()
+    return jsonify(url=source.lien_envoi(destination, size), name=name)
+
+
+def _drive_folders(source):
     """Dossiers du drive en chemins relatifs ("" pour la racine), sauf ceux masqués par le drive."""
-    folders = [""]
-    for root, dirs, _files in os.walk(base):
-        dirs[:] = [d for d in dirs if "git" not in d.lower() and not d.startswith(".")]
-        for d in dirs:
-            folders.append(os.path.relpath(os.path.join(root, d), base).replace(os.sep, "/"))
-    return sorted(folders, key=str.lower)
+    visibles = [
+        dossier
+        for dossier in source.dossiers()
+        if not any("git" in d.lower() or d.startswith(".") for d in dossier.split("/"))
+    ]
+    return sorted(["", *visibles], key=str.lower)
 
 
 def _safe_filename(filename):

@@ -12,7 +12,6 @@ nasa_bp = Blueprint(
     static_folder="../static/nasa_image_viewer",
 )
 IMG_DIR = "app/static/nasa_image_viewer/images"
-os.makedirs(IMG_DIR, exist_ok=True)
 FETCH_INTERVAL = 60 * 30  # 30 minutes
 
 
@@ -81,6 +80,7 @@ def fetch_earth_images(count=5):
 
 
 def periodic_fetch(app):
+    os.makedirs(IMG_DIR, exist_ok=True)
     with app.app_context():
         while True:
             current_app.nasa_logger.info("[Fetch] Lancement récupération NASA...")

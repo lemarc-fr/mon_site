@@ -7,7 +7,6 @@
   // URLs du blueprint, utilisées par les scripts de la page
   const STREAM_ROOT = {{ url_for('film_stream.index')|tojson }};
   const STREAM_API = STREAM_ROOT + "api";
-  const STREAM_VIDEO = {{ url_for('static', filename='film_stream/video/')|tojson }};
 </script>
 <style>
   #player { width: 100%; aspect-ratio: 16 / 9; height: auto; }
@@ -41,12 +40,12 @@ async function init() {
   document.getElementById("film-titre").textContent = f.titre;
 
   const player = videojs("player");
-  player.src({ type: "video/mp4", src: `${STREAM_VIDEO}film_${f.film_slot}.mp4` });
+  player.src({ type: "video/mp4", src: f.url_video });
 
   if (f.sous_titres) {
     player.addRemoteTextTrack({
       kind: "subtitles",
-      src: `${STREAM_VIDEO}film_${f.film_slot}.vtt`,
+      src: f.url_sous_titres,
       srclang: f.langue,
       label: f.langue.toUpperCase(),
       default: true,

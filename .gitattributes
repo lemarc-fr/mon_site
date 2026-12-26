@@ -1,0 +1,2 @@
+# Scripts exécutés sous Linux (Vercel, Raspberry Pi)
+*.sh text eol=lf

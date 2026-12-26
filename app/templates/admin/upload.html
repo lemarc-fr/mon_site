@@ -6,7 +6,7 @@
   <a class="back" href="{{ url_for('admin.dashboard') }}">← Admin</a>
   <div class="page-head"><h1>Ajouter des documents</h1></div>
 
-  <form method="post" enctype="multipart/form-data" style="max-width: 32rem;">
+  <form method="post" enctype="multipart/form-data" id="upload-form" style="max-width: 32rem;">
     <div class="mb-3">
       <label for="folder" class="form-label">Dossier du drive</label>
       <select class="form-select" id="folder" name="folder">
@@ -23,5 +23,43 @@
     <button type="submit" class="btn btn-primary">Envoyer</button>
     <a class="ms-3" href="{{ url_for('drive.drive', path=selected) }}">Ouvrir ce dossier dans le drive</a>
   </form>
+  <ul class="rows mt-4" id="resultats"></ul>
 </div>
+
+{% if envoi_direct %}
+<script>
+// Le navigateur envoie chaque fichier directement à R2, avec un lien signé par le site
+document.getElementById('upload-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const bouton = this.querySelector('button[type=submit]');
+  const resultats = document.getElementById('resultats');
+  const champ = document.getElementById('files');
+  const folder = document.getElementById('folder').value;
+  resultats.textContent = '';
+  bouton.disabled = true;
+  for (const fichier of champ.files) {
+    const ligne = document.createElement('li');
+    ligne.textContent = `« ${fichier.name} » : envoi…`;
+    resultats.appendChild(ligne);
+    try {
+      const rep = await fetch({{ url_for('admin.upload_lien')|tojson }}, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder, name: fichier.name, size: fichier.size }),
+      });
+      const lien = await rep.json();
+      if (!rep.ok) throw new Error(lien.error);
+      const envoi = await fetch(lien.url, { method: 'PUT', body: fichier });
+      if (!envoi.ok) throw new Error(`envoi refusé (${envoi.status})`);
+      ligne.textContent = `« ${lien.name} » a été ajouté au drive (visible d'ici une minute).`;
+    } catch (err) {
+      ligne.textContent = `« ${fichier.name} » : ${err.message}`;
+      ligne.className = 'form-error';
+    }
+  }
+  champ.value = '';
+  bouton.disabled = false;
+});
+</script>
+{% endif %}
 {% endblock %}

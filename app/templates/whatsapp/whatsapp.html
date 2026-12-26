@@ -51,6 +51,7 @@
   </form>
 </div>
 
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 (function () {
   const input = document.getElementById('zipfile');
@@ -73,10 +74,29 @@
   ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, () => drop.classList.add('over')));
   ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
 
-  document.getElementById('wa-form').addEventListener('submit', function () {
+  // N'envoie que la discussion, sans les médias : le serveur refuse les envois de plus de 4,5 Mo
+  async function sansMedias(fichier) {
+    const zip = await JSZip.loadAsync(fichier);
+    const textes = zip.file(/\.txt$/i).sort((a, b) => a.name.split('/').length - b.name.split('/').length);
+    if (!textes.length) return fichier;
+    const leger = new JSZip();
+    leger.file(textes[0].name.split('/').pop(), await textes[0].async('uint8array'));
+    const blob = await leger.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    return new File([blob], fichier.name, { type: 'application/zip' });
+  }
+
+  const form = document.getElementById('wa-form');
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
     const btn = document.getElementById('submit');
     btn.disabled = true;
     btn.textContent = 'Analyse en cours…';
+    try {
+      const envoi = new DataTransfer();
+      envoi.items.add(await sansMedias(input.files[0]));
+      input.files = envoi.files;
+    } catch (err) { /* zip illisible : le serveur affichera l'erreur */ }
+    form.submit();
   });
 })();
 </script>

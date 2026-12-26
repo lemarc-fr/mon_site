@@ -1,0 +1,28 @@
+# Fichiers jamais envoyés à Vercel : secrets, données et ce qui ne sert pas au site
+.env
+.env.*
+.git
+.idea
+.venv
+.ruff_cache
+.pytest_cache
+.wrangler
+__pycache__
+node_modules
+*.db
+/app/instance
+/logs
+/app/build_info.json
+# Drive et films : dans Cloudflare R2
+/app/static/drive
+/app/static/film_stream/video
+/app/static/nasa_image_viewer
+/app/static/whatsapp
+# Reconstruits par bin/vercel-build.sh
+/app/static/main/webpack
+/app/static/sat_tracker/webpack
+/tests
+/mon_api
+/dev_utils
+/docs
+/systemd

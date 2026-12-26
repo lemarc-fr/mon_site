@@ -34,7 +34,7 @@
   {% endif %}
 
   {% for fichier, legende in images %}
-  {% set url = url_for('static', filename='whatsapp/whatsapp_export/' ~ upload_id ~ '/sortie/' ~ fichier) %}
+  {% set url = url_for('whatsapp.image', upload_id=upload_id, nom=fichier) %}
   <figure>
     {% if legende %}<figcaption>{{ legende }}</figcaption>{% endif %}
     <a href="{{ url }}" target="_blank" rel="noopener"><img src="{{ url }}" alt="{{ legende }}" loading="lazy"></a>

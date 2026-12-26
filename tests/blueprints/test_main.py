@@ -1,5 +1,7 @@
 import subprocess
 
+from app import create_app
+
 
 def test_about_page(client):
     resp = client.get("/about")
@@ -42,3 +44,11 @@ def test_rubiks_4x4_page(client):
 def test_index_links_rubiks_4x4(client):
     resp = client.get("/")
     assert b"/rubiks-4x4" in resp.data
+
+
+def test_cache_cdn_des_fichiers_statiques(config_test):
+    client = create_app({**config_test, "CACHE_CDN": True}).test_client()
+    for url in ("/static/style.css", "/main/cube4.js"):
+        assert "s-maxage" in client.get(url).headers["Cache-Control"]
+    assert "s-maxage" not in client.get("/about").headers.get("Cache-Control", "")
+    assert "s-maxage" not in client.get("/static/absent.css").headers.get("Cache-Control", "")

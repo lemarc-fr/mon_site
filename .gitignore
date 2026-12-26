@@ -10,3 +10,12 @@ webpack/
 app/static/film_stream/video/*
 # Sorties du CLI plan de classe
 output/
+
+# Vercel
+.vercel
+.env
+.env.*
+!.env.example
+app/build_info.json
+app/instance/
+.wrangler/
