@@ -22,7 +22,6 @@ from sqlalchemy import DateTime, func, insert, select, text  # noqa: E402
 
 from app import create_app  # noqa: E402
 from app.models import (  # noqa: E402
-    Film,
     Role,
     User,
     WhatsappFichier,
@@ -106,11 +105,9 @@ def copier_bases(options):
 
     utilisateurs = lignes(options.app_db, "users")
     analyses = lignes(options.app_db, "whatsapp_uploads")
-    films = lignes(options.films_db, "films")
     # Tout vérifier avant d'écrire quoi que ce soit
     verifier_conflits(s, User.__table__, utilisateurs, ["username"])
     verifier_conflits(s, WhatsappUpload.__table__, analyses, ["author", "chat_name", "password"])
-    verifier_conflits(s, Film.__table__, films, ["film_slot", "titre"])
 
     copier_table(s, User.__table__, utilisateurs, ["id"], options.simuler)
     liens = [
@@ -130,12 +127,7 @@ def copier_bases(options):
     copier_table(s, WhatsappFichier.__table__, fichiers, ["upload_id", "nom"], options.simuler)
 
     if not options.simuler:
-        s.commit()  # les films passent par une autre connexion (bind « films »)
-
-    copier_table(s, Film.__table__, films, ["id"], options.simuler)
-
-    if not options.simuler:
-        for modele in (User, WhatsappUpload, Film):
+        for modele in (User, WhatsappUpload):
             recaler_compteur(s, modele.__table__)
         s.commit()
 
@@ -171,8 +163,6 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--simuler", action="store_true", help="n'écrit rien")
     p.add_argument("--app-db", default=os.path.join(instance, "app.db"))
-    p.add_argument("--films-db", default=os.path.join(instance, "films.db"))
-    p.add_argument("--videos", default=os.path.join(statique, "film_stream", "video"))
     p.add_argument("--drive", default=os.path.join(statique, "drive", "drive"))
     p.add_argument("--whatsapp", default=os.path.join(statique, "whatsapp", "whatsapp_export"))
     options = p.parse_args()
@@ -186,7 +176,6 @@ def main():
         sys.exit("Variables R2_* manquantes dans .env.")
     with app.app_context():
         copier_bases(options)
-        copier_fichiers("Films", options.videos, "films/", options)
         copier_fichiers("Drive", options.drive, "drive/", options)
     print("Simulation terminée." if options.simuler else "Copie terminée.")
 

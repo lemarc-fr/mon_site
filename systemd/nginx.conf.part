@@ -6,40 +6,11 @@ upstream mon_site {
     keepalive 8;          # connexions persistantes vers Gunicorn
 }
 
-# ── lemarc.fr : mon_site (dont /plan_de_classe et /stream) ───────
+# ── lemarc.fr : mon_site (dont /plan_de_classe) ───────
 server {
     listen 443 ssl;
     http2 on;
     server_name lemarc.fr;
-
-
-    # ── film_stream : vidéos servies directement par Nginx ────────
-    # pseudo-streaming mp4 + sendfile, Gunicorn n'est jamais sollicité
-    location ^~ /static/film_stream/video/ {
-        root /home/Marc/Web/mon_site/app;
-
-        mp4;
-        mp4_buffer_size     1m;
-        mp4_max_buffer_size 5m;
-
-        # sendfile + tcp_nopush = zéro copie userspace, crucial sur Pi
-        sendfile           on;
-        tcp_nopush         on;
-        tcp_nodelay        off;
-
-        # Limite débit par client (~3 Mbps) pour protéger la bande passante
-        # H.264 720p ≈ 1.5 Mbps, 1080p ≈ 3 Mbps — ajuster si besoin
-        limit_rate         400k;
-        limit_rate_after   2m;   # pleine vitesse pour les 2 premiers Mo (seek rapide)
-
-        add_header Cache-Control "public, max-age=31536000, immutable";
-
-        # Sous-titres VTT
-        location ~ \.vtt$ {
-            default_type text/vtt;
-            add_header Cache-Control "public, max-age=86400";
-        }
-    }
 
     location / {
         proxy_pass         http://mon_site;
@@ -51,16 +22,6 @@ server {
         proxy_set_header   X-Forwarded-Proto $scheme;
         proxy_read_timeout 120s;             # aligné sur le timeout Gunicorn
     }
-}
-
-# ── stream.lemarc.fr : ancien domaine de film_stream ─────────────
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name stream.lemarc.fr;
-
-
-    return 301 https://lemarc.fr/stream$request_uri;
 }
 
 # ── api.lemarc.fr : mon_api désactivé ────────────────────────────

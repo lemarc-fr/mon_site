@@ -25,7 +25,6 @@ OUTILS = [
         "Résoudre le 4x4 en quatre étapes, avec les formules animées.",
     ),
     ("drive.drive", "Drive", "Fichiers partagés : cours, TP, documents."),
-    ("film_stream.index", "Stream", "Films à regarder en ligne."),
 ]
 AILLEURS = [
     ("external.cours_python", "Cours Python", "Le cours de Python, sur un autre site."),

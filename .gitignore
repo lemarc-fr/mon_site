@@ -7,6 +7,7 @@ app/static/whatsapp/whatsapp_export/*
 *.db
 dev_utils/*.txt
 webpack/
+# Vidéos de l'ancienne section Stream, encore sur le Raspberry Pi
 app/static/film_stream/video/*
 # Sorties du CLI plan de classe
 output/

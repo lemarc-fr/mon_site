@@ -32,7 +32,7 @@ def setup_logger(name, log_file, level=logging.DEBUG, max_bytes=1_000_000, backu
 
 def configurer_logs(app):
     """Un fichier par logger dans LOG_DIR, ou la sortie standard si LOG_DIR est vide (Vercel)."""
-    noms = ["app", "drive", "whatsapp", "nasa", "auth", "film_stream"]
+    noms = ["app", "drive", "whatsapp", "nasa", "auth"]
     log_dir = app.config["LOG_DIR"]
     if not log_dir:
         for nom in noms:
@@ -90,11 +90,6 @@ def create_app(test_config=None):
     app.config.from_object("app.config.Config")
     if test_config:
         app.config.update(test_config)
-    # Sans base séparée, les films vont dans la base principale
-    base_films = app.config["FILM_STREAM_DATABASE"]
-    app.config.setdefault("SQLALCHEMY_BINDS", {})["films"] = (
-        f"sqlite:///{base_films}" if base_films else app.config["SQLALCHEMY_DATABASE_URI"]
-    )
     db.init_app(app)
 
     if app.config["INIT_DB"]:
@@ -124,7 +119,6 @@ def create_app(test_config=None):
         base_bp,
         drive_bp,
         external_bp,
-        film_stream_bp,
         main_bp,
         maths_bp,
         nasa_bp,
@@ -141,7 +135,6 @@ def create_app(test_config=None):
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(whatsapp_bp, url_prefix="/whatsapp")
     app.register_blueprint(plan_de_classe_bp, url_prefix="/plan_de_classe")
-    app.register_blueprint(film_stream_bp, url_prefix="/stream")
     # app.register_blueprint(nasa_bp, url_prefix="/nasa")
     # app.register_blueprint(sat_bp, url_prefix="/sat")
     app.register_blueprint(base_bp)

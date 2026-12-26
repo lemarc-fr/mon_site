@@ -80,4 +80,3 @@ jobs:
 
           check https://lemarc.fr
           check https://lemarc.fr/plan_de_classe/api/health
-          check https://lemarc.fr/stream/

@@ -16,7 +16,6 @@ NAVIGATION = [
     ("plan_de_classe.index", "Plan de classe"),
     ("main.asciiart", "ASCII"),
     ("drive.drive", "Drive"),
-    ("film_stream.index", "Stream"),
     ("external.cours_python", "Cours Python"),
     ("external.damien", "Damien"),
     ("main.about", "À propos"),

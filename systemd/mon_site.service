@@ -32,8 +32,7 @@ MemoryDenyWriteExecute=true
 # mon_api (et son arp-scan) est désactivé : plus aucune capacité ni socket brut nécessaire
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
-# film_stream : archives des films dans ~/Film (« - » : ignoré si le dossier n'existe pas)
-ReadWritePaths=/home/Marc/Web/mon_site -/home/Marc/Film
+ReadWritePaths=/home/Marc/Web/mon_site
 
 [Install]
 WantedBy=multi-user.target

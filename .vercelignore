@@ -13,9 +13,8 @@ node_modules
 /app/instance
 /logs
 /app/build_info.json
-# Drive et films : dans Cloudflare R2
+# Drive : dans Cloudflare R2
 /app/static/drive
-/app/static/film_stream/video
 /app/static/nasa_image_viewer
 /app/static/whatsapp
 # Reconstruits par bin/vercel-build.sh

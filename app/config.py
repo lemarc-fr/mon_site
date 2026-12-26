@@ -77,12 +77,10 @@ class Config:
     CACHE_CDN = SUR_VERCEL
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = SUR_VERCEL
-    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
-    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
     # Liste des satellites à suivre (NORAD CATNR). Ajoutez des IDs ici pour étendre le suivi.
     SAT_TRACKER_NORAD_IDS = [25544, 20580]  # ISS, HST
 
-    # Cloudflare R2 : fichiers du drive (drive/…) et films (films/…).
+    # Cloudflare R2 : fichiers du drive (drive/…).
     # Sans ces variables, le site utilise le disque local.
     R2_ENDPOINT = os.environ.get("R2_ENDPOINT")  # https://<compte>.r2.cloudflarestorage.com
     R2_BUCKET = os.environ.get("R2_BUCKET")
@@ -90,17 +88,3 @@ class Config:
     R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY")
     # Envois refusés au-delà : l'offre gratuite s'arrête à 10 Go, et R2 n'a pas de plafond
     R2_QUOTA_GO = float(os.environ.get("R2_QUOTA_GO", "9"))
-
-    # film_stream (/stream)
-    # Base séparée en local (films.db) ; dans la base principale dès que DATABASE_URL est défini
-    FILM_STREAM_DATABASE = (
-        None if os.environ.get("DATABASE_URL") else os.path.join(instance, "films.db")
-    )
-    # Vidéos encodées, servies directement par Nginx (sans R2)
-    FILM_STREAM_VIDEO_DIR = os.path.join(basedir, "static", "film_stream", "video")
-    # Archivage des sources originales
-    FILM_STREAM_ARCHIVE_DIR = os.path.expanduser("~/Film")
-    FILM_STREAM_SCRIPT = os.path.join(racine, "bin", "change_film.sh")
-    # Vide : l'administration de Stream est fermée
-    FILM_STREAM_ADMIN_TOKEN = os.environ.get("FILM_STREAM_ADMIN_TOKEN", "")
-    FILM_STREAM_MAX_FILMS = 10

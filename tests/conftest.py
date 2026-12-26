@@ -17,9 +17,6 @@ def config_test(tmp_path):
         "INIT_DB": True,
         "ADMIN_PASSWORD": MOT_DE_PASSE_ADMIN,
         "LOG_DIR": str(tmp_path / "logs"),
-        "FILM_STREAM_DATABASE": str(tmp_path / "films.db"),
-        "FILM_STREAM_VIDEO_DIR": str(tmp_path / "video"),
-        "FILM_STREAM_ADMIN_TOKEN": "token-de-test",
         # Jamais le vrai bucket, même si .env le configure
         "R2_ENDPOINT": None,
         # Avoid CSRF or other side-effects if forms are introduced later

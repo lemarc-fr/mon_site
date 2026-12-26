@@ -1,5 +1,5 @@
 """
-stockage.py — Fichiers du drive et des films, sur le disque ou dans Cloudflare R2.
+stockage.py — Fichiers du drive, sur le disque ou dans Cloudflare R2.
 
 Les deux classes ont la même interface. Les chemins sont relatifs, séparés par « / »
 ("" pour la racine). R2 n'a pas de vrais dossiers : un dossier existe tant qu'un fichier
@@ -14,7 +14,7 @@ import zipfile
 from flask import current_app
 
 TAILLE_BLOC = 1024 * 1024
-DUREE_LIEN = 6 * 3600  # validité des liens signés : de quoi regarder un film en entier
+DUREE_LIEN = 6 * 3600  # validité des liens signés
 DUREE_CACHE = 60  # secondes pendant lesquelles la liste des fichiers de R2 est gardée
 
 mimetypes.add_type("text/vtt", ".vtt")
@@ -78,11 +78,6 @@ class StockageLocal:
     def chemin_local(self, rel):
         return self._absolu(rel)
 
-    def supprimer(self, rel):
-        chemin = self._absolu(rel)
-        if os.path.exists(chemin):
-            os.remove(chemin)
-
 
 class StockageR2:
     distant = True
@@ -90,7 +85,7 @@ class StockageR2:
     def __init__(self, client, bucket, prefixe, quota=None):
         self.client = client
         self.bucket = bucket
-        self.prefixe = prefixe  # « drive/ » ou « films/ »
+        self.prefixe = prefixe  # « drive/ »
         self.quota = quota  # octets, pour tout le bucket
         self._cache = (0.0, [])
 
@@ -168,10 +163,6 @@ class StockageR2:
     def lire(self, rel):
         reponse = self.client.get_object(Bucket=self.bucket, Key=self._cle(rel))
         yield from reponse["Body"].iter_chunks(TAILLE_BLOC)
-
-    def supprimer(self, rel):
-        self.client.delete_object(Bucket=self.bucket, Key=self._cle(rel))
-        self.oublier_cache()
 
     def oublier_cache(self):
         self._cache = (0.0, [])

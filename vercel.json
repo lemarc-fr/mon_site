@@ -8,13 +8,5 @@
       "maxDuration": 120,
       "excludeFiles": "{webpack_src/**,tests/**,mon_api/**,dev_utils/**,docs/**,systemd/**,bin/**}"
     }
-  },
-  "redirects": [
-    {
-      "source": "/:chemin*",
-      "has": [{ "type": "host", "value": "stream.lemarc.fr" }],
-      "destination": "https://lemarc.fr/stream/:chemin*",
-      "permanent": true
-    }
-  ]
+  }
 }
