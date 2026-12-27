@@ -1,22 +1,24 @@
 /* ──────────────────────────────────────────────────────────────
-   Animations de Rubik's cube 4x4.
+   Figures de Rubik's cube 4x4 et lignes de formules.
 
-   Reproduit le rendu des animations de la page francocube
-   (méthode de Chris Hardwick, adaptée par Cyril Castella) à partir
-   des mêmes paramètres : séquence, type « solver » ou « generator »,
-   séquence initiale, couleurs de chaque autocollant, palette et
-   angles de vue. Le code est écrit pour ce site.
+   Chaque <div class="cube4"> devient une ou deux figures fixes,
+   dessinées en perspective cavalière comme dans les fiches papier
+   (état de départ ⇒ état d'arrivée), et la ligne .moves de la figure
+   devient une suite de pictogrammes : une case par coup, la couche
+   qui tourne fléchée, la lettre en dessous.
 
    Paramètres d'un élément <div class="cube4"> :
-     data-sequence  séquence animée
-     data-type      "solver"    : l'état de départ est l'inverse de la
-                                  séquence, on arrive à l'état décrit
-                    "generator" : on part de l'état décrit
-     data-init      séquence appliquée avant, sans animation
+     data-sequence  séquence de la formule
+     data-type      "solver"    : l'état décrit est celui d'arrivée
+                    "generator" : l'état décrit est celui de départ
+     data-init      séquence appliquée à l'état décrit, avant tout
      data-u, -l, -f, -r, -b, -d   16 couleurs par face (lecture en
                     lignes, face vue de devant), 6 = gris
      data-colors    palette (index 0 à 7)
-     data-angles    angles de vue X,Y,Z en degrés
+     data-vues      vues de chaque état, parmi "droite" (haut, devant,
+                    droite), "gauche" (haut, devant, gauche) et "dos"
+                    (le cube vu de derrière) ; "droite" par défaut
+     data-etats     "les-deux" (défaut), "debut" ou "fin"
 
    Notation lue :
      R L U D F B    face externe ; 2 = demi-tour, ' = sens inverse
@@ -31,21 +33,10 @@
 
   // Palette par défaut : haut jaune, gauche orange, devant bleu,
   // droite rouge, derrière vert, bas blanc, gris, vert clair
-  var COULEURS = [
-    [1.0, 1.0, 0.0], [1.0, 0.3, 0.0], [0.0, 0.0, 0.8], [1.0, 0.0, 0.0],
-    [0.0, 0.4, 0.0], [1.0, 1.0, 1.0], [0.375, 0.375, 0.375], [0.5, 1.0, 0.25],
-  ];
-  var INTERIEUR = [0.1, 0.1, 0.1];
-  var RECUL = 7;                          // distance de la caméra
-  var FOCALE = 1 / Math.tan(45 / 2);      // même champ que l'original
-  var DUREE_QUART = 300;                  // ms par quart de tour
-
-  // Lumières (repère caméra) : ambiante + directionnelles
-  function norm(v) { var n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; }
-  var L1 = norm([1, 1, 1]), L2 = norm([-1, -1, -1]), L3 = norm([1, -1, 1]),
-      L4 = norm([0, 1, -1]), L5 = norm([0, -1, 1]);
-  var LUMIERES_AUTOCOLLANT = [L1, L2, L4, L5];
-  var LUMIERES_CORPS = [L1, L2, L3, L4];
+  var COULEURS = ["#ffff00", "#ff4d00", "#0000cc", "#ff0000", "#006600", "#ffffff", "#a8a8a8", "#88ff44"];
+  var NEUTRE = "#a8a8a8";                 // pièces sans importance
+  var PROFONDEUR = 0.4;                   // fuite de la perspective cavalière
+  var SVG = "http://www.w3.org/2000/svg";
 
   // Axes des faces : x vers la droite, y vers l'arrière, z vers le haut
   var AXES = {
@@ -115,6 +106,8 @@
     return false;
   }
 
+  function quarts(coup) { return ((coup.n % 4) + 4) % 4; }
+
   // Écriture standard d'un coup (R, Rw, 2R, y…)
   function libelle(coup) {
     var n = coup.n, base;
@@ -130,7 +123,6 @@
         externes: "S" + coup.face,
       }[coup.type];
     }
-    if (Math.abs(n) % 4 === 0) return "↻";
     var q = ((n % 4) + 4) % 4;
     return base + (q === 2 ? "2" : q === 3 ? "'" : "");
   }
@@ -138,7 +130,7 @@
   // ── Le cube ──────────────────────────────────────────────────
   function creerCubies(faces) {
     var cubies = [], v = [-1.5, -0.5, 0.5, 1.5];
-    function c(face, i) { var x = faces[face][i]; return x === undefined || x < 0 ? -1 : x; }
+    function c(face, i) { var x = faces[face][i]; return x === undefined || x < 0 ? 6 : x; }
     v.forEach(function (x) { v.forEach(function (y) { v.forEach(function (z) {
       if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 1) return;
       var autocollants = [];
@@ -163,239 +155,209 @@
     });
   }
 
-  // ── Rendu ────────────────────────────────────────────────────
-  var FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-
-  function base(n) {                       // deux vecteurs du plan de la face
-    var u = Math.abs(n[0]) > 0.5 ? [0, 1, 0] : [1, 0, 0];
-    var w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
-    return [u, w];
+  function copier(cubies) {
+    return cubies.map(function (q) { return { pos: q.pos.slice(), rot: q.rot.slice(), autocollants: q.autocollants }; });
   }
 
-  function eclairage(couleur, n, lumieres) {
-    var k = 0.8;
-    lumieres.forEach(function (l) { k += 0.8 * Math.max(0, n[0] * l[0] + n[1] * l[1] + n[2] * l[2]); });
-    return "rgb(" + couleur.map(function (x) { return Math.round(Math.min(1, x * k) * 255); }).join(",") + ")";
+  // Autocollants visibles : centre et normale dans le repère du cube
+  function autocollantsVisibles(cubies) {
+    var liste = [];
+    cubies.forEach(function (q) {
+      q.autocollants.forEach(function (a) {
+        var n = app(q.rot, a.n);
+        liste.push({ n: n, c: a.c, centre: [q.pos[0] + n[0] / 2, q.pos[1] + n[1] / 2, q.pos[2] + n[2] / 2] });
+      });
+    });
+    return liste;
   }
 
-  function Animation(el) {
-    var self = this;
-    this.el = el;
+  // ── Figure du cube (perspective cavalière, SVG) ──────────────
+  var BASES = {                             // deux vecteurs du plan de chaque face
+    "0,0,1": [[1, 0, 0], [0, 1, 0]],
+    "0,-1,0": [[1, 0, 0], [0, 0, 1]],
+    "1,0,0": [[0, 1, 0], [0, 0, 1]],
+    "-1,0,0": [[0, 1, 0], [0, 0, 1]],
+  };
+
+  function figure(cubies, vue, couleurs) {
+    if (vue === "dos") {                    // le cube vu de derrière : y2, puis vue de droite
+      cubies = copier(cubies);
+      appliquer(cubies, { face: "U", type: "cube", n: 2 }, 1);
+    }
+    var gauche = vue === "gauche", k = PROFONDEUR, marge = 0.06;
+    var cote = gauche ? [-1, 0, 0] : [1, 0, 0];
+    function projeter(p) {
+      var fuite = k * (p[1] + 2);
+      return [(p[0] + 2) + (gauche ? 4 * k - fuite : fuite) + marge, (2 - p[2]) + 4 * k - fuite + marge];
+    }
+    var taille = 4 + 4 * k + 2 * marge;
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 " + taille.toFixed(2) + " " + taille.toFixed(2));
+    svg.setAttribute("class", "cube4-figure");
+    svg.setAttribute("aria-hidden", "true");
+    var visibles = [[0, 0, 1], [0, -1, 0], cote].map(String);
+    autocollantsVisibles(cubies).forEach(function (a) {
+      var cle = String(a.n.map(Math.round));
+      if (visibles.indexOf(cle) < 0) return;
+      var b = BASES[cle], c = a.centre;
+      var pts = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(function (s) {
+        return projeter([0, 1, 2].map(function (i) { return c[i] + 0.5 * (s[0] * b[0][i] + s[1] * b[1][i]); }))
+          .map(function (v) { return v.toFixed(3); }).join(",");
+      });
+      var poly = document.createElementNS(SVG, "polygon");
+      poly.setAttribute("points", pts.join(" "));
+      poly.setAttribute("fill", couleurs[a.c] || NEUTRE);
+      svg.appendChild(poly);
+    });
+    return svg;
+  }
+
+  // ── Pictogramme d'un coup ────────────────────────────────────
+  // Couches touchées, numérotées 0 à 3 de la face « positive » de l'axe
+  // (gauche → droite pour R/L, haut → bas pour U/D, devant → derrière pour F/B)
+  function couchesTouchees(coup) {
+    var c = [];
+    for (var i = 0; i < 4; i++) {
+      var d = 1.5 - i;                      // position le long de l'axe de la face
+      var pos = AXES[coup.face].map(function (a) { return a * d; });
+      if (concerne(coup, pos)) c.push(i);
+    }
+    // Numéros vus de devant (pour R, la couche 0 de l'axe est à droite)
+    return c.map(function (i) { return { R: 3 - i, L: i, U: i, D: 3 - i, F: i, B: 3 - i }[coup.face]; })
+      .sort(function (a, b) { return a - b; });
+  }
+
+  function pictogramme(coup) {
+    var q = quarts(coup), double = q === 2, s = q === 3 ? -1 : 1;
+    var trait = function (attrs) {
+      var el = document.createElementNS(SVG, attrs.tag);
+      Object.keys(attrs).forEach(function (k) { if (k !== "tag") el.setAttribute(k, attrs[k]); });
+      return el;
+    };
+    var svg = trait({ tag: "svg", viewBox: "0 0 24 24", class: "coup-icone", "aria-hidden": "true" });
+    svg.appendChild(trait({ tag: "rect", x: 1, y: 1, width: 22, height: 22, rx: 2.5, class: "coup-cadre" }));
+    var couches = couchesTouchees(coup), pos = [4.5, 9.5, 14.5, 19.5];
+
+    function pointe(x, y, dx, dy) {          // pointe de flèche en (x, y), direction (dx, dy)
+      var px = -dy, py = dx, l = 2.6;
+      var d = "M" + (x - dx * l + px * l) + " " + (y - dy * l + py * l) + "L" + x + " " + y +
+        "L" + (x - dx * l - px * l) + " " + (y - dy * l - py * l);
+      if (double) d += "M" + (x - dx * (l + 2.6) + px * l) + " " + (y - dy * (l + 2.6) + py * l) + "L" + (x - dx * 2.6) + " " + (y - dy * 2.6) +
+        "L" + (x - dx * (l + 2.6) - px * l) + " " + (y - dy * (l + 2.6) - py * l);
+      return trait({ tag: "path", d: d, class: "coup-fleche" });
+    }
+
+    if (coup.face === "F" || coup.face === "B") {
+      // Rotation vue de face : cercle fléché (F horaire, B anti-horaire vu de devant)
+      var horaire = (coup.face === "F" ? 1 : -1) * s > 0;
+      var rayons = couches.length === 4 ? [8] : couches.map(function (i) { return [7.5, 4.2, 4.2, 7.5][i]; });
+      rayons.filter(function (r, i, t) { return t.indexOf(r) === i; }).forEach(function (r) {
+        // Arc de 300°, ouvert en haut, terminé par une pointe
+        var a0 = -Math.PI / 2 + 0.5, a1 = a0 + 2 * Math.PI - 1;
+        var x0 = 12 + r * Math.cos(a0), y0 = 12 + r * Math.sin(a0), x1 = 12 + r * Math.cos(a1), y1 = 12 + r * Math.sin(a1);
+        svg.appendChild(trait({ tag: "path", d: "M" + x0 + " " + y0 + "A" + r + " " + r + " 0 1 1 " + x1 + " " + y1,
+          class: "coup-arc" + (coup.face === "B" ? " coup-arriere" : "") }));
+        // Tangente au bout de l'arc, dans le sens du mouvement
+        var bx = horaire ? x1 : x0, by = horaire ? y1 : y0, a = horaire ? a1 : a0, sg = horaire ? 1 : -1;
+        svg.appendChild(pointe(bx, by, -Math.sin(a) * sg, Math.cos(a) * sg));
+      });
+      return svg;
+    }
+
+    var vertical = coup.face === "R" || coup.face === "L";
+    // Sens vu de devant : R monte, L descend, U part à gauche, D à droite
+    var sens = { R: 1, L: -1, U: -1, D: 1 }[coup.face] * s;
+    pos.forEach(function (p, i) {
+      var actif = couches.indexOf(i) >= 0;
+      var a = vertical ? { x1: p, y1: 3.5, x2: p, y2: 20.5 } : { x1: 3.5, y1: p, x2: 20.5, y2: p };
+      if (actif) {
+        // On raccourcit le trait côté pointe
+        if (vertical) { if (sens > 0) a.y1 = 4.5; else a.y2 = 19.5; }
+        else { if (sens > 0) a.x2 = 19.5; else a.x1 = 4.5; }
+      }
+      svg.appendChild(trait({ tag: "line", x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: actif ? "coup-actif" : "coup-fixe" }));
+      if (actif) svg.appendChild(vertical
+        ? pointe(p, sens > 0 ? 3.5 : 20.5, 0, sens > 0 ? -1 : 1)
+        : pointe(sens > 0 ? 20.5 : 3.5, p, sens > 0 ? 1 : -1, 0));
+    });
+    return svg;
+  }
+
+  function ligneFormule(coups) {
+    var ligne = document.createElement("div");
+    ligne.className = "formule";
+    coups.forEach(function (coup) {
+      var span = document.createElement("span");
+      span.className = "coup";
+      span.appendChild(pictogramme(coup));
+      var l = document.createElement("span");
+      l.className = "coup-lettre";
+      l.textContent = libelle(coup);
+      span.appendChild(l);
+      ligne.appendChild(span);
+    });
+    return ligne;
+  }
+
+  // ── Mise en place d'un cas ───────────────────────────────────
+  function construire(el) {
     var d = el.dataset;
-    this.couleurs = COULEURS.slice();
+    var couleurs = COULEURS.slice();
     if (d.colors) d.colors.split(",").forEach(function (s, i) {
       s = s.trim().replace(/^#|^0x/i, "");
-      if (s) self.couleurs[i] = [0, 2, 4].map(function (k) { return parseInt(s.substr(k, 2), 16) / 255; });
+      if (s && i !== 6) couleurs[i] = "#" + s;
     });
-    this.faces = {};
+    var faces = {};
     ["u", "l", "f", "r", "b", "d"].forEach(function (f, i) {
-      self.faces[f] = d[f] ? d[f].split(",").map(Number) : new Array(16).fill(i);
+      faces[f] = d[f] ? d[f].split(",").map(Number) : new Array(16).fill(i);
     });
-    var angles = (d.angles || "-45,-36,-30").split(",").map(function (a) { return Number(a) * Math.PI / 180; });
-    // Caméra = Rz · Ry · Rx, comme l'original
-    this.camera = mul(rotation([0, 0, 1], angles[2]), mul(rotation([0, 1, 0], angles[1]), rotation([1, 0, 0], angles[0])));
-    this.solver = d.type !== "generator";
-    this.coups = lireSequence(d.sequence || "");
-    this.init = lireSequence(d.init || "");
-    this.curseur = 0;
-    this.lecture = false;
-    this.anim = null;
+    var coups = lireSequence(d.sequence || ""), solver = d.type !== "generator";
+    var depart = creerCubies(faces);
+    lireSequence(d.init || "").forEach(function (c) { appliquer(depart, c, 1); });
+    var arrivee = copier(depart);
+    if (solver) for (var i = coups.length - 1; i >= 0; i--) appliquer(depart, coups[i], -1);
+    else coups.forEach(function (c) { appliquer(arrivee, c, 1); });
 
-    this.construireInterface();
-    this.positionner(0);
+    var vues = (d.vues || "droite").split(",");
+    var etats = d.etats || (coups.length ? "les-deux" : "fin");
+    function etat(cubies, nom) {
+      var g = document.createElement("div");
+      g.className = "cube4-etat";
+      g.setAttribute("role", "img");
+      g.setAttribute("aria-label", "Cube " + nom + (vues.length > 1 ? " (" + vues.join(", ").replace("dos", "de dos") + ")" : ""));
+      vues.forEach(function (v) {
+        var f = figure(cubies, v, couleurs);
+        if (v === "dos") f.classList.add("cube4-dos");
+        g.appendChild(f);
+      });
+      return g;
+    }
+    el.textContent = "";
+    if (etats !== "fin") el.appendChild(etat(depart, "au départ"));
+    if (etats !== "debut") {
+      var fin = etat(arrivee, coups.length ? "à l'arrivée" : "");
+      if (etats === "les-deux") {               // la flèche reste avec l'état d'arrivée au retour à la ligne
+        var fl = document.createElement("span");
+        fl.className = "cube4-donne"; fl.textContent = "⇒"; fl.setAttribute("aria-hidden", "true");
+        fin.insertBefore(fl, fin.firstChild);
+      }
+      el.appendChild(fin);
+    }
+
+    var fig = el.closest("figure"), texte = fig && fig.querySelector(".moves");
+    if (texte && coups.length) {
+      var ligne = ligneFormule(coups);
+      ligne.setAttribute("aria-label", "Formule : " + texte.textContent.trim());
+      texte.replaceWith(ligne);
+    }
   }
 
-  Animation.prototype.construireInterface = function () {
-    var self = this, el = this.el;
-    var canvas = document.createElement("canvas");
-    canvas.className = "cube4-vue";
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "Animation du cube 4x4");
-    el.appendChild(canvas);
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-
-    var barre = document.createElement("div");
-    barre.className = "cube4-barre";
-    function bouton(texte, titre, action) {
-      var b = document.createElement("button");
-      b.type = "button"; b.textContent = texte; b.title = titre; b.setAttribute("aria-label", titre);
-      b.addEventListener("click", action);
-      barre.appendChild(b);
-      return b;
-    }
-    bouton("⏮", "Revenir au début", function () { self.stop(); self.positionner(0); });
-    this.btnLecture = bouton("▶", "Lecture", function () { self.lecture ? self.stop() : self.jouer(); });
-    var piste = document.createElement("input");
-    piste.type = "range"; piste.min = 0; piste.max = this.coups.length; piste.value = 0;
-    piste.className = "cube4-piste"; piste.setAttribute("aria-label", "Avancement");
-    piste.addEventListener("input", function () { self.stop(); self.positionner(Number(piste.value)); });
-    barre.appendChild(piste);
-    this.piste = piste;
-    bouton("◀", "Coup précédent", function () { self.stop(); if (self.curseur > 0) self.animer(self.curseur - 1); });
-    bouton("▶", "Coup suivant", function () { self.stop(); if (self.curseur < self.coups.length) self.animer(self.curseur + 1); });
-    el.appendChild(barre);
-
-    // Ligne de séquence : la légende de la figure si elle existe
-    var figure = el.closest("figure");
-    var ligne = figure && figure.querySelector(".moves");
-    if (!ligne) { ligne = document.createElement("p"); ligne.className = "moves"; el.appendChild(ligne); }
-    ligne.textContent = "";
-    this.etiquettes = this.coups.map(function (coup, i) {
-      var s = document.createElement("span");
-      s.className = "coup";
-      s.textContent = libelle(coup);
-      if (s.textContent === "↻") s.title = "Tour complet du cube, pour le voir sous tous les angles";
-      s.addEventListener("click", function () { self.stop(); self.positionner(i + 1); });
-      ligne.appendChild(s);
-      ligne.appendChild(document.createTextNode(" "));
-      return s;
-    });
-
-    // Glisser pour tourner la vue
-    var dernier = null;
-    canvas.addEventListener("pointerdown", function (e) { dernier = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener("pointermove", function (e) {
-      if (!dernier) return;
-      var dx = e.clientX - dernier[0], dy = e.clientY - dernier[1];
-      dernier = [e.clientX, e.clientY];
-      var t = canvas.clientWidth || 1;
-      self.camera = mul(mul(rotation([0, 1, 0], dx * 2 * Math.PI / t), rotation([1, 0, 0], dy * 2 * Math.PI / t)), self.camera);
-      self.dessiner();
-    });
-    function fin() { dernier = null; }
-    canvas.addEventListener("pointerup", fin);
-    canvas.addEventListener("pointercancel", fin);
-
-    new ResizeObserver(function () { self.dessiner(); }).observe(canvas);
-  };
-
-  // État du cube après « n » coups de la séquence
-  Animation.prototype.positionner = function (n) {
-    var self = this;
-    this.cubies = creerCubies(this.faces);
-    this.init.forEach(function (c) { appliquer(self.cubies, c, 1); });
-    if (this.solver) {
-      for (var i = this.coups.length - 1; i >= n; i--) appliquer(this.cubies, this.coups[i], -1);
-    } else {
-      for (var j = 0; j < n; j++) appliquer(this.cubies, this.coups[j], 1);
-    }
-    this.curseur = n;
-    this.enCours = null;
-    this.majInterface();
-    this.dessiner();
-  };
-
-  // Anime le passage du curseur actuel à « cible » (un coup d'écart)
-  Animation.prototype.animer = function (cible, suite) {
-    var self = this, avance = cible > this.curseur;
-    var coup = this.coups[avance ? this.curseur : cible];
-    var duree = DUREE_QUART * Math.abs(coup.n);
-    var debut = performance.now();
-    cancelAnimationFrame(this.anim);
-    function etape(t) {
-      var p = Math.min(1, (t - debut) / duree);
-      self.enCours = { coup: coup, angle: -(avance ? 1 : -1) * coup.n * p * Math.PI / 2 };
-      self.dessiner();
-      if (p < 1) { self.anim = requestAnimationFrame(etape); return; }
-      appliquer(self.cubies, coup, avance ? 1 : -1);
-      self.enCours = null;
-      self.curseur = cible;
-      self.majInterface();
-      self.dessiner();
-      if (suite) suite();
-    }
-    this.anim = requestAnimationFrame(etape);
-  };
-
-  Animation.prototype.jouer = function () {
-    var self = this;
-    if (this.curseur >= this.coups.length) this.positionner(0);
-    this.lecture = true;
-    this.majInterface();
-    (function suivant() {
-      if (!self.lecture) return;
-      if (self.curseur >= self.coups.length) { self.lecture = false; self.majInterface(); return; }
-      self.animer(self.curseur + 1, suivant);
-    })();
-  };
-
-  Animation.prototype.stop = function () {
-    if (!this.lecture && !this.enCours) return;
-    this.lecture = false;
-    cancelAnimationFrame(this.anim);
-    if (this.enCours) this.positionner(this.curseur);
-    this.majInterface();
-  };
-
-  Animation.prototype.majInterface = function () {
-    var self = this;
-    this.btnLecture.textContent = this.lecture ? "❚❚" : "▶";
-    this.btnLecture.title = this.lecture ? "Pause" : "Lecture";
-    this.piste.value = this.curseur;
-    this.etiquettes.forEach(function (s, i) {
-      s.classList.toggle("fait", i < self.curseur);
-      s.classList.toggle("actuel", i === self.curseur - 1);
-    });
-  };
-
-  Animation.prototype.dessiner = function () {
-    var canvas = this.canvas, ctx = this.ctx;
-    var taille = canvas.clientWidth, dpr = window.devicePixelRatio || 1;
-    if (!taille) return;
-    if (canvas.width !== Math.round(taille * dpr)) { canvas.width = canvas.height = Math.round(taille * dpr); }
-    var W = canvas.width, cam = this.camera, couleurs = this.couleurs;
-    ctx.clearRect(0, 0, W, W);
-
-    var enCours = this.enCours, rotAnim = enCours ? rotation(AXES[enCours.coup.face], enCours.angle) : null;
-
-    function projeter(p) {
-      var z = p[2] - RECUL;
-      return [(1 + FOCALE * p[0] / -z) * W / 2, (1 - FOCALE * p[1] / -z) * W / 2];
-    }
-
-    var dessins = this.cubies.map(function (q) {
-      var m = q.rot, centre = q.pos;
-      if (rotAnim && concerne(enCours.coup, q.pos)) { m = mul(rotAnim, m); centre = app(rotAnim, centre); }
-      var mc = mul(cam, m), cc = app(cam, centre);
-      return { q: q, mc: mc, cc: cc, dist: Math.hypot(cc[0], cc[1], cc[2] - RECUL) };
-    });
-    dessins.sort(function (a, b) { return b.dist - a.dist; });
-
-    dessins.forEach(function (d) {
-      var mc = d.mc, cc = d.cc;
-      function polygone(nLocal, demi, decalage) {
-        var n = app(mc, nLocal), b = base(nLocal), u = app(mc, b[0]), w = app(mc, b[1]);
-        var c = [cc[0] + n[0] * decalage, cc[1] + n[1] * decalage, cc[2] + n[2] * decalage];
-        var vue = [-c[0], -c[1], RECUL - c[2]];
-        if (n[0] * vue[0] + n[1] * vue[1] + n[2] * vue[2] <= 0) return null;
-        ctx.beginPath();
-        [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function (s, i) {
-          var pt = projeter([c[0] + demi * (s[0] * u[0] + s[1] * w[0]), c[1] + demi * (s[0] * u[1] + s[1] * w[1]), c[2] + demi * (s[0] * u[2] + s[1] * w[2])]);
-          if (i) ctx.lineTo(pt[0], pt[1]); else ctx.moveTo(pt[0], pt[1]);
-        });
-        ctx.closePath();
-        return n;
-      }
-      FACES.forEach(function (f) {
-        var n = polygone(f, 0.5, 0.5);
-        if (!n) return;
-        ctx.fillStyle = eclairage(INTERIEUR, n, LUMIERES_CORPS);
-        ctx.fill();
-        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke();
-      });
-      d.q.autocollants.forEach(function (a) {
-        if (a.c < 0) return;
-        var n = polygone(a.n, 0.4, 0.501);
-        if (!n) return;
-        ctx.fillStyle = eclairage(couleurs[a.c] || couleurs[6], n, LUMIERES_AUTOCOLLANT);
-        ctx.fill();
-      });
-    });
-  };
-
   function demarrer() {
-    document.querySelectorAll(".cube4").forEach(function (el) { new Animation(el); });
+    document.querySelectorAll(".cube4").forEach(construire);
+    // Lignes de formule seules (légende de la notation)
+    document.querySelectorAll(".formule[data-formule]").forEach(function (el) {
+      el.replaceWith(ligneFormule(lireSequence(el.dataset.formule)));
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
   else demarrer();

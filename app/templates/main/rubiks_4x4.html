@@ -19,55 +19,61 @@
   .notation tr:last-child td { border-bottom: 1px solid var(--line); }
   .notation td:first-child { white-space: nowrap; }
 
-  /* Une animation et sa légende */
-  .alg {
-    display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: center;
-    border-top: 1px solid var(--line); padding: 1.25rem 0; margin: 0;
-  }
+  /* Un cas : légende, figures (départ ⇒ arrivée), puis la formule */
+  .alg { border-top: 1px solid var(--line); padding: 1.25rem 0; margin: 0; }
   .alg + .alg { border-top-style: dashed; }
   .alg-last { border-bottom: 1px solid var(--line); }
   .alg figcaption .alg-titre { color: var(--ink); font-weight: 500; margin: 0 0 .35rem; }
-  .alg figcaption p { color: var(--ink-2); font-size: .925rem; margin: 0 0 .6rem; }
+  .alg figcaption p { color: var(--ink-2); font-size: .925rem; margin: 0 0 .75rem; }
   .paire-figures { display: flex; flex-wrap: wrap; gap: 1.5rem; }
 
-  .cube4 { width: 11rem; }
-  .cube4-vue { display: block; width: 11rem; height: 11rem; cursor: grab; touch-action: none; }
-  .cube4-vue:active { cursor: grabbing; }
-  .cube4-barre { display: flex; align-items: center; gap: .15rem; margin-top: .25rem; }
-  .cube4-barre button {
-    background: none; border: 0; padding: .15rem .3rem; font: inherit; font-size: .8rem; line-height: 1;
-    color: var(--ink-2); cursor: pointer; border-radius: .2rem;
-  }
-  .cube4-barre button:hover { color: var(--ink); background: var(--bg-2); }
-  .cube4-piste { flex: 1; min-width: 0; accent-color: var(--accent); }
+  /* Figures du cube, dessinées par cube4.js */
+  .cube4 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 .75rem; }
+  .cube4-etat { display: flex; align-items: flex-end; gap: .5rem; }
+  .cube4-figure { display: block; width: 7.5rem; height: 7.5rem; }
+  .cube4-etat:has(.cube4-figure + .cube4-figure) .cube4-figure { width: 6rem; height: 6rem; }
+  .cube4-figure polygon { stroke: #1b1b1b; stroke-width: .05; stroke-linejoin: round; }
+  .cube4-donne { color: var(--muted); font-size: 1.5rem; line-height: 1; align-self: center; margin-right: .5rem; }
 
+  /* Ligne de formule : un pictogramme par coup, la lettre en dessous */
+  .formule { display: flex; flex-wrap: wrap; gap: .5rem .3rem; margin: 0; }
+  .formule .coup { display: inline-flex; flex-direction: column; align-items: center; min-width: 1.75rem; }
+  .coup-icone { width: 1.75rem; height: 1.75rem; display: block; }
+  .coup-cadre { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; }
+  .coup-fixe { stroke: var(--muted); stroke-width: .9; }
+  .coup-actif, .coup-arc, .coup-fleche { stroke: var(--ink); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .coup-arriere { stroke-dasharray: 2.4 2.2; stroke-linecap: butt; }
+  .coup-lettre { font-family: var(--mono); font-size: .8rem; line-height: 1.4; color: var(--ink); white-space: nowrap; }
   .moves { font-family: var(--mono); font-size: 1rem; line-height: 1.9; color: var(--ink); margin: 0; }
-  .moves .coup { cursor: pointer; padding: 0 .05em; border-radius: .15rem; }
-  .moves .coup.fait { color: var(--muted); }
-  .moves .coup.actuel { color: var(--bg); background: var(--accent); }
+
+  .legende-coups { display: flex; flex-wrap: wrap; gap: 1rem 1.75rem; margin: 1rem 0; }
+  .legende-coups figure { margin: 0; display: flex; flex-direction: column; gap: .35rem; }
+  .legende-coups figcaption { font-size: .8125rem; color: var(--ink-2); max-width: 9rem; }
 
   .aparte { border-left: 2px solid var(--accent); padding-left: 1rem; color: var(--ink-2); }
   .source { margin-top: 4rem; }
 
   @media (max-width: 34rem) {
-    .alg { grid-template-columns: 1fr; gap: .75rem; }
-    .alg .cube4 { margin: 0 auto; }
+    .cube4-figure { width: 6.5rem; height: 6.5rem; }
+    .cube4-etat:has(.cube4-figure + .cube4-figure) .cube4-figure { width: 5rem; height: 5rem; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 {#
-  Animations : mêmes paramètres que celles de la page francocube (séquence,
-  type, séquence initiale, autocollants, palette, angles de vue -45/-36/-30).
-  Voir app/static/main/cube4.js pour la notation lue.
+  Figures : mêmes paramètres que les animations de la page francocube (séquence,
+  type, séquence initiale, autocollants, palette), dessinées en figures fixes
+  « départ ⇒ arrivée » avec la formule en pictogrammes.
+  Voir app/static/main/cube4.js pour la notation lue et les vues.
 #}
 {% set gris = "6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6" %}
 {% set palette_a = "0x003373,0xff4600,0xf8f8f8,0x00732f,0x8c000f,0xffd200,#404040" %}
 {% set palette_b = "0xffff00,0xff4d00,0x0000cc,0xff0000,0x006600,0xffffff,0x666666,0x88ff44" %}
 
-{% macro cube(sequence, type="solver", init=None, faces=None, colors=None) -%}
-<div class="cube4" data-sequence="{{ sequence }}" data-type="{{ type }}" data-angles="-45,-36,-30"
+{% macro cube(sequence, type="solver", init=None, faces=None, colors=None, vues=None) -%}
+<div class="cube4" data-sequence="{{ sequence }}" data-type="{{ type }}"
+  {%- if vues %} data-vues="{{ vues }}"{% endif %}
   {%- if init %} data-init="{{ init }}"{% endif %}
   {%- if faces %}{% for f in ["u", "l", "f", "r", "b", "d"] %} data-{{ f }}="{{ faces[f] }}"{% endfor %}{% endif %}
   {%- if colors %} data-colors="{{ colors }}"{% endif %}></div>
@@ -104,12 +110,12 @@
       restent groupés et les arêtes restent par paires.
     </p>
     <figure class="alg alg-last">
-      {{ cube("FURUR'L'DBFRD'L2U2", "generator") }}
       <figcaption>
         <p class="alg-titre">Mélange avec les faces externes</p>
         <p>Centres et paires d'arêtes restent groupés : c'est un 3x3.</p>
-        <p class="moves">F U R U R' L' D B F R D' L2 U2</p>
       </figcaption>
+      {{ cube("FURUR'L'DBFRD'L2U2", "generator") }}
+      <p class="moves">F U R U R' L' D B F R D' L2 U2</p>
     </figure>
     <ol class="etapes mt-4">
       <li><a href="#centres">Résoudre les centres</a></li>
@@ -131,13 +137,20 @@
         <tr><td class="mono">2R</td><td>Tranche interne seule, juste à côté de la face R (la face externe ne bouge pas).</td></tr>
         <tr><td class="mono">Rw</td><td>Les deux couches de droite ensemble (face externe et tranche interne).</td></tr>
         <tr><td class="mono">y</td><td>Rotation du cube entier, comme un <span class="mono">U</span>.</td></tr>
-        <tr><td class="mono">↻</td><td>Tour complet du cube, pour le montrer sous tous les angles.</td></tr>
       </tbody>
     </table>
+    <p>Dans les formules, chaque coup a sa case : le trait épais est la couche qui tourne, la flèche son sens, vu de devant.</p>
+    <div class="legende-coups">
+      <figure><div class="formule" data-formule="R R' R2"></div><figcaption>Face de droite : vers le haut, vers le bas, demi-tour.</figcaption></figure>
+      <figure><div class="formule" data-formule="MR TR"></div><figcaption>Tranche interne seule, puis les deux couches.</figcaption></figure>
+      <figure><div class="formule" data-formule="U D"></div><figcaption>Le haut part à gauche, le bas à droite.</figcaption></figure>
+      <figure><div class="formule" data-formule="F F' B"></div><figcaption>Devant ; en pointillé, la face arrière.</figcaption></figure>
+      <figure><div class="formule" data-formule="CU"></div><figcaption>Tout le cube tourne.</figcaption></figure>
+    </div>
     <p class="note">
-      Chaque animation se lit avec ▶, coup par coup avec les flèches, ou en cliquant sur un coup de la formule.
-      On peut faire tourner le cube à la souris. Les pièces grises sont sans importance pour l'étape, et les couleurs
-      changent d'une animation à l'autre : adaptez-les à votre cube.
+      Chaque cas montre le cube avant la formule, puis après. Les pièces grises sont sans importance pour l'étape,
+      et les couleurs changent d'un cas à l'autre : adaptez-les à votre cube. Quand des faces cachées comptent,
+      le cube est aussi dessiné vu de dos.
     </p>
   </section>
 
@@ -157,33 +170,33 @@
     </p>
 
     <figure class="alg">
-      {{ cube("ML'", faces={"u": "6,6,6,6,6,6,6,6,6,6,5,6,6,6,6,6", "l": gris, "f": "6,6,6,6,6,2,2,6,6,6,5,6,6,6,6,6",
-               "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "b": "6,6,6,6,6,6,5,6,6,6,6,6,6,6,6,6",
-               "d": "6,6,6,6,6,6,6,6,6,5,6,6,6,6,6,6"}, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Grouper les blancs deux par deux</p>
         <p>Une paire formée est sauvée sur la deuxième ligne.</p>
-        <p class="moves">2L'</p>
       </figcaption>
+      {{ cube("ML'", faces={"u": "6,6,6,6,6,6,6,6,6,6,5,6,6,6,6,6", "l": gris, "f": "6,6,6,6,6,2,2,6,6,6,5,6,6,6,6,6",
+               "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "b": "6,6,6,6,6,6,5,6,6,6,6,6,6,6,6,6",
+               "d": "6,6,6,6,6,6,6,6,6,5,6,6,6,6,6,6"}, colors=palette_a) }}
+      <p class="moves">2L'</p>
     </figure>
     <figure class="alg">
-      {{ cube("D2RMFR'MD'B'L'MD'L'CU4", faces={"u": gris, "l": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6",
-               "f": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6",
-               "b": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6", "d": gris}, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Grouper les jaunes deux par deux</p>
         <p>Même principe, sans détruire les paires blanches.</p>
-        <p class="moves">D2 R 2F R' 2D' B' L' 2D' L' ↻</p>
       </figcaption>
+      {{ cube("D2RMFR'MD'B'L'MD'L'", faces={"u": gris, "l": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6",
+               "f": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6", "r": "6,6,6,6,6,2,2,6,6,6,6,6,6,6,6,6",
+               "b": "6,6,6,6,6,5,5,6,6,6,6,6,6,6,6,6", "d": gris}, colors=palette_a, vues="droite,dos") }}
+      <p class="moves">D2 R 2F R' 2D' B' L' 2D' L'</p>
     </figure>
     <figure class="alg alg-last">
-      {{ cube("R2L2MD'CU2", faces={"u": gris, "l": gris, "f": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6", "r": gris,
-               "b": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6", "d": gris}, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Finir le blanc et le jaune</p>
         <p>Les paires sauvées redescendent et complètent les deux centres.</p>
-        <p class="moves">R2 L2 2D' y2</p>
       </figcaption>
+      {{ cube("R2L2MD'CU2", faces={"u": gris, "l": gris, "f": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6", "r": gris,
+               "b": "6,6,6,6,6,2,2,6,6,2,2,6,6,6,6,6", "d": gris}, colors=palette_a, vues="droite,dos") }}
+      <p class="moves">R2 L2 2D' y2</p>
     </figure>
 
     <h3>Les quatre faces latérales</h3>
@@ -194,41 +207,41 @@
       Les deux derniers se font de la même façon.
     </p>
     <figure class="alg">
-      {{ cube("FR2", "generator", faces=lateraux, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Grouper les oranges</p>
         <p>Puis sauvegarde sur la deuxième ligne.</p>
-        <p class="moves">F R2</p>
       </figcaption>
+      {{ cube("FR2", "generator", faces=lateraux, colors=palette_a, vues="droite,dos") }}
+      <p class="moves">F R2</p>
     </figure>
     <figure class="alg">
-      {{ cube("CU2RMDF'R", "generator", faces={"u": "6,6,6,6,6,0,0,6,6,0,0,6,6,6,6,6",
-               "l": "6,6,6,6,6,2,4,6,6,3,4,6,6,6,6,6", "f": "6,6,6,6,6,1,1,6,6,2,4,6,6,6,6,6",
-               "r": "6,6,6,6,6,1,1,6,6,2,3,6,6,6,6,6", "b": "6,6,6,6,6,4,3,6,6,3,2,6,6,6,6,6",
-               "d": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6"}, colors=palette_b) }}
       <figcaption>
         <p class="alg-titre">Grouper les rouges</p>
         <p>Puis sauvegarde sur la deuxième ligne.</p>
-        <p class="moves">y2 R 2D F' R</p>
       </figcaption>
+      {{ cube("CU2RMDF'R", "generator", faces={"u": "6,6,6,6,6,0,0,6,6,0,0,6,6,6,6,6",
+               "l": "6,6,6,6,6,2,4,6,6,3,4,6,6,6,6,6", "f": "6,6,6,6,6,1,1,6,6,2,4,6,6,6,6,6",
+               "r": "6,6,6,6,6,1,1,6,6,2,3,6,6,6,6,6", "b": "6,6,6,6,6,4,3,6,6,3,2,6,6,6,6,6",
+               "d": "6,6,6,6,6,5,5,6,6,5,5,6,6,6,6,6"}, colors=palette_b, vues="droite,dos") }}
+      <p class="moves">y2 R 2D F' R</p>
     </figure>
     <figure class="alg">
-      {{ cube("R2L2MD'CU4", "generator", init="FR2CU2RMDF'R", faces=lateraux, colors=palette_a) }}
       <figcaption>
         <p class="alg-titre">Finir le rouge et l'orange</p>
-        <p class="moves">R2 L2 2D' ↻</p>
       </figcaption>
+      {{ cube("R2L2MD'", "generator", init="FR2CU2RMDF'R", faces=lateraux, colors=palette_a, vues="droite,dos") }}
+      <p class="moves">R2 L2 2D'</p>
     </figure>
     <figure class="alg alg-last">
+      <figcaption>
+        <p class="alg-titre">Le vert, le bleu, et c'est fini</p>
+        <p>Le coin avant gauche prouve que les centres sont à la bonne place : ses trois couleurs touchent les centres de mêmes couleurs.</p>
+      </figcaption>
       {{ cube("FL'MD2R2MD2", "generator", init="FR2CU2RMDF'RL2R2MD'", faces={
                "u": "6,6,6,6,6,5,5,6,6,5,5,6,4,6,6,6", "l": "6,6,6,3,6,0,3,6,6,4,3,6,6,6,6,6",
                "f": "5,6,6,6,6,1,3,6,6,1,0,6,6,6,6,6", "r": lateraux.r, "b": lateraux.b, "d": lateraux.d},
-             colors=palette_a) }}
-      <figcaption>
-        <p class="alg-titre">Le vert, le bleu, et c'est fini</p>
-        <p>Le coin visible prouve que les centres sont à la bonne place : ses trois couleurs touchent les centres de mêmes couleurs.</p>
-        <p class="moves">F L' 2D2 R2 2D2</p>
-      </figcaption>
+             colors=palette_a, vues="droite,dos") }}
+      <p class="moves">F L' 2D2 R2 2D2</p>
     </figure>
     <p class="note">
       Si cette étape résiste, la <a href="https://www.francocube.com/deadalnix/4x4x4pochmann">méthode Pochmann</a>
@@ -244,8 +257,8 @@
       couleur</strong>, l'une sur l'arête avant gauche, l'autre sur l'arête avant droite.
     </p>
     <div class="paire-figures mb-3">
-      {{ cube("CU4", faces=paire_haut) }}
-      {{ cube("CU4", faces=paire_bas) }}
+      {{ cube("", faces=paire_haut, vues="gauche,droite") }}
+      {{ cube("", faces=paire_bas, vues="gauche,droite") }}
     </div>
     <p>
       Pour les mettre en place, n'utilisez que les faces externes : les centres ne bougent pas. Le plus simple est de
@@ -253,41 +266,41 @@
       du haut et celles du bas, et les paires déjà formées ne sont pas touchées.
     </p>
     <figure class="alg">
-      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_haut) }}
       <figcaption>
         <p class="alg-titre">Apparier deux arêtes (en haut)</p>
         <p>La seule formule de l'étape.</p>
-        <p class="moves">Dw R F' U R' F Dw'</p>
       </figcaption>
+      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_haut, vues="gauche,droite") }}
+      <p class="moves">Dw R F' U R' F Dw'</p>
     </figure>
     <figure class="alg alg-last">
-      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_bas) }}
       <figcaption>
         <p class="alg-titre">Apparier deux arêtes (en bas)</p>
         <p>Exactement la même formule.</p>
-        <p class="moves">Dw R F' U R' F Dw'</p>
       </figcaption>
+      {{ cube("TDRF'UR'FTD'", "generator", faces=paire_bas, vues="gauche,droite") }}
+      <p class="moves">Dw R F' U R' F Dw'</p>
     </figure>
 
     <h3>Se ramener à la bonne position</h3>
-    <p>Quelques exemples ; avec un peu d'habitude, ces mouvements viennent tout seuls.</p>
+    <p>Quelques exemples ; avec un peu d'habitude, ces mouvements viennent tout seuls. Les cubes sont dessinés vus de gauche puis de droite.</p>
     <figure class="alg">
-      {{ cube("RU'B'R2", "generator", faces={"u": paire_haut.u, "l": paire_haut.l,
-               "f": "6,6,6,6,5,0,0,6,6,0,0,1,6,6,6,6", "r": "6,6,6,6,6,1,1,6,5,1,1,6,6,6,6,6",
-               "b": paire_haut.b, "d": paire_haut.d}) }}
       <figcaption>
         <p class="alg-titre">Les deux pièces ne sont pas sur la même ligne</p>
-        <p class="moves">R U' B' R2</p>
       </figcaption>
+      {{ cube("RU'B'R2", "generator", faces={"u": paire_haut.u, "l": paire_haut.l,
+               "f": "6,6,6,6,5,0,0,6,6,0,0,1,6,6,6,6", "r": "6,6,6,6,6,1,1,6,5,1,1,6,6,6,6,6",
+               "b": paire_haut.b, "d": paire_haut.d}, vues="gauche,droite") }}
+      <p class="moves">R U' B' R2</p>
     </figure>
     <figure class="alg alg-last">
-      {{ cube("U2R'", "generator", faces={"u": "6,6,6,6,6,2,2,6,5,2,2,6,6,6,6,6",
-               "l": "6,6,1,6,6,4,4,1,6,4,4,6,6,6,6,6", "f": "6,6,6,6,5,0,0,6,6,0,0,6,6,6,6,6",
-               "r": "6,6,6,6,6,1,1,6,6,1,1,6,6,6,6,6", "b": paire_haut.b, "d": paire_haut.d}) }}
       <figcaption>
         <p class="alg-titre">Les deux pièces ne sont pas sur la même face</p>
-        <p class="moves">U2 R'</p>
       </figcaption>
+      {{ cube("U2R'", "generator", faces={"u": "6,6,6,6,6,2,2,6,5,2,2,6,6,6,6,6",
+               "l": "6,6,1,6,6,4,4,1,6,4,4,6,6,6,6,6", "f": "6,6,6,6,5,0,0,6,6,0,0,6,6,6,6,6",
+               "r": "6,6,6,6,6,1,1,6,6,1,1,6,6,6,6,6", "b": paire_haut.b, "d": paire_haut.d}, vues="gauche,droite") }}
+      <p class="moves">U2 R'</p>
     </figure>
     <p class="note">Repérer les paires prend un peu de temps au début, mais les douze se forment finalement assez vite.</p>
   </section>
@@ -300,12 +313,12 @@
       internes ensemble. Comme on ne tourne que des faces entières, ni les centres ni les paires ne se défont.
     </p>
     <figure class="alg alg-last">
-      {{ cube("R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U'B D' B U2 B' D B U2 B U") }}
       <figcaption>
         <p class="alg-titre">Exemple de résolution</p>
         <p>Avec la méthode de Lars Petrus. Aucun centre et aucune paire ne se défont.</p>
-        <p class="moves">R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U' B D' B U2 B' D B U2 B U</p>
       </figcaption>
+      {{ cube("R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U'B D' B U2 B' D B U2 B U") }}
+      <p class="moves">R' B' F R2 F' R D2 B R' U' R U2 B' U2 B' U2 B' U2 B U' B D' B U2 B' D B U2 B U</p>
     </figure>
     <p class="mt-3">
       Mais deux situations impossibles sur un 3x3 peuvent apparaître à la fin : ce sont les parités.
@@ -320,21 +333,21 @@
     </p>
 
     <figure class="alg">
-      {{ cube("MR2B2U2MLU2MR' U2MRU2F2MRF2ML'B2MR2") }}
       <figcaption>
         <p class="alg-titre">Une arête retournée</p>
         <p>Deux arêtes adjacentes sont à leur place mais mal orientées (parité d'orientation, ou « OLL parity »).</p>
-        <p class="moves">2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2</p>
       </figcaption>
+      {{ cube("MR2B2U2MLU2MR' U2MRU2F2MRF2ML'B2MR2") }}
+      <p class="moves">2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2</p>
     </figure>
 
     <figure class="alg">
-      {{ cube("MR2U2MR2TU2MR2MU2") }}
       <figcaption>
         <p class="alg-titre">Deux arêtes opposées à échanger</p>
         <p>Deux groupes d'arêtes opposés doivent s'échanger pour finir la croix (parité de permutation, ou « PLL parity »).</p>
-        <p class="moves">2R2 U2 2R2 Uw2 2R2 2U2</p>
       </figcaption>
+      {{ cube("MR2U2MR2TU2MR2MU2") }}
+      <p class="moves">2R2 U2 2R2 Uw2 2R2 2U2</p>
     </figure>
 
     <p class="mt-4">
@@ -343,18 +356,18 @@
       coins de droite en même temps que deux paires d'arêtes ; on se retrouve dans le cas précédent.
     </p>
     <figure class="alg">
-      {{ cube("R U R' U' R' F R2 U' R' U' R U R'F'") }}
       <figcaption>
         <p class="alg-titre">Échange de deux coins et deux paires d'arêtes</p>
-        <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F'</p>
       </figcaption>
+      {{ cube("R U R' U' R' F R2 U' R' U' R U R'F'") }}
+      <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F'</p>
     </figure>
     <figure class="alg alg-last">
-      {{ cube("R U R' U' R' F R2 U' R' U' R U R' F' CU MR2U2MR2TU2MR2MU2") }}
       <figcaption>
         <p class="alg-titre">Idem, avec l'échange de paires d'arêtes qui suit</p>
-        <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F' y 2R2 U2 2R2 Uw2 2R2 2U2</p>
       </figcaption>
+      {{ cube("R U R' U' R' F R2 U' R' U' R U R' F' CU MR2U2MR2TU2MR2MU2") }}
+      <p class="moves">R U R' U' R' F R2 U' R' U' R U R' F' y 2R2 U2 2R2 Uw2 2R2 2U2</p>
     </figure>
 
     <p class="aparte mt-4">
